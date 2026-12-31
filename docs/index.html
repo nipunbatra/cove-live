@@ -11,7 +11,7 @@
   <meta property="og:url" content="https://nipunbatra.github.io/cove-live/">
   <meta property="og:type" content="website">
   <link rel="icon" href="images/cove.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="site.css?v=2">
   <title>Cove Live — Linux for Apple silicon</title>
 </head>
 <body>
@@ -29,7 +29,7 @@
         <small>1.06 GB &nbsp; · &nbsp; <a href="#download">Get the Mac launcher</a></small>
       </div>
       <figure id="tour" aria-label="Desktop screenshots" aria-roledescription="carousel">
-        <button class="shot" id="expand" aria-label="Enlarge screenshot"><img id="current" src="images/native.png" width="1440" height="900" alt="Cove Files and Preview in dark mode with the Dock below"><span aria-hidden="true">↗</span></button>
+        <button class="shot" id="expand" aria-label="Enlarge screenshot"><img id="current" fetchpriority="high" src="images/gallery/native.webp" width="1440" height="900" alt="Cove Files and Preview in dark mode with the Dock below"><span aria-hidden="true">↗</span></button>
         <figcaption>
           <div class="labels" aria-live="polite"><span id="position">01 / 08</span><strong id="caption">Desktop</strong></div>
           <div class="arrows"><button id="prev" aria-label="Previous screenshot">←</button><button id="next" aria-label="Next screenshot">→</button></div>
@@ -65,7 +65,7 @@
     </section>
   </main>
   <footer class="bound"><a class="logo" href="#top"><img src="images/cove.svg" width="29" height="29" alt="">Cove Live</a><a href="https://github.com/nipunbatra/cove-live">GitHub ↗</a><a href="https://github.com/nipunbatra/cove-live/blob/v0.4.0/tests/README.md">Test report ↗</a><a href="https://github.com/nipunbatra/cove-live/releases/download/v0.4.0/packages.tsv">Packages ↗</a></footer>
-  <dialog id="lightbox" aria-label="Screenshot viewer"><img id="large" alt=""><div><strong id="description"></strong><button id="back" aria-label="Previous image">←</button><button id="forward" aria-label="Next image">→</button><button id="close" aria-label="Close viewer">×</button></div></dialog>
-  <script src="tour.js"></script>
+  <dialog id="lightbox" aria-label="Screenshot viewer"><img id="large" alt=""><div><strong id="description"></strong><a id="original" href="images/native.png" download aria-label="Download original screenshot" title="Download original PNG">PNG ↓</a><button id="back" aria-label="Previous image">←</button><button id="forward" aria-label="Next image">→</button><button id="close" aria-label="Close viewer">×</button></div></dialog>
+  <script src="tour.js?v=2"></script>
 </body>
 </html>

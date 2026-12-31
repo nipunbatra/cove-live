@@ -6,13 +6,21 @@ root=Path(__file__).resolve().parents[1]
 site=root/'docs/index.html'
 with sync_playwright() as tools:
     browser=tools.chromium.launch()
+    context=browser.new_context(reduced_motion="reduce")
     for width,height in [(1440,940),(1024,820),(390,844),(320,630)]:
-        page=browser.new_page(viewport=dict(width=width,height=height),reduced_motion='reduce')
+        page=context.new_page()
+        page.set_viewport_size(dict(width=width,height=height))
         errors=[]
+        requests=[]
+        page.on('request', lambda r: requests.append(r.url))
         page.on('pageerror',lambda error:errors.append(error))
         page.goto(os.environ.get("COVE_SITE_URL",site.as_uri()))
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         assert page.evaluate('[...document.images].every(x => x.naturalWidth>0)')
+        assert page.evaluate('[...document.querySelectorAll("#thumbs img")].every(x => x.naturalWidth===240)')
+        initial=set(requests)
+        assert not any(name.endswith('.png') for name in initial),initial
+        assert sum(name.endswith('.webp') and '-thumb.' not in name for name in initial)==1,initial
         for link in page.locator('a').all():
             href=link.get_attribute('href')
             if href.startswith('#'): assert page.locator(href).count()==1
@@ -28,7 +36,10 @@ with sync_playwright() as tools:
             button.click()
             expect(button).to_have_attribute('aria-pressed','true')
             expect(page.locator('#caption')).to_have_text(button.get_attribute('title'))
-            page.wait_for_function('document.getElementById("current").naturalWidth===1440')
+            page.locator('#current').evaluate('image => image.decode()')
+            assert page.locator('#current').evaluate('image => image.naturalWidth===1440')
+            original=page.locator('#original').get_attribute('href')
+            assert (site.parent/original).is_file(),original
         page.locator('#next').click()
         expect(page.locator('#caption')).to_have_text('Desktop')
         page.locator('#expand').click()

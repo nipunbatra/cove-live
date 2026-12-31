@@ -101,7 +101,7 @@ The build uses disposable containers. Debian packages can change between builds.
 
 ## Website
 
-GitHub Pages serves [docs/](docs/) from the main branch. To preview the site locally, run `python3 -m http.server 8040 --bind 127.0.0.1 --directory docs` in the repository and visit [localhost](http://127.0.0.1:8040/). The screenshot gallery works offline. Download links point to versioned GitHub release assets.
+GitHub Pages serves [docs/](docs/) from the main branch. To preview the site locally, run `python3 -m http.server 8040 --bind 127.0.0.1 --directory docs` in the repository and visit [localhost](http://127.0.0.1:8040/). The screenshot gallery works offline. Run `sh build/screenshots.sh` with `cwebp` installed to regenerate the lightweight gallery and thumbnails after replacing the original PNG captures. Download links point to versioned GitHub release assets.
 
 ## Credits and source
 

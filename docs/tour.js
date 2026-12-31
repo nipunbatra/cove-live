@@ -15,9 +15,10 @@ function select(i) {
   index = (i + shots.length) % shots.length;
   const [id, title, alt] = shots[index];
   for (const el of [byId("current"), byId("large")]) {
-    el.src = "images/" + id + ".png";
+    el.src = "images/gallery/" + id + ".webp";
     el.alt = alt;
   }
+  byId("original").href = "images/" + id + ".png";
   byId("position").textContent = String(index + 1).padStart(2,"0") + " / " + String(shots.length).padStart(2,"0");
   byId("caption").textContent = byId("description").textContent = title;
   [...byId("thumbs").children].forEach((button,k) => button.setAttribute("aria-pressed", String(k === index)));
@@ -25,7 +26,9 @@ function select(i) {
 shots.forEach(([id,title],i) => {
   const b = document.createElement("button");
   const image = new Image();
-  image.src = "images/" + id + ".png";
+  image.width = 240;
+  image.height = 150;
+  image.src = "images/gallery/" + id + "-thumb.webp";
   image.alt = "";
   b.append(image);
   b.title = title;

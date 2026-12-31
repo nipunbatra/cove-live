@@ -96,3 +96,5 @@ body:has(dialog[open]){overflow:hidden}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important}}
 
 .links{margin-bottom:0}.all{margin-bottom:24px}.all .detail{margin-top:18px;font-size:15px}
+#original{font-size:13px;white-space:nowrap;padding:8px 5px}
+@media(max-width:450px){dialog div{flex-wrap:wrap}dialog strong{flex-basis:100%}#original{margin-right:auto}}
