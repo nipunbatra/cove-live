@@ -10,7 +10,7 @@ with sync_playwright() as tools:
         page=browser.new_page(viewport=dict(width=width,height=height),reduced_motion='reduce')
         errors=[]
         page.on('pageerror',lambda error:errors.append(error))
-        page.goto(site.as_uri())
+        page.goto(os.environ.get("COVE_SITE_URL",site.as_uri()))
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         assert page.evaluate('[...document.images].every(x => x.naturalWidth>0)')
         for link in page.locator('a').all():

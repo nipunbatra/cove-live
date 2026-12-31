@@ -1,6 +1,6 @@
 # Cove Live 0.4 verification
 
-The release ISO has SHA-256 `4dd35ed733adf030c5a95b42263f9bf72b3c7e52af282dd27ae40ec010fd66cb`. Run `python3 tests/verify.py` from the extracted release on macOS. This checks the release hashes, local app signature, blank disk templates, boot headers, ARM64 executables and required packages in the 787-package inventory.
+The release ISO has SHA-256 `4dd35ed733adf030c5a95b42263f9bf72b3c7e52af282dd27ae40ec010fd66cb`. From a checkout of the v0.4.0 tag run `python3 tests/downloads.py ~/Downloads` to verify the two public Mac downloads. It checks the ISO, launcher ZIP, embedded executable and blank disk seed. For a local build run `python3 tests/verify.py dist` on macOS. This checks the release hashes, local app signature, blank disk templates, boot headers, ARM64 executables and required packages in the 787-package inventory.
 
 ## Automated suites
 
@@ -21,6 +21,8 @@ python3 tests/workspace_test.py
 python3 tests/desktop.py chromium
 python3 tests/website.py
 ```
+
+To run the website checks against the public deployment, set `COVE_SITE_URL=https://nipunbatra.github.io/cove-live/` when running `tests/website.py`.
 
 The [classic desktop suite](desktop.py) exercises the real local server with mock process launches and an expected HTTP 409 for concurrent edits. The [website suite](website.py) checks eight screenshots, keyboard navigation, the lightbox, download targets and overflow at 1440, 1024, 390 and 320 pixels. [Desktop](../images/website.png) and [mobile](../images/mobile.png) captures are included.
 

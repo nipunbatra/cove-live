@@ -12,6 +12,8 @@ Cove Live boots Debian ARM64 into a native Blood desktop. The Dock, menu bar, ap
 
 Download **both** the ISO and the launcher for Apple silicon. The launcher ZIP contains the Mac app and a blank disk seed. Keep the ISO filename unchanged. The GitHub source archives contain the build project. For the browser-based desktop, see [Cove OS](https://github.com/nipunbatra/cove-os).
 
+To verify the two downloads before extraction, run `python3 tests/downloads.py ~/Downloads` from this repository. The script uses only the Python standard library.
+
 ## First boot
 
 1. Extract **Cove-VM-0.4.zip**. Keep **Cove VM.app** alongside **Cove-Live-arm64.iso**.
@@ -103,4 +105,11 @@ GitHub Pages serves [docs/](docs/) from the main branch. To preview the site loc
 
 ## Credits and source
 
-Cove Live is independent of Debian, Apple and elementary. [Cove OS](https://github.com/nipunbatra/cove-os) supplies the classic workspace. See the [photo and software credits](source/mac/CREDITS.md), [native library notices](guest/native/licenses/), [MicroPython license](source/mac/MicroPython.txt), [editor notices](source/mac/Editor.txt) and [PDF.js license](source/mac/PDFjs-LICENSE.txt). The [package inventory](packages.tsv) records each Debian binary package and version. Package copyrights are in /usr/share/doc inside the guest. See [Debian Sources](https://sources.debian.org/) and [Debian Snapshot](https://snapshot.debian.org/) for upstream source packages and archived versions.
+Cove Live is independent of Debian, Apple and elementary. [Cove OS](https://github.com/nipunbatra/cove-os) supplies the classic workspace. See the [photo and software credits](source/mac/CREDITS.md), [native library notices](guest/native/licenses/), [MicroPython license](source/mac/MicroPython.txt), [editor notices](source/mac/Editor.txt) and [PDF.js license](source/mac/PDFjs-LICENSE.txt). The [package inventory](packages.tsv) records each Debian binary package and version. Package copyrights are in /usr/share/doc inside the guest.
+The [Debian source index](debian-sources.tsv) maps all 787 installed packages to the 527 source package versions recorded by dpkg in the released ISO. Each row includes the corresponding Debian Snapshot path. The ARM64 kernel sources are in [linux 6.12.123-1](https://snapshot.debian.org/package/linux/6.12.123-1/). The image builder separately uses [grub2 2.12-9+deb13u4](https://snapshot.debian.org/package/grub2/2.12-9%2Bdeb13u4/) for the EFI bootloader. See [the packing script](build/pack.sh) for the boot configuration. Archive availability depends on Debian.
+
+To inspect the original package metadata from inside the guest, run the following.
+
+```sh
+dpkg-query -W -f='${binary:Package}\t${Version}\t${source:Package}\t${source:Version}\n'
+```
