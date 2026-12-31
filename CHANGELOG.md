@@ -1,0 +1,39 @@
+# Cove Live
+
+## 0.4 · 31 December 2026
+
+[Desktop tour](https://nipunbatra.github.io/cove-live/) · [Release guide](README.md) · [Test report](tests/README.md)
+
+- **Native desktop.** The guest now starts a Blood menu bar, Dock and Today widget. The menu bar follows the active app and offers file, folder, sound, window and power controls. The Dock shows running apps, switches windows and follows the size, magnification and auto-hide preferences in Settings.
+- **Applications.** F9 or Ctrl+Space searches the installed Linux desktop entries. Return launches the first match. Right-click to pin or remove an app. Favorites survive a persistent reboot.
+- **Notifications.** Desktop apps can send banners through the session D-Bus service. The bell opens the most recent 40 entries with individual dismissal, Clear All and Do Not Disturb.
+- **Terminal.** A Blood window connects to Bash through a Linux pseudo-terminal. It supports interactive Python, scrollback, resize, command history, Ctrl+C, clipboard shortcuts and Terminal Here in Files.
+- **Text Editor.** Open UTF-8 documents from Files. Edit with selection, line numbers, keyboard shortcuts and undo or redo. Save a copy under another name, detect changes made by another app and recover unsaved text on close. Launch saved Projects Python scripts in Terminal with an explicit confirmation.
+- **Preview.** Press Space in Files to inspect an image, PDF or text excerpt. Step between images or PDF pages, zoom and pan. Double-click a CSV to use Calc.
+- **Compatibility.** Linux applications and Classic Workspace remain available. The Mac launcher creates a separate 0.4 disk. Previous releases and their data stay in place.
+- **Verification.** Added 26 Blood UI tests, 36 Linux service tests, live window automation and responsive website checks. The release includes a local screenshot tour and a separate Mac launcher download.
+
+## 0.3 · 31 December 2026
+
+- Added three native Blood applications. Open them from the Dock, Applications, the Linux menu or a terminal. Existing web tools remain in the Dock context menus.
+- **Cove Files** adds recursive Bloodfin search, list and icon views, Quick Look, new files and folders, rename, duplicate, single-file copy, restorable Trash, a read-only Mac location, Terminal Here and Studio integration.
+- **Cove Settings** adds six searchable panels covering appearance, desktop and Dock, Files defaults, sound, storage and system information. Settings persist on the guest disk and update the desktop.
+- **Cove Software** adds curated apps, installed launchers, Debian package search, first-use index setup, dependency previews and an explicit install action.
+- **CoveKit** shares the Blood window, navigation, styling, controls and view definitions across all three apps. Added rounded windows, shadows, left-side controls, light and dark title bars, centered launch and Dock window matching.
+- Kept the existing Debian desktop, applications and read-only Mac folder sharing. The 0.3 launcher creates a separate blank data disk. Earlier data stays on the old disks.
+- Added renderer, package, file, preference, Dock and guest window tests. See [verification](tests/README.md) and [build notes](surface/README.md).
+
+## 0.2 · 31 December 2026
+
+- **Applications** discovers Linux desktop apps, loads their own icons and supports category browsing, search, Dock favorites and window switching. The desktop starts here on first boot. Use the Linux menu from any Cove app.
+- **Activity Monitor** shows real Linux processor and memory usage, a two-minute graph and sortable, filterable resident processes. Pause a sample to read it.
+- **Blood utilities** implement search scoring, Dock decisions, CPU and memory math, rolling history and process ranking. The same WebAssembly module runs in the offline desktop and in the browser tests.
+- **Daily apps** include Firefox ESR in a separate browsing profile, Thunderbird, LibreOffice Writer, Calc, Draw and Impress, Geany, Mousepad, Evince, Ristretto, mpv, PCManFM, Xarchiver, a calculator, system volume and task management. Installed system desktop entries appear in Applications. VS Code is an optional Microsoft download.
+- **Projects** brings one Linux directory into Cove Files and Studio. Preview files, copy text between Cove and Linux, open files with a compatible desktop application, start Bash in a project folder and run saved Python scripts with confirmation. Studio detects external edits and offers to save a copy.
+- **Native windows** have an Openbox theme with left-side controls. Zoom keeps the menu and Dock visible. Control + Option + arrow keys tile, zoom and minimize. The Linux menu and Dock bring back native windows.
+- **Mac folder sharing** grants the running guest read-only access to one selected folder. Sharing starts off. The Mac launcher uses a separate data directory for 0.2.
+- Added native Blood tests, file and portal tests, a desktop integration suite and additional guest checks. See [verification](tests/README.md).
+
+## 0.1
+
+First Apple silicon development image with a Debian live system, the Cove 1.6 desktop, a Swift VM launcher, optional persistent virtual disks, a GTK launcher and Linux developer tools.

@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+printf '\n  Install a Debian package inside this VM\n\n'
+if ! findmnt -rn -t overlay -o OPTIONS / | grep -q 'upperdir=/run/live/persistence/'; then
+  echo '  Check cove-status before relying on changes surviving a restart.'
+fi
+echo '  Examples include htop, tree, gimp and inkscape.'
+printf '\n  Package name (blank to cancel)  '
+read -r pkg
+case "$pkg" in
+  '') exit ;;
+  -*|*[!a-z0-9+.-]*) echo 'Enter a single Debian package name.' ;;
+  *) sudo apt-get update && sudo apt-get install -- "$pkg" && echo 'Installed. Run the command or open Linux Apps.' ;;
+esac
+printf '\nPress Return to close. '
+read -r _

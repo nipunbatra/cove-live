@@ -1,0 +1,9 @@
+[Unit]
+Description=Prepare Cove Live disk shutdown
+After=local-fs.target
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /opt/cove/prepare-shutdown
+RemainAfterExit=yes
+[Install]
+WantedBy=multi-user.target

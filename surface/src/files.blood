@@ -1,0 +1,103 @@
+namespace cove
+
+fn files(s:State,p:Paint,mut v:ui.View<Msg>,room:f32) {
+    // Blood maps the primary shortcut modifier to Control on Linux.
+    let ctrl=ui.Mods { cmd:true }
+    v.key(.Enter,ui.Mods {},.Act(100,s.selected))
+    v.key(.Space,ui.Mods {},.Act(26,s.selected))
+    v.key(.F { n:2 },ui.Mods {},.Act(20,s.selected))
+    v.key(.F { n:5 },ui.Mods {},.Act(60,0))
+    v.key(.Delete,ui.Mods {},.Act(22,s.selected))
+    v.key(.Char { ch:'h' },ctrl,.Act(23,0))
+    v.key(.Char { ch:'n' },ctrl,.Act(15,0))
+    v.key(.Char { ch:'c' },ctrl,.Act(27,s.selected))
+    v.key(.Char { ch:'v' },ctrl,.Act(24,0))
+    v.key(.Char { ch:'d' },ctrl,.Act(21,s.selected))
+    v.key(.Char { ch:'i' },ctrl,.Act(29,s.selected))
+    v.key(.Down,ui.Mods {},.Act(106,s.selected))
+    v.key(.Up,ui.Mods {},.Act(107,s.selected))
+    let header=v.style(ui.Style { bg:.Some(ui.Color.clear()),pad:ui.Insets.xy(0.0,0.0), color:.Some(p.muted),font:ui.Font.sized(12.0,ui.FACE_MEDIUM),hover_color:.Some(p.tint) })
+    let head=fill(mut v,p.paper,0.0)
+    v.row("crumb",ui.Box { h:.Fixed(34.0),align:.Center,gap:8.0,pad:ui.Insets.xy(18.0,0.0),style:head }) { mut v =>
+        for i in 0..s.rows.len() {
+            let r=s.rows[i]
+            if r.kind=="path" { v.button_styled("p${i}",r.title,header,.Act(105,r.id)) }
+        }
+    }
+    if !s.grid {
+        v.row("columns",ui.Box { h:.Fixed(31.0),align:.Center,pad:ui.Insets.xy(20.0,0.0),style:head }) { mut v =>
+            v.button_styled("name","Name",header,.Act(102,0))
+            v.space()
+            v.row("date",ui.Box { w:.Fixed(155.0) }) { mut v =>
+                v.button_styled("date","Date Modified",header,.Act(102,1))
+            }
+            v.row("size",ui.Box { w:.Fixed(96.0) }) { mut v =>
+                v.button_styled("size","Size",header,.Act(102,2))
+            }
+            v.row("type",ui.Box { w:.Fixed(94.0) }) { mut v =>
+                v.button_styled("kind","Kind",header,.Act(102,3))
+            }
+        }
+    }
+    v.scroll("items${s.page}.${s.query}",ui.Box { h:.Fill,style:head,pad:ui.Insets.xy(10.0,5.0) }) { mut v =>
+        if s.grid {
+            let cols=std.num.max<u64>(3,((room-30.0)/126.0).to_u64())
+            let width=(room-38.0)/cols.to_f32()
+            let items=Vec.with_capacity<u64>(64)
+            for i in 0..s.rows.len() { if s.rows[i].kind=="file" { items.push(i) } }
+            for index in 0..((items.len()+cols-1)/cols) {
+                v.row_ix(index,ui.Box {h:.Fixed(105.0)}) { mut v =>
+                    for col in 0..cols {
+                        let j=index*cols+col
+                        if j<items.len() {
+                            let r=s.rows[items[j]]
+                            let active=r.id==s.selected
+                            let bg=if active { p.tint.with_alpha(0.16) } else { ui.Color.clear() }
+                            let st=v.style(ui.Style { bg:.Some(bg),hover_bg:.Some(p.shade),radius:10.0 })
+                            v.col_ix(col,ui.Box { w:.Fixed(width),h:.Fill,gap:8.0,align:.Center,justify:.Center,style:st }) { mut v =>
+                                v.on_click(.Pick(r.id))
+                                v.on_right_click(.Act(101,r.id))
+                                image(mut v,s,"icon",r.icon,52.0,52.0)
+                                line(mut v,"name",fit(mut v,r.title,width-10.0,12.5),p.ink,12.5,active)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for i in 0..s.rows.len() {
+            let r=s.rows[i]
+            if r.kind=="note" { line(mut v,"notice${i}",r.title,p.muted,13.0,false) }
+            if r.kind!="file" || s.grid { continue }
+            let active=s.selected==r.id
+            let bg=if active { p.tint } else if i%2==0 { p.shade } else { ui.Color.clear() }
+            let muted=if active { p.white } else { p.muted }
+            let dim=font(mut v,muted,12.0,false)
+            let st=v.style(ui.Style { bg:.Some(bg),hover_bg:.Some(if active { p.tint } else { p.tint.with_alpha(0.09) }),radius:7.0 })
+            v.row_ix(i,ui.Box { h:.Fixed(36.0),pad:ui.Insets.xy(10.0,0.0),align:.Center,style:st }) { mut v =>
+                v.on_click(.Pick(r.id))
+                v.on_right_click(.Act(101,r.id))
+                image(mut v,s,"badge",r.icon,23.0,23.0)
+                v.spacer("gap",.Fixed(9.0),.Fixed(1.0))
+                line(mut v,"name",fit(mut v,r.title,room-446.0,13.0),if active { p.white } else { p.ink },13.0,false)
+                v.space()
+                v.text_box("date",r.hint,.Fixed(155.0),.Hug,dim)
+                v.text_box("size",r.extra,.Fixed(96.0),.Hug,dim)
+                v.text_box("kind",r.tail,.Fixed(94.0),.Hug,dim)
+            }
+        }
+    }
+    pager(s,p,mut v)
+}
+
+fn pager(s:State,p:Paint,mut v:ui.View<Msg>) {
+    for i in 0..s.rows.len() {
+        let r=s.rows[i]
+        if r.kind!="pager" { continue }
+        v.row("pager",ui.Box { h:.Fixed(36.0),align:.Center,justify:.Center,gap:18.0 }) { mut v =>
+            if r.id>1 { chip(mut v,p,"previous","Previous",false,.Act(103,0)) }
+            line(mut v,"page",r.title,p.muted,12.0,false)
+            if r.id<r.value { chip(mut v,p,"next","Next",false,.Act(104,0)) }
+        }
+    }
+}

@@ -1,0 +1,163 @@
+"""A single unprivileged session owns one private connection to a Blood window."""
+import socket,struct,subprocess,os,sys,math,shutil
+from pathlib import Path
+from core import APPS,HOME,ASSETS,HERE,draw,lib,read_settings,fold
+
+def safe(s):
+    return str(s).replace('\x00','').replace('\t','  ').replace('\r',' ').replace('\n',' ').encode('utf8','replace').decode()[:420]
+
+def row(kind,id=0,icon=0,title='',hint='',value=0,extra='',tail=''):
+    return '\t'.join(map(safe,(kind,id,icon,title,hint,value,extra,tail)))
+
+def size(n):
+    for suffix in ('B','KB','MB','GB','TB'):
+        if n<1024 or suffix=='TB': return f'{n:.0f} B' if suffix=='B' else f'{n:.1f} {suffix}'
+        n/=1024
+
+def spawn(*args,cwd=None):
+    subprocess.Popen([str(a) for a in args],cwd=cwd,stdin=subprocess.DEVNULL,start_new_session=True)
+
+def page_rows(data,n,per=50):
+    total=max(1,math.ceil(len(data)/per))
+    number=max(1,min(total,n))
+    result=list(data[(number-1)*per:number*per])
+    if total>1: result.append(row('pager',number,title=f'{number} of {total}',value=total))
+    return result
+
+class Session:
+    def __init__(self,app,page):
+        self.app=app
+        self.page=page
+        self.prefs=read_settings()
+        self.status=''
+        self.query=''
+        self.grid=False
+        self.busy=False
+        self.dialog=None
+        self.confirm=None
+        self.selected=0
+        self.number=1
+        self.icons={17:'files.svg',18:'settings.svg',19:'store.svg',20:'folder.svg',
+            24:'valley.jpg',25:'pacific.jpg',26:'summit.jpg'}
+        for n in self.nodes:
+            if n.kind=='nav': self.icons[n.id]=n.icon
+    @property
+    def nodes(self): return draw(self.app,self.page)
+    @property
+    def heading(self):
+        return next((n.title for n in self.nodes if n.kind=='nav' and n.id==self.page),'Cove')
+    def sheet(self,title,detail='',lines=(),action='',confirm=None,edit=None):
+        self.confirm=confirm
+        self.dialog=[row('dialog',title=title,hint=detail,value=int(edit is not None),extra=action,tail=edit or '')]
+        self.dialog.extend(row('note',title=s) for s in list(lines)[:110])
+    def clear(self):
+        self.dialog=self.confirm=None
+    def body(self): return []
+    def frame(self):
+        self.prefs=read_settings()
+        nodes=self.nodes
+        spec=nodes[0]
+        body=self.dialog if self.dialog is not None else self.body()
+        head=[row('window',self.app,0,spec.title,spec.hint,self.page,self.heading,self.status),
+              row('theme',self.prefs[30],self.prefs[31],'wait' if self.busy else '',self.query,int(self.grid),self.selected)]
+        head.extend(row(n.kind,n.id,n.id,n.title,n.hint) for n in nodes if n.kind in ('nav','sidebar'))
+        frame='\n'.join(head+body).encode()
+        if len(frame)>65536: raise ValueError('Too many results to display. Narrow your search.')
+        return frame
+    def respond(self,cmd,num,text):
+        try:
+            if cmd==92:
+                cb=self.confirm
+                self.clear()
+                if cb: cb(text)
+            elif cmd==93:
+                if self.dialog is None: self.query=''
+                self.clear()
+            elif cmd in (91,111):
+                self.query=(text if cmd==91 else '')[:180]
+                self.selected=0
+                self.number=1
+            elif cmd in (103,104):
+                self.number=max(1,self.number+(1 if cmd==104 else -1))
+                self.selected=0
+            elif cmd:
+                if cmd!=90:
+                    self.clear()
+                    if 1<=cmd<=7:
+                        self.query=''
+                        self.selected=0
+                        self.number=1
+                self.action(cmd,num)
+            return self.frame()
+        except (OSError,ValueError,RuntimeError,KeyError,IndexError,subprocess.SubprocessError) as e:
+            self.sheet('Couldn’t complete the action',str(e))
+            return self.frame()
+
+def read_exact(port,length):
+    parts=bytearray()
+    while len(parts)<length:
+        b=port.recv(length-len(parts))
+        if not b: raise EOFError
+        parts.extend(b)
+    return bytes(parts)
+
+def serve(service,port):
+    from artwork import icon
+    while True:
+        try:
+            n,=struct.unpack('<I',read_exact(port,4))
+            if n>65536: break
+            msg=read_exact(port,n).decode()
+            if msg=='panel':
+                service.prepare_panel()
+                result=b'ok'
+            elif msg.startswith('chunk\t'):
+                pos=int(msg.split('\t')[1])*65536
+                result=service.pixels[pos:pos+65536]
+            elif msg.startswith('scalar\t'):
+                result=chr(int(msg.split('\t')[1])).encode()
+            elif msg=='source': result=service.source
+            elif msg.startswith('asset\t'):
+                k=int(msg.split('\t')[1])
+                result=icon(service.icons.get(k,''),k)
+            else:
+                act,arg,s=msg.split('\t',2)
+                result=service.respond(int(act),int(arg),s)
+            port.sendall(struct.pack('<I',len(result))+result)
+        except (EOFError,ConnectionError): break
+
+def main():
+    name=sys.argv[1]
+    if name=='files':
+        from files import Files
+        service=Files()
+    elif name=='settings':
+        from preferences import Settings
+        service=Settings()
+    elif name=='software':
+        from software import Software
+        service=Software()
+    else:
+        from services import start
+        service=start(name,sys.argv[2:])
+    if name in ('files','settings') and len(sys.argv)>2:
+        service.action(int(sys.argv[2]),0)
+    path=HERE/('cove-'+name)
+    if not path.exists(): path=HERE/'cove'
+    parent,child=socket.socketpair()
+    with parent,child:
+        proc=subprocess.Popen([str(path)],pass_fds=(child.fileno(),),
+            env=dict(os.environ,COVE_SESSION_FD=str(child.fileno()),LD_LIBRARY_PATH=str(HERE),LP_NUM_THREADS='2'))
+        service.pid_ui=proc.pid
+        child.close()
+        if name in ('bar','dock','widget','menu','toast'):
+            import signal
+            def finish(*_):
+                if proc.poll() is None: proc.terminate()
+            signal.signal(signal.SIGTERM,finish)
+        try: serve(service,parent)
+        finally:
+            if hasattr(service,'shutdown'): service.shutdown()
+    return proc.wait()
+
+if __name__=='__main__': sys.exit(main())

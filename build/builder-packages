@@ -1,0 +1,2 @@
+grub-efi-arm64-bin grub-common dosfstools mtools xorriso squashfs-tools
+qemu-system-arm qemu-efi-aarch64 qemu-utils python3 ca-certificates

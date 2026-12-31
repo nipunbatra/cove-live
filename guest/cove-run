@@ -1,0 +1,32 @@
+#!/usr/bin/python3
+"""An unprivileged, local confirmation in a native terminal. Never run in the web view."""
+import os
+from pathlib import Path
+import sys
+sys.path.insert(0, "/opt/cove")
+from workspace import directory, file_parts, read_at
+
+def main():
+    path, expected = sys.argv[1:]
+    folder, name = file_parts(path)
+    if not name.endswith(".py"):
+        return
+    print("Python 3   /   ~/Projects/" + path)
+    print("This runs code with your Linux account's permissions.")
+    if input("Type run to continue, or press Return to cancel.  ") != "run":
+        return
+    with directory(Path.home() / "Projects", folder) as fd:
+        _, current, _ = read_at(fd, name)
+        if current != expected:
+            print("File changed since you clicked Run. Reopen the file first.")
+            return
+        os.fchdir(fd)
+    import subprocess
+    status = subprocess.run(["/usr/bin/python3", "--", "./" + name]).returncode
+    print("\nProcess finished with exit code", status)
+
+try:
+    main()
+except (ValueError, OSError) as error:
+    print(error)
+input("Press Return to close. ")

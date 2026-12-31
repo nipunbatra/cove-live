@@ -1,0 +1,5 @@
+# For interactive Linux shells in Cove.
+if [ -t 1 ] && [ -n "$DISPLAY" ]; then
+    cove-status
+    printf '\nTry python3, git --version or cove-install. Use sudo poweroff to shut down.\n\n'
+fi

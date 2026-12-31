@@ -1,0 +1,95 @@
+namespace covekit
+
+priv fn options(id:u32, name:str, choices:str) -> str {
+    control("options",id,name,choices)
+}
+priv fn toggle(id:u32, name:str, hint:str) -> str {
+    control("switch",id,name,hint)
+}
+priv fn settings_view(page:u32) -> str {
+    let head=window("Cove Settings",836,564,"Find a setting")
+    let personal="${sidebar("Personal")}${nav(1,"preferences-desktop-theme","Appearance")}${nav(2,"preferences-desktop-display","Desktop & Dock")}${nav(3,"folder","Files")}"
+    let system="${sidebar("System")}${nav(4,"audio-volume-high","Sound")}${nav(5,"drive-harddisk","Storage")}${nav(6,"help-about","About")}"
+    let panel=match page {
+        2 => desktop_controls(),
+        3 => file_controls(),
+        4 => sound_controls(),
+        5 => storage_controls(),
+        6 => about_controls(),
+        _ => appearance_controls(),
+    }
+    "${head}${personal}${system}${panel}"
+}
+
+priv fn appearance_controls() -> str {
+    let mode=control("appearance",30,"Appearance","Light|Dark")
+    let accent=control("swatches",31,"Accent color","Blue|Purple|Pink|Red|Orange|Green|Graphite")
+    let wall=control("wallpaper",32,"Wallpaper","Yosemite Valley|Pacific Coast|Winter Light|Cove")
+    "${group("Style")}${mode}${accent}${group("Desktop picture")}${wall}"
+}
+priv fn desktop_controls() -> str {
+    let dock="${group("Dock")}${control("range",33,"Icon size","32|58")}${toggle(34,"Magnification","Enlarge icons under the pointer")}${toggle(35,"Automatically hide the Dock","Move the pointer to the bottom to reveal it")}"
+    let desk="${group("Desktop")}${toggle(36,"Show widgets","Clock and calendar")}${toggle(37,"Show desktop icons","Show shortcuts on the desktop")}"
+    "${dock}${desk}"
+}
+priv fn file_controls() -> str {
+    let first=options(38,"Open new windows in","Projects|Downloads|Home")
+    let view=options(39,"Default view","List|Icons")
+    let hidden=toggle(40,"Show hidden files","Press Control + H to change this in a window")
+    let sort=toggle(41,"Keep folders first","Group folders above files when sorting")
+    "${group("New Files windows")}${first}${view}${group("Browsing")}${hidden}${sort}"
+}
+priv fn sound_controls() -> str {
+    let level=control("range",42,"Output volume","0|100")
+    let muted=toggle(43,"Mute output","Use the virtual machine’s audio device")
+    let more=control("link",44,"Volume Control","Open the Linux mixer for individual applications")
+    "${group("Sound output")}${level}${muted}${more}"
+}
+priv fn storage_controls() -> str {
+    let meter=control("disk",45,"Cove Data","")
+    let dirs=control("link",46,"Open Projects","Review your working files in Cove Files")
+    let bin=control("link",47,"Review Trash","Restore files from Cove Trash")
+    "${group("Storage")}${meter}${group("Manage files")}${dirs}${bin}"
+}
+priv fn about_controls() -> str {
+    let logo=control("about",48,"Cove Live 0.4","CoveKit 0.4   ·   Blood   ·   Native UI")
+    let info=control("system",49,"System","")
+    let packages=control("link",50,"Cove Software","Browse and install Debian packages")
+    "${logo}${group("Virtual machine")}${info}${packages}"
+}
+priv fn preference(id:u32,value:i32) -> i32 {
+    if id>=1 && id<=6 { return id.to_i32() }
+    let cap:i32=match id {
+        30 | 34 | 35 | 36 | 37 | 39 | 40 | 41 | 43 => 1,
+        31 => 6, 32 => 3, 33 => 58, 38 => 2, 42 => 100,
+        44 | 46 | 47 | 50 => 0,
+        _ => -1,
+    }
+    if value<0 || value>cap || (id==33 && value<32) { -1 } else { value }
+}
+test "appearance and wallpaper choices" {
+    assert preference(30,1)==1
+    assert preference(31,6)==6
+    assert preference(31,7)==-1
+    assert preference(32,4)==-1
+}
+test "dock size bounds" {
+    assert preference(33,31)==-1
+    assert preference(33,32)==32
+    assert preference(33,58)==58
+    assert preference(33,59)==-1
+}
+test "boolean preferences do not accept arbitrary integers" {
+    for i in 34..38 { assert preference(i.to_u32(),2)==-1 }
+    assert preference(40,-1)==-1
+}
+test "sound cap" {
+    assert preference(42,0)==0
+    assert preference(42,100)==100
+    assert preference(42,101)==-1
+}
+test "all panels declare content" {
+    for page in 1..7 { assert settings_view(page.to_u32()).contains("group\t") }
+    assert !settings_view(1).contains("Mute output")
+    assert settings_view(4).contains("Mute output")
+}

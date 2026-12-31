@@ -1,0 +1,141 @@
+namespace cove
+
+struct Paint {
+    paper:ui.Color, bg:ui.Color, rail:ui.Color, ink:ui.Color, muted:ui.Color, line:ui.Color, tint:ui.Color,
+    white:ui.Color, shade:ui.Color
+}
+const COLORS:[u32;7]=[0x1477e8,0x9957cb,0xe83e88,0xd74336,0xde7516,0x2c9d58,0x727983]
+fn rgb(n:u32) -> ui.Color { ui.Color.from_rgb(n,1.0) }
+fn paint(dark:bool,accent:u32) -> Paint {
+    let white=rgb(0xffffff)
+    let ink=if dark { rgb(0xf2f3f6) } else { rgb(0x24262c) }
+    Paint {
+        paper:if dark { rgb(0x303136) } else { white },
+        bg:if dark { rgb(0x232428) } else { rgb(0xf6f6f8) },
+        rail:if dark { rgb(0x363940) } else { rgb(0xe9edf3) },
+        ink,white,tint:rgb(COLORS[accent.to_u64()%7]),
+        muted:if dark { rgb(0xb4b7c0) } else { rgb(0x696f7b) },
+        line:ink.with_alpha(0.13), shade:ink.with_alpha(0.052)
+    }
+}
+fn fill(mut v:ui.View<Msg>,c:ui.Color,r:f32) -> ui.StyleId {
+    v.style(ui.Style { bg:.Some(c), radius:r })
+}
+fn font(mut v:ui.View<Msg>,c:ui.Color,pt:f32,bold:bool) -> ui.StyleId {
+    v.style(ui.Style { color:.Some(c),font:ui.Font.sized(pt,if bold { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR }) })
+}
+fn line(mut v:ui.View<Msg>,key:str,text:str,c:ui.Color,pt:f32,bold:bool) {
+    v.text(key,text,font(mut v,c,pt,bold))
+}
+fn fit(mut v:ui.View<Msg>,text:str,max:f32,pt:f32) -> str {
+    let f=ui.Font.sized(pt,ui.FACE_REGULAR)
+    if v.measure_text(text,f)<=max { return text.clone() }
+    let n=std.num.min<u64>(text.len(),(max*3.0/pt).to_u64()+4)
+    while n>0 {
+        n-=1
+        if text.byte(n)>=128 && text.byte(n)<192 { continue }
+        if v.measure_text(text[..n],f)<=max-pt { return "${text[..n]}…" }
+    }
+    ""
+}
+fn image(mut v:ui.View<Msg>,s:State,key:str,i:u32,width:f32,height:f32) {
+    if i>=64 || s.images[i.to_u64()].is_none() {
+        v.spacer(key,.Fixed(width),.Fixed(height))
+    } else {
+        v.image(key,ui.Size { w:width,h:height },s.images[i.to_u64()])
+        v.decorative()
+    }
+}
+fn chip(mut v:ui.View<Msg>,p:Paint,key:str,text:str,active:bool,move msg:Msg) {
+    let c=if active { p.white } else { p.ink }
+    let bg=if active { p.tint } else { p.tint.with_alpha(0.1) }
+    v.button_styled(key,text,v.style(ui.Style {
+        font:ui.Font.sized(12.5,ui.FACE_SEMIBOLD),color:.Some(c),radius:13.0,
+        bg:.Some(bg),hover_bg:.Some(p.tint.with_alpha(0.85)),hover_color:.Some(p.white),
+        pad:ui.Insets.xy(13.0,6.0)
+    }),move msg)
+}
+fn rail(s:State,p:Paint,mut v:ui.View<Msg>,width:f32) {
+    v.col("sidebar",ui.Box { w:.Fixed(width), h:.Fill, pad:ui.Insets.xy(11.0,16.0),gap:3.0,style:fill(mut v,p.rail,0.0) }) { mut v =>
+        v.row("identity",ui.Box { h:.Fixed(42.0),align:.Center,gap:9.0,pad:ui.Insets.xy(6.0,0.0) }) { mut v =>
+            image(mut v,s,"mark",16+s.app,30.0,30.0)
+            line(mut v,"brand",s.title,p.ink,14.0,true)
+        }
+        for i in 0..s.rows.len() {
+            let r=s.rows[i]
+            if r.kind=="sidebar" {
+                v.spacer("pad${i}",.Fill,.Fixed(12.0))
+                v.row_ix(i,ui.Box { h:.Fixed(19.0),pad:ui.Insets.xy(9.0,0.0),align:.Center }) { mut v =>
+                    line(mut v,"label",r.title,p.muted,11.5,true)
+                }
+            }
+            if r.kind=="nav" {
+                let active=r.id==s.page
+                let st=v.style(ui.Style {
+                    bg:.Some(if active { p.tint } else { ui.Color.clear() }),
+                    hover_bg:.Some(if active { p.tint } else { p.shade }),radius:8.0
+                })
+                v.row_ix(i,ui.Box { h:.Fixed(33.0),pad:ui.Insets.xy(10.0,0.0),align:.Center,gap:9.0,style:st }) { mut v =>
+                    v.on_click(.Act(r.id,0))
+                    let tint=if s.app==1 { p.tint } else { rgb(COLORS[(i+3)%7]) }
+                    v.row("swatch",ui.Box { w:.Fixed(22.0),h:.Fixed(22.0),align:.Center,justify:.Center,style:fill(mut v,tint,6.0) }) { mut v =>
+                        image(mut v,s,"icon",r.icon,15.0,15.0)
+                    }
+                    line(mut v,"caption",r.title,if active { p.white } else { p.ink },13.0,active)
+                }
+            }
+        }
+        v.space()
+        if s.app==1 { chip(mut v,p,"filter","Search tips",false,.Act(109,0)) }
+        if s.app==3 { chip(mut v,p,"index","Refresh index",false,.Act(61,0)) }
+    }
+}
+fn bar(s:State,p:Paint,mut v:ui.View<Msg>,room:f32) {
+    v.row("top",ui.Box { h:.Fixed(56.0),pad:ui.Insets.xy(16.0,0.0),align:.Center,gap:5.0,style:fill(mut v,p.bg,0.0) }) { mut v =>
+        let st=v.style(ui.Style { bg:.Some(ui.Color.clear()),font:ui.Font.sized(13.0,ui.FACE_MEDIUM),color:.Some(p.ink),
+            hover_bg:.Some(p.line),pressed_bg:.Some(p.shade),radius:7.0,pad:ui.Insets.xy(8.0,6.0) })
+        if s.app==1 {
+            v.button_styled("back","‹",st,.Act(10,0))
+            v.button_styled("forward","›",st,.Act(11,0))
+            v.button_styled("up","Up",st,.Act(12,0))
+        }
+        let title=fit(mut v,s.heading,if s.app==1 { std.num.max<f32>(72.0,room-584.0) } else { room-310.0 },15.0)
+        line(mut v,"heading",title,p.ink,15.0,true)
+        v.space()
+        if s.app==1 {
+            v.button_styled("layout",if s.grid { "List" } else { "Icons" },st,.Act(if s.grid { 13 } else { 14 },0))
+            if room>620.0 && s.page<6 {
+                v.button_styled("new","+ Folder",st,.Act(15,0))
+                v.button_styled("shell","Terminal",st,.Act(16,0))
+            }
+            v.button_styled("more","•••",st,.Act(17,s.selected))
+        }
+        if s.app==3 { v.button_styled("sync","Refresh",st,.Act(60,0)) }
+        let field=v.style(ui.Style { radius:8.0,bg:.Some(p.shade),pad:ui.Insets.xy(10.0,0.0),
+            border_w:0.8,border:.Some(p.line),color:.Some(p.ink),caret_ink:.Some(p.tint),font:ui.Font.sized(13.0,ui.FACE_REGULAR) })
+        v.field("search",s.placeholder,s.query,ui.FieldSpec {w:.Fixed(176.0),h:.Fixed(30.0),style:field},|move text| Msg.Search(move text))
+        if !s.query.is_empty() { v.button_styled("clear","×",st,.Act(111,0)) }
+    }
+}
+fn draw(s:State,mut v:ui.View<Msg>) {
+    let p=paint(s.dark,s.accent)
+    let width=if v.width()<810.0 { 177.0 } else { 196.0 }
+    let room=v.width()-width-1.0
+    v.key(.Char { ch:'w' },ui.Mods { cmd:true },.Quit)
+    v.key(.Escape,ui.Mods {},.Cancel)
+    if !s.modal { v.key(.Char { ch:'f' },ui.Mods { cmd:true },.Focus) }
+    v.row("root",ui.Box { h:.Fill,style:fill(mut v,p.bg,0.0) }) { mut v =>
+        rail(s,p,mut v,width)
+        v.rect("border",ui.Box { w:.Fixed(1.0),h:.Fill,style:fill(mut v,p.line,0.0) })
+        v.col("main",ui.Box { h:.Fill }) { mut v =>
+            if s.modal { sheet(s,p,mut v,room) }
+            else {
+                bar(s,p,mut v,room)
+                if s.app==1 { files(s,p,mut v,room) } else { panel(s,p,mut v,room) }
+            }
+            v.row("foot",ui.Box { h:.Fixed(32.0),pad:ui.Insets.xy(16.0,0.0),align:.Center }) { mut v =>
+                line(mut v,"status",fit(mut v,s.status,room-36.0,12.0),p.muted,12.0,false)
+            }
+        }
+    }
+}

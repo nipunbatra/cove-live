@@ -1,0 +1,10 @@
+linux-image-arm64 initramfs-tools live-boot live-boot-initramfs-tools
+systemd-sysv systemd-resolved dbus-x11 libpam-systemd udev kmod
+iproute2 iputils-ping ca-certificates curl sudo procps less man-db
+xserver-xorg-core xserver-xorg-input-libinput xserver-xorg-video-fbdev
+xinit xauth x11-xserver-utils x11-utils xterm openbox pcmanfm
+fonts-dejavu fonts-liberation fonts-noto-color-emoji fonts-noto-core
+firefox-esr alsa-utils pulseaudio pulseaudio-utils
+git openssh-client python3 python3-venv python3-matplotlib python3-pip
+nano unzip zip file e2fsprogs util-linux parted xdg-utils scrot xdotool
+python3-tk xfonts-base psmisc rxvt-unicode xz-utils dbus-user-session libgl1-mesa-dri libglx-mesa0

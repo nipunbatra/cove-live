@@ -1,0 +1,39 @@
+# CoveKit 0.4
+
+Cove uses [Blood UI](https://github.com/anomalyco/blood/tree/v0.0.27/pkg/ui) on Linux. One ARM64 program is hard-linked under each app name so Openbox sees distinct window classes. It draws through wgpu-native and Mesa. The native windows run without a GTK or browser rendering layer. GIO and GdkPixbuf still support Linux desktop discovery and icon loading.
+
+## Where a click goes
+
+1. [session.py](../guest/native/session.py) starts the application service as the guest user and passes one end of a private Unix socket pair to the Blood executable.
+2. [main.blood](src/main.blood) decodes the window and theme. Files, Settings and Software use the shared [window components](src/window.blood) and [CoveKit library](../native/src/). Other apps use the [desktop event loop](src/desktop.blood). A panel sets its X11 role before it becomes visible so it can leave focus in the active application.
+3. [shell.blood](src/shell.blood) draws the Dock, menus, launcher, Today, banners and history. The [panel adapter](../guest/native/panels.py) reads X11 state and dispatches actions. [alerts.py](../guest/native/alerts.py) implements the desktop notification service and stores recent entries in SQLite.
+4. [editor.blood](src/editor.blood) owns selection, caret movement, history and rendering. [tools.blood](src/tools.blood) handles terminal key input, terminal screen layout and Preview controls. [services.py](../guest/native/services.py) adapts file I/O, Bash, pyte, Pillow and Poppler to these windows.
+5. [channel.c](channel.c) carries bounded packets. The application reads images as chunks of at most 65,536 bytes and uploads the pixels as a native texture. A no-change response avoids invalidating the scene on an idle tick.
+
+The earlier web interface remains an optional application. It uses its existing loopback service and WebAssembly. The Mac launcher uses Swift and Apple Virtualization.
+
+## Change and test
+
+The ISO build uses the binaries under [guest/native](../guest/native/). Work on a source copy. Start with [Blood 0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27). The compiler reports version 0.0.27. The [package lock](package.lock) pins the UI sources.
+
+From the project root on Apple silicon, with Blood and Zig on PATH, run the following to build the shared ARM64 library. This checks, tests and lints it before linking.
+
+```sh
+sh native/build.sh
+```
+
+For the window executable use an ARM64 Debian 13 development environment. Install the development packages in [linux-dev-packages](linux-dev-packages). Unpack the official Linux compiler to /opt/blood. For [wgpu-native v29.0.1.1](https://github.com/gfx-rs/wgpu-native/releases/tag/v29.0.1.1), install the archive's include and lib trees under /usr/local and run ldconfig. The guest ships the runtime library and [notices](../guest/native/licenses/).
+
+| Archive | SHA-256 |
+| --- | --- |
+| blood-0.0.27-linux-arm64.tar.gz | `ad4bcbe4fe12e65ca046b0d20f3ee0da6071c7149c9a466cf1626da9133971a8` |
+| wgpu-linux-aarch64-release.zip | `015fcdf1dbae82e614a783cc38017e5399ae0927a889fe9b69c9b664bc61b47a` |
+
+```sh
+export BLOOD=/opt/blood/blood
+sh surface/build.sh
+```
+
+Use `sh surface/build.sh --offline` with a populated Blood package cache. This was the tested build path. Copy the resulting guest/native/cove back to the Mac project if working on a second machine. Rebuild the ISO in a fresh output directory with `./build.sh dist` and run `python3 tests/verify.py dist`.
+
+[Verification](../tests/README.md) has instructions for exercising the live windows and panels. [Utilities](../utilities/README.md) covers the separate shell WebAssembly module.

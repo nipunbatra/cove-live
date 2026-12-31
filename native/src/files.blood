@@ -1,0 +1,93 @@
+namespace covekit
+
+priv fn files_view(page:u32) -> str {
+    let head=window("Cove Files",970,606,"Search this folder")
+    let tools="${tool(10,"go-previous","Back")}${tool(11,"go-next","Forward")}${tool(12,"go-up","Enclosing folder")}${tool(13,"view-list","List view")}${tool(14,"view-grid","Icon view")}${tool(15,"folder-new","New folder")}${tool(16,"utilities-terminal","Terminal here")}${tool(17,"open-menu","More actions")}"
+    let places="${sidebar("Favorites")}${nav(1,"folder-documents","Projects")}${nav(2,"folder-download","Downloads")}${nav(3,"folder-documents","Documents")}${nav(4,"folder-pictures","Pictures")}${nav(5,"user-home","Home")}"
+    let media="${sidebar("Locations")}${nav(6,"computer","Mac folder")}${nav(7,"user-trash","Trash")}"
+    let body=if page==7 { "trash" } else { "folder" }
+    "${head}${tools}${places}${media}${control(body,page,"Name","Modified|Size|Kind")}${item_menu(page)}"
+}
+
+priv fn file_action(id:u32,state:i32) -> i32 {
+    if id>=1 && id<=7 { return id.to_i32() }
+    if (id==15 || id==16) && (state==6 || state==7) { return -1 }
+    if id>=10 && id<=17 { return id.to_i32() }
+    if state<0 || state>7 { return -1 }
+    if id==25 && state==7 { return 25 }
+    if id>=26 && id<=29 { return id.to_i32() }
+    if state==6 || state==7 { return -1 }
+    if id>=20 && id<=24 { return id.to_i32() }
+    -1
+}
+
+// File operations are actions, never interpolated shell requests.
+priv fn item_menu(page:u32) -> str {
+    let read="${control("action",26,"Quick Look","Space")}${control("action",27,"Copy","Ctrl+C")}${control("action",28,"Open in Text Editor","")}${control("action",29,"Get Info","Ctrl+I")}"
+    if page==7 { return control("action",25,"Put Back","") }
+    if page==6 { return read }
+    let edit="${control("action",20,"Rename…","F2")}${control("action",21,"Duplicate","Ctrl+D")}${control("action",22,"Move to Trash","Delete")}"
+    "${read}${edit}"
+}
+
+@export("ck_name")
+pub fn valid_name(raw:[u8]) -> u32 {
+    if raw.len()==0 || raw.len()>255 { return 0 }
+    let name=std.text.from_utf8_slice(raw) ?? ""
+    if name.is_empty() || name=="." || name==".." { return 0 }
+    let letters=false
+    for i in 0..raw.len() {
+        let c=raw[i]
+        if c==47 || c==92 || c<32 || c==127 { return 0 }
+        if c!=32 { letters=true }
+    }
+    if letters { 1 } else { 0 }
+}
+
+@export("ck_kind")
+pub fn kind_id(raw:[u8]) -> u32 {
+    let ext=std.text.from_utf8_slice(raw) ?? ""
+    match ext {
+        "md" | "txt" | "rst" | "log" | "tex" => 1,
+        "py" | "blood" | "js" | "sh" | "html" | "css" | "ts" | "rs" | "c" | "cpp" => 2,
+        "csv" | "tsv" | "json" | "xls" | "xlsx" | "ods" | "parquet" => 3,
+        "png" | "jpg" | "jpeg" | "webp" | "gif" | "svg" | "bmp" => 4,
+        "mp4" | "mkv" | "mov" | "webm" => 5,
+        "ogg" | "mp3" | "flac" | "wav" => 6,
+        "pdf" | "doc" | "docx" | "odt" | "ppt" | "pptx" | "odp" => 7,
+        "zip" | "tar" | "gz" | "bz2" | "xz" | "7z" => 8,
+        _ => 0,
+    }
+}
+
+test "mac folder has no editing commands" {
+    assert !item_menu(6).contains("Trash")
+    assert file_action(20,6)==-1
+    assert file_action(15,6)==-1
+    assert file_action(27,6)==27
+}
+test "trash is recoverable only" {
+    assert file_action(25,7)==25
+    assert file_action(25,1)==-1
+    assert !item_menu(7).contains("Rename")
+}
+test "document names and reserved paths" {
+    assert valid_name([46u8])==0
+    assert valid_name([46u8,46])==0
+    assert valid_name([97u8,47,98])==0
+    assert valid_name([97u8,10])==0
+    assert valid_name([46u8,97])==1
+    assert valid_name([32u8,32])==0
+    assert valid_name([195u8,169])==1
+}
+test "file types" {
+    assert kind_id([112u8,121])==2
+    assert kind_id([99u8,115,118])==3
+    assert kind_id([112u8,100,102])==7
+    assert kind_id([112u8,110,103])==4
+}
+test "toolbar and view declaration" {
+    assert files_view(1).contains("Terminal here")
+    assert files_view(7).contains("Put Back")
+    assert !files_view(1).contains("Put Back")
+}

@@ -1,0 +1,13 @@
+.DS_Store
+*.py[cod]
+__pycache__/
+*.iso
+*.raw
+*.vdi
+*.qcow2
+*.tar.gz
+*.app/
+*.zip
+/dist/
+/SHA256SUMS
+/EFI.vars

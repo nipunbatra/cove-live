@@ -1,0 +1,10 @@
+*.iso binary
+*.so binary
+*.wasm binary
+guest/native/cove binary
+*.icns binary
+*.webp binary
+*.png binary
+*.jpg binary
+source/Cove.html linguist-vendored
+guest/native/licenses/* linguist-vendored

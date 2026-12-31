@@ -1,0 +1,161 @@
+namespace cove
+
+test "row keeps empty and unicode fields" {
+    let r=parse("file\t12\t8\tCafé.csv\t\t0\t23 B\tData")
+    assert r.title=="Café.csv"
+    assert r.hint.is_empty()
+    assert r.id==12 && r.icon==8 && r.extra=="23 B" && r.tail=="Data"
+}
+test "invalid numeric field cannot become an action" {
+    assert value("-7")==0
+    assert value("99a")==0
+    assert value("999999999999999999")==0
+}
+test "new frame updates all selection and theme fields" {
+    let s=State { rows:Vec.with_capacity<Row>(8) }
+    receive(mut s,"window\t1\t0\tFiles\tSearch\t2\tDownloads\t2 items\ntheme\t1\t3\twait\text:csv\t1\t5")
+    assert s.title=="Files" && s.heading=="Downloads" && s.status=="2 items"
+    assert s.app==1 && s.page==2 && s.grid && s.busy
+    assert s.selected==5 && s.dark && s.accent==3 && s.query=="ext:csv"
+}
+test "sheet state clears on navigation" {
+    let s=State { rows:Vec.with_capacity<Row>(8) }
+    receive(mut s,"dialog\t0\t0\tRename\t\t1\tRename\tname.py")
+    assert s.modal && s.editing && s.draft=="name.py"
+    receive(mut s,"nav\t2\t2\tDownloads")
+    assert !s.modal && !s.editing && s.rows.len()==1
+}
+
+priv fn preview(s:State,width:f32,height:f32) {
+    let scene=ui.Scene.open<Msg>(1024,width,height)
+    let shell=ui.FakeShell {}
+    let _=scene.step_with(s,mut shell,ui.OutlineText {},draw)
+    assert shell.presented==1 && shell.runs>0 && shell.quads>0
+    assert shell.hits>0
+}
+test "compact file list, grid and preview" {
+    let s=State { rows:Vec.with_capacity<Row>(8) }
+    receive(mut s,"window\t1\t0\tFiles\tSearch\t1\tProjects\tnav\nnav\t1\t1\tProjects\nfile\t1\t9\tLong filename containing café.py\tToday\t0\t4 KB\tCode")
+    preview(s,720.0,400.0)
+    s.grid=true
+    preview(s,960.0,596.0)
+    receive(mut s,"dialog\t0\t0\tScript\nnote\t0\t0\tprint(42)")
+    preview(s,960.0,596.0)
+}
+test "dark style choices and sound slider" {
+    let s=State { rows:Vec.with_capacity<Row>(8) }
+    receive(mut s,"window\t2\t0\tSettings\tFind\t1\tAppearance\ntheme\t1\t1\nappearance\t30\t0\tMode\tLight|Dark\t1\nrange\t42\t0\tVolume\t\t48\nswitch\t43\t0\tMute\t\t0")
+    preview(s,860.0,575.0)
+}
+test "software with no available desktop icon" {
+    let s=State { rows:Vec.with_capacity<Row>(8) }
+    receive(mut s,"window\t3\t0\tSoftware\tSearch\t1\tDiscover\napp\t1\t0\tTree\tCommand line\t0\tGet\tT")
+    preview(s,720.0,400.0)
+}
+
+test "geometry and toolbar metadata do not become list items" {
+    let s=State { rows:Vec.with_capacity<Row>(1) }
+    receive(mut s,"geometry\t620\t89\t211\t792\noptions4\t40\t0\t\t\t1\napp\t3\t19\tFiles")
+    assert s.layout.id==620 && s.layout.hint=="792"
+    assert s.card.id==40 && s.card.value==1 && s.rows.len()==1
+}
+test "panels leave keyboard focus on applications" {
+    assert passive(4) && passive(5) && passive(11) && passive(12)
+    assert !passive(6) && !passive(8) && !passive(10)
+}
+test "only live views schedule refreshes" {
+    assert refreshable(8) && refreshable(7) && refreshable(13)
+    assert !refreshable(9) && !refreshable(10)
+}
+test "terminal special keys are distinct" {
+    assert terminal_code(.Tab)==9 && terminal_code(.Backspace)==127
+    assert terminal_code(.Enter)==13 && terminal_code(.Escape)==27
+    assert terminal_code(.Left)!=terminal_code(.Right)
+    assert terminal_code(.Up)!=terminal_code(.Down)
+    assert terminal_code(.F {n:12})==232
+}
+test "cursor steps through UTF-8 without splitting code points" {
+    let t="Aé日🌊"
+    assert next_char(t,1)==3 && next_char(t,3)==6
+    assert prev_char(t,t.len())==6 && prev_char(t,6)==3
+    assert prev_char(t,0)==0 && next_char(t,t.len())==t.len()
+}
+test "row and column map back to the same caret" {
+    let t="abc\n\nλB\n"
+    for i in 0..(t.len()+1) {
+        if i==6 { continue }
+        let (y,x)=coord(t,i)
+        assert position(t,y,x)==i
+    }
+}
+test "short rows clamp a click to the end" {
+    assert position("a\nb",0,80)==1
+    assert position("a\nb",6,0)==3
+    assert position("",0,0)==0
+}
+test "home and end stay on their row" {
+    assert bol("one\ntwo",5)==4 && eol("one\ntwo",5)==7
+    assert bol("one\ntwo",3)==0 && eol("one\ntwo",3)==3
+}
+test "reversed selection can replace across lines" {
+    let d=Document { text:"abc\ndef",anchor:5,at:2 }
+    assert replace_range(mut d,"!")
+    assert d.text=="ab!ef" && d.anchor==3 && d.at==3
+}
+test "unicode undo and redo restore the caret" {
+    let d=Document {}
+    assert replace_range(mut d,"🎨")
+    assert replace_range(mut d,"λ")
+    history(mut d,true)
+    assert d.text=="🎨" && d.at==4
+    history(mut d,false)
+    assert d.text=="🎨λ" && d.at==6
+}
+test "a new edit discards the redo branch" {
+    let d=Document {}
+    assert replace_range(mut d,"a")
+    history(mut d,true)
+    assert replace_range(mut d,"b")
+    history(mut d,false)
+    assert d.text=="b" && d.redo.is_empty()
+}
+test "history keeps only the last 96 edits" {
+    let d=Document {}
+    for _i in 0..110 { assert replace_range(mut d,"x") }
+    assert d.undo.len()==96
+}
+test "oversize paste leaves document intact" {
+    let d=Document { text:"initial" }
+    let paste="abcd"
+    for _i in 0..14 { paste="${paste}${paste}" }
+    assert !replace_range(mut d,paste)
+    assert d.text=="initial" && d.undo.is_empty()
+}
+test "scroll follows the caret in a compact editor" {
+    let d=Document { text:"1\n2\n3\n4\n5\n6\n7\n8\n9",at:17 }
+    follow(mut d,ui.Size {w:520.0,h:210.0})
+    assert d.first>0
+    d.at=0
+    follow(mut d,ui.Size {w:520.0,h:210.0})
+    assert d.first==0
+}
+priv fn test_surface(id:u32,width:f32,height:f32,header:str,body:str) {
+    let s=State { rows:Vec.with_capacity<Row>(12) }
+    receive(mut s,"window\t${id}\t0\tTitle\t\t1\t${header}\tReady\ntheme\t1\t3\n${body}")
+    let scene=ui.Scene.open<Msg>(512,width,height)
+    let shell=ui.FakeShell {}
+    let _=scene.step_with(s,mut shell,ui.OutlineText {},surface)
+    assert shell.presented==1 && shell.quads>0
+}
+test "dock with active and closed apps" { test_surface(4,156.0,80.0,"","options4\t52\napp\t0\t16\tFiles\t\t1\napp\t1\t17\tTerminal") }
+test "menu bar with space and clock" { test_surface(5,1024.0,33.0,"","button\t2\t0\tTerminal\nspace\nbutton\t8\t0\t12:00") }
+test "empty launcher with focused search" { test_surface(6,650.0,460.0,"Applications","") }
+test "launcher with generic icon" { test_surface(6,650.0,460.0,"Applications","app\t1\t0\tTerminal\t\t1\t\tT") }
+test "individual notification banner" { test_surface(11,390.0,94.0,"","alert\t5\t16\tTitle\tBody\t0\tTerminal") }
+test "empty quiet notification center" { test_surface(7,450.0,480.0,"","options4\t0\t0\t\t\t1") }
+test "terminal with cursor between runs" { test_surface(8,720.0,420.0,"bash","tty\t1\t1\tbefore\tafter\t1\tC") }
+test "text preview" { test_surface(9,740.0,405.0,"readings.csv","line\t0\t0\tname,value") }
+test "preview while image uploads" { test_surface(9,740.0,405.0,"page.pdf","options4\t800\t1160") }
+test "compact editor toolbar" { test_surface(10,520.0,310.0,"file.txt","") }
+test "window menu commands" { test_surface(12,272.0,76.0,"","action\t0\t0\tLeft\naction\t1\t0\tRight") }
+test "today widget" { test_surface(13,224.0,189.0,"Friday","options4\t0\t0\t10:55\nlink\t1\t16\tProjects") }

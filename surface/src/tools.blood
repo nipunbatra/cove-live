@@ -1,0 +1,112 @@
+namespace cove
+
+fn mono(mut v:ui.View<Msg>,id:str,text:str,ink:ui.Color) {
+    v.text(id,text,v.style(ui.Style {font:ui.Font.sized(15.0,ui.FACE_MONO),color:.Some(ink)}))
+}
+fn terminal(s:State,mut v:ui.View<Msg>) {
+    let fg=rgb(0xe5effb)
+    let mint=rgb(0x7ae7c6)
+    v.col("shell",ui.Box {h:.Fill,style:fill(mut v,rgb(0x141b28),0.0)}) { mut v =>
+        v.col("screen",ui.Box {h:.Fill,pad:ui.Insets.xy(17.0,11.0)}) { mut v =>
+            for i in 0..s.rows.len() {
+                let r=s.rows[i]
+                v.row_ix(i,ui.Box { h:.Fixed(20.0),align:.Center }) { mut v =>
+                    mono(mut v,"before",r.title,if r.icon==1 {mint} else {fg})
+                    if r.value==1 {
+                        v.row("caret",ui.Box {w:.Fixed(9.0),h:.Fixed(18.0),style:fill(mut v,mint,1.0)}) { mut v =>
+                            mono(mut v,"char",r.extra,rgb(0x101b27))
+                        }
+                        mono(mut v,"after",r.hint,fg)
+                    }
+                }
+            }
+        }
+        v.row("foot",ui.Box {h:.Fixed(31.0),pad:ui.Insets.xy(15.0,0.0),align:.Center,style:fill(mut v,rgb(0x202b3e),0.0)}) { mut v =>
+            line(mut v,"state",s.heading,mint,12.0,true)
+            v.space()
+            line(mut v,"dims",s.status,fg,12.0,false)
+        }
+    }
+}
+fn terminal_code(key:ui.KeyIn) -> u32 {
+    match key {
+        .Tab => 9
+        .Enter => 13
+        .Space => 32
+        .Escape => 27
+        .Backspace => 127
+        .Left => 201
+        .Right => 202
+        .Up => 203
+        .Down => 204
+        .Home => 205
+        .End => 206
+        .Delete => 207
+        .PageUp => 208
+        .PageDown => 209
+        .F { n } => 220+n.to_u32()
+        _ => 0
+    }
+}
+fn term_event(w:ui.Window,mut s:State,e:ui.engine.HostEvent) -> bool needs {ui.WindowHost,Channel} {
+    let .Some(ev)=w.event_input(e,0.0,0.0) else { return false }
+    match move ev {
+        .Commit { text,composed:_ } => request(mut s,180,0,text)
+        .Wheel { dy,.. } => request(mut s,184,if dy<0.0 { 1 } else { 2 },"")
+        .Key { key,mods } => {
+            if key is .Char { ch } {
+                if mods.cmd && mods.shift && (ch=='v' || ch=='V') {
+                    let clip=w.clipboard_read() ?? ""
+                    if clip.len()<64000 { request(mut s,180,0,clip) }
+                } else if mods.cmd && mods.shift && (ch=='c' || ch=='C') {
+                    let text=read_packet("source")
+                    let _=w.clipboard_write(text)
+                } else { request(mut s,if mods.cmd {183} else {182},ch,"") }
+            } else {
+                let code=terminal_code(key)
+                if code>0 { request(mut s,180,code,"") }
+            }
+        }
+        _ => return false
+    }
+    true
+}
+fn previewer(s:State,p:Paint,mut v:ui.View<Msg>) {
+    shortcut(mut v)
+    v.key(.Left,ui.Mods {},.Act(191,0))
+    v.key(.Right,ui.Mods {},.Act(192,0))
+    v.key(.Left,ui.Mods {shift:true},.Act(196,0))
+    v.key(.Right,ui.Mods {shift:true},.Act(197,0))
+    v.col("preview",ui.Box {h:.Fill,style:fill(mut v,p.bg,0.0)}) { mut v =>
+        v.row("bar",ui.Box {h:.Fixed(52.0),gap:7.0,align:.Center,pad:ui.Insets.xy(16.0,0.0)}) { mut v =>
+            chip(mut v,p,"open","Files",false,.Act(190,0))
+            chip(mut v,p,"back","‹",false,.Act(191,0))
+            chip(mut v,p,"next","›",false,.Act(192,0))
+            v.space()
+            line(mut v,"name",fit(mut v,s.heading,v.width()-377.0,14.0),p.ink,14.0,true)
+            v.space()
+            if s.card.id>0 {
+                chip(mut v,p,"minus","-",false,.Act(193,0))
+                chip(mut v,p,"fit",if s.card.value==0 { "Fit" } else { "${s.card.value}%" },s.card.value==0,.Act(195,0))
+                chip(mut v,p,"plus","+",false,.Act(194,0))
+            }
+        }
+        if s.card.id>0 {
+            let x=if s.cropped>0 { s.cropped.to_f32() } else { s.card.id.to_f32() }
+            let y=s.card.icon.to_f32()
+            let factor=if s.card.value==0 { std.num.min<f32>((v.width()-38.0)/x,(v.height()-120.0)/y) } else { s.card.value.to_f32()/100.0 }
+            v.scroll("photo${s.page}",ui.Box {h:.Fill,align:.Center,style:fill(mut v,rgb(0x1f232b),0.0)}) { mut v =>
+                v.col("canvas",ui.Box {h:.Fixed(std.num.max<f32>(factor*y+32.0,v.height()-88.0)),align:.Center,justify:.Center}) { mut v =>
+                    image(mut v,s,"page",63,x*factor,y*factor)
+                }
+            }
+        } else {
+            v.scroll("text${s.page}",ui.Box {h:.Fill,pad:ui.Insets.all(22.0),gap:5.0,style:fill(mut v,p.paper,0.0)}) { mut v =>
+                for i in 0..s.rows.len() { mono(mut v,"t${i}",s.rows[i].title,p.ink) }
+            }
+        }
+        v.row("bottom",ui.Box {h:.Fixed(35.0),align:.Center,justify:.Center}) { mut v =>
+            line(mut v,"info",if s.cropped>0 { "${s.status}     ·     Shift + Left / Right to pan" } else { s.status },p.muted,12.5,false)
+        }
+    }
+}

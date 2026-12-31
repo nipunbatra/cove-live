@@ -1,0 +1,56 @@
+body{font-family:Inter,"Noto Sans",sans-serif}
+:root{--mono:"JetBrains Mono",Menlo,monospace}
+#win-files aside .vmLabel{margin-top:13px}
+.vmSearch{background:var(--wash);border-radius:8px;display:flex;align-items:center;padding:5px 7px;gap:5px;color:var(--muted);width:106px}
+.vmSearch input{color:var(--fg);font-size:12px;width:100%;min-width:0;background:none;border:0;outline:none}
+.vmSearch:focus-within{box-shadow:0 0 0 2px var(--accent)}
+.vmSearch svg{width:14px;height:14px;flex:none}
+.vmPath{overflow:auto}
+.vmPath>svg:first-child{color:var(--accent);width:16px}
+.vmColumns,.vmItem{display:grid;grid-template-columns:minmax(0,1fr) 116px 72px;align-items:center;gap:8px;text-align:left;padding:0 12px}
+.vmColumns{flex:none;font-size:11px;font-weight:580;color:var(--muted);border-bottom:1px solid var(--line);height:29px;margin:0 10px}
+.vmColumns span+span{border-left:1px solid var(--line);padding-left:10px}
+.vmColumns span:last-child,.vmItem span:last-child{text-align:right}
+#vmList{flex:1;min-height:0;overflow:auto;padding:5px 10px}
+#vmList p,.stEmpty{color:var(--muted);text-align:center;padding:32px 8px}
+#vmList p button,.stEmpty button{color:var(--accent)}
+.vmItem{width:100%;height:36px;border-radius:7px;transition:background .12s;font-size:12px}
+.vmItem:nth-child(even){background:var(--wash)}
+.vmItem:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.vmItem span:first-child{display:flex;align-items:center;gap:9px;min-width:0}
+.vmItem b{font-size:13px;font-weight:490;min-width:0}
+.vmItem .art{width:23px;height:23px;flex:none}
+.vmItem span+span{font-variant-numeric:tabular-nums;padding-left:10px;color:var(--muted);font-size:11.5px}
+.vmItem[aria-selected=true]{background:var(--accent);color:white}
+.vmItem[aria-selected=true] span{color:white}
+.vmFoot{padding:7px 17px;display:flex;gap:8px;color:var(--muted);font-size:11.5px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+#win-studio .content{display:grid;grid-template-columns:207px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 25px;overflow:hidden}
+#win-studio .tools{justify-content:flex-start}
+.studioTitle{font-weight:540;min-width:45px;margin:0 6px}
+.stSave{padding:5px 13px;background:#435267;border-radius:6px;color:#e9f4ff;font-size:12px;font-weight:550}
+#win-studio .codeRun{background:#193e36;color:#afffda}
+#win-studio .codeRun:hover{background:#24594b}
+.stRail{background:#22262e;border-right:1px solid var(--line);display:flex;flex-direction:column}
+.stRail header{display:flex;align-items:center;padding:8px 8px 8px 15px;font-weight:570;color:#bfcada}
+.stTree{flex:1;min-height:0;overflow:auto;padding:4px 8px;color:#c6cdd9}
+.stTree button,.stTabs button{justify-content:flex-start;color:inherit;min-width:0;gap:8px;font-size:12px}
+.stTree button{padding:6px 9px;border-radius:6px;width:100%}
+.stTree button.on{background:#374964;color:#fff}
+.stTree img,.stTree i{width:18px;height:18px;flex:none}
+.stTabs{display:flex;background:#22262e;border-bottom:1px solid var(--line);overflow:auto;flex:none}
+.stTabs button{min-width:95px;max-width:210px;flex:none;border-right:1px solid var(--line);padding:9px 10px;color:#acb4c4}
+.stTabs button.current{background:#1b1e25;color:#fff;box-shadow:inset 0 2px #67acff}
+.stTabs button i:last-child{font:14px/18px Inter,sans-serif;color:#b9c3d0;min-width:18px;border-radius:4px}
+.stTabs button i:last-child:hover{background:#ffffff1f}
+.stCrumbs{padding:6px 17px;color:#a5b1c2;font-size:11.5px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+.stFoot{grid-column:1/-1;background:#263242;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 15px;color:#ccddf2;font-size:11px}
+.stFoot svg{width:14px;height:14px}
+.stEmpty{display:grid;gap:14px}
+@container(max-width:470px){.vmItem,.vmColumns{grid-template-columns:1fr 65px}.vmItem span:nth-child(2),.vmColumns span:nth-child(2){display:none}
+ #win-studio .content{grid-template-columns:1fr}.stRail,.vmSearch{display:none}.vmFoot{font-size:10.5px}.stFoot{gap:6px}}
+@container(max-width:450px){.studioTitle,#stMode,.vmFoot #vmStatus{display:none}}
+dialog.vmPreview{padding:0;width:min(760px,85vw);max-height:82vh;overflow:auto}
+.vmPreview header{display:flex;align-items:center;gap:10px;background:var(--bar);padding:12px 15px;position:sticky;top:0;border-bottom:1px solid var(--line)}
+.vmPreview header img{width:24px;height:24px}
+.vmPreview pre{font:13px/1.65 var(--mono);padding:18px 24px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.vmPreview>img{display:block;width:100%;object-fit:contain;max-height:68vh}

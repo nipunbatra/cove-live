@@ -1,0 +1,20 @@
+#!/bin/busybox sh
+# The read-only ISO can pin /oldroot/run while the overlay uses the
+# squashfs loop device. Detach the subtree first, then release the overlay.
+bb=/bin/busybox
+$bb sync
+cd /
+for subtree in /oldroot/dev /oldroot/sys /oldroot/proc /oldroot/run; do
+    $bb umount -l "$subtree" 2>/dev/null || :
+done
+$bb umount /oldroot || $bb umount -l /oldroot
+for delay in 1 2 3 4 5 6 7 8 9 10; do
+    set -- "$1" /sys/fs/ext4/*/lifetime_write_kbytes
+    [ -f "$2" ] || break
+    $bb sleep 0.2
+done
+$bb sync
+case "$1" in
+    reboot|kexec) $bb reboot -f ;;
+    *) $bb poweroff -f ;;
+esac

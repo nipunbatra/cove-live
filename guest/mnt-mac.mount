@@ -1,0 +1,11 @@
+[Unit]
+Description=Read-only Mac folder for Cove Live
+ConditionPathExistsGlob=/sys/bus/virtio/drivers/virtiofs/virtio*
+[Mount]
+What=CoveMac
+Where=/mnt/mac
+Type=virtiofs
+Options=ro,nosuid,nodev,noexec
+TimeoutSec=6
+[Install]
+WantedBy=local-fs.target

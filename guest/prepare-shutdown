@@ -1,0 +1,13 @@
+#!/bin/sh
+# Put the last stage on tmpfs. The live root itself cannot release its
+# writable backing filesystem while systemd-shutdown runs from that root.
+set -eu
+stage=/run/initramfs
+mkdir -p "$stage"
+mountpoint -q "$stage" || mount -t tmpfs -o mode=0700,nosuid,nodev,size=16M cove-shutdown "$stage"
+mkdir -p "$stage/bin" "$stage/oldroot" "$stage/proc" "$stage/dev" "$stage/sys" "$stage/run"
+chmod 0700 "$stage"
+cp -L /bin/busybox "$stage/bin/"
+ldd /bin/busybox | awk '{ for (i=1; i<=NF; i++) if ($i ~ /^\//) print $i }' |
+    while read -r lib; do cp -L --parents "$lib" "$stage/"; done
+install -m 0755 /opt/cove/shutdown "$stage/shutdown"

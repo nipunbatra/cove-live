@@ -1,0 +1,234 @@
+namespace cove
+
+struct Snapshot { text:str, at:u64 }
+struct Document {
+    text:str="", saved:str="", name:str="", at:u64=0, anchor:u64=0, first:u64=0, left:u64=0
+    undo:Vec<Snapshot>=Vec.with_capacity<Snapshot>(12)
+    redo:Vec<Snapshot>=Vec.with_capacity<Snapshot>(12)
+    writing:bool=true
+    dragging:bool=false
+}
+fn next_char(t:str,i:u64) -> u64 {
+    if i>=t.len() { return t.len() }
+    let j=i+1
+    while j<t.len() && t.byte(j)>=128 && t.byte(j)<192 { j+=1 }
+    j
+}
+fn prev_char(t:str,i:u64) -> u64 {
+    if i==0 { return 0 }
+    let j=i-1
+    while j>0 && t.byte(j)>=128 && t.byte(j)<192 { j-=1 }
+    j
+}
+fn bol(t:str,i:u64) -> u64 {
+    let j=i
+    while j>0 && t.byte(j-1)!=10 { j-=1 }
+    j
+}
+fn eol(t:str,i:u64) -> u64 {
+    let j=i
+    while j<t.len() && t.byte(j)!=10 { j+=1 }
+    j
+}
+fn coord(t:str,i:u64) -> (u64,u64) {
+    let y:u64=0
+    let x:u64=0
+    let j:u64=0
+    while j<i && j<t.len() {
+        if t.byte(j)==10 { y+=1; x=0 } else { x+=1 }
+        j=next_char(t,j)
+    }
+    (y,x)
+}
+fn position(t:str,y:u64,x:u64) -> u64 {
+    let j:u64=0
+    for _i in 0..y {
+        j=eol(t,j)
+        if j>=t.len() { return j }
+        j+=1
+    }
+    for _i in 0..x {
+        if j>=t.len() || t.byte(j)==10 { break }
+        j=next_char(t,j)
+    }
+    j
+}
+fn remember(mut stack:Vec<Snapshot>,text:str,at:u64) {
+    if stack.len()>=96 { let _=stack.remove(0) ?? Snapshot {text:"",at:0} }
+    stack.push(Snapshot {text:text.clone(),at})
+}
+fn replace_range(mut d:Document,insert:str) -> bool {
+    let a=std.num.min<u64>(d.at,d.anchor)
+    let b=std.num.max<u64>(d.at,d.anchor)
+    if d.text.len()-(b-a)+insert.len()>60000 { return false }
+    if a==b && insert.is_empty() { return true }
+    remember(mut d.undo,d.text,d.at)
+    d.redo.clear()
+    d.text="${d.text[..a]}${insert}${d.text[b..]}"
+    d.at=a+insert.len()
+    d.anchor=d.at
+    true
+}
+fn history(mut d:Document,back:bool) {
+    let old=if back { d.undo.pop() ?? return } else { d.redo.pop() ?? return }
+    if back { remember(mut d.redo,d.text,d.at) } else { remember(mut d.undo,d.text,d.at) }
+    d.text=old.text.clone()
+    d.at=old.at
+    d.anchor=d.at
+}
+fn edit_action(mut s:State,id:u32,arg:u32) needs {Channel} {
+    if id==210 {
+        if s.doc.name.len()>255 { s.status="Choose a shorter filename"; s.changed=true; return }
+        let data="${s.doc.name}\n${s.doc.text}"
+        request(mut s,id,arg,data)
+        if s.card.value==1 { s.doc.saved=s.doc.text.clone() }
+    } else if id==211 || id==212 { history(mut s.doc,id==211) }
+    else { request(mut s,id,arg,"") }
+    s.changed=true
+}
+fn follow(mut d:Document,vp:ui.Size) {
+    let (y,x)=coord(d.text,d.at)
+    let h=(std.num.max<f32>(100.0,vp.h-100.0)/21.0).to_u64()
+    let w=(std.num.max<f32>(180.0,vp.w-93.0)/9.1).to_u64()
+    if y<d.first { d.first=y }
+    if y>=d.first+h { d.first=y+1-h }
+    if x<d.left { d.left=x }
+    if x>=d.left+w { d.left=x+1-w }
+}
+fn insert_text(mut s:State,t:str) {
+    if !replace_range(mut s.doc,t) { s.status="Editor limit reached · 60,000 UTF-8 bytes" }
+}
+fn edit_event(w:ui.Window,mut s:State,e:ui.engine.HostEvent,focus:ui.Id,vp:ui.Size) -> bool needs {ui.WindowHost,Channel} {
+    if e.kind==5 { s.doc.dragging=false }
+    if e.kind==4 || (e.kind==3 && s.doc.dragging) {
+        let y=e.b.to_f32()/16.0
+        if y<52.0 || y>vp.h-33.0 {
+            if e.kind==4 { s.doc.writing=false }
+            return false
+        }
+        s.doc.writing=true
+        s.doc.dragging=true
+        let x=std.num.max<f32>(0.0,e.a.to_f32()/16.0-59.0)
+        let j=position(s.doc.text,s.doc.first+(std.num.max<f32>(0.0,y-61.0)/21.0).to_u64(),s.doc.left+(x/9.0).to_u64())
+        s.doc.at=j
+        if e.kind==4 { s.doc.anchor=j }
+        s.changed=true
+        return false
+    }
+    if e.kind==6 {
+        let (last,_x)=coord(s.doc.text,s.doc.text.len())
+        s.doc.first=if e.b>0 { std.num.max<u64>(3,s.doc.first)-3 } else { std.num.min<u64>(last,s.doc.first+3) }
+        s.changed=true
+        return true
+    }
+    if e.kind!=7 && e.kind!=8 && e.kind!=16 { return false }
+    if e.kind==7 && e.mods%2==1 && e.a==119 { s.done=true; return true }
+    if e.kind==7 && e.mods%2==1 && e.a==115 { edit_action(mut s,210,0); return true }
+    if !s.doc.writing && focus==ui.key("book").child("toolbar").child("search") { return false }
+    let .Some(ev)=w.event_input(e,0.0,0.0) else { return false }
+    let at=s.doc.at
+    let (y,x)=coord(s.doc.text,at)
+    match move ev {
+        .Commit {text,composed:_} => insert_text(mut s,text)
+        .Key {key,mods} => {
+            let j=at
+            match key {
+                .Char { ch } => {
+                    if mods.cmd {
+                        if ch=='s' { edit_action(mut s,210,0) }
+                        if ch=='z' || ch=='y' { history(mut s.doc,ch=='z' && !mods.shift) }
+                        if ch=='a' { s.doc.at=s.doc.text.len(); s.doc.anchor=0 }
+                        if ch=='c' || ch=='x' {
+                            let lo=std.num.min<u64>(at,s.doc.anchor)
+                            let hi=std.num.max<u64>(at,s.doc.anchor)
+                            if lo<hi && w.clipboard_write(s.doc.text[lo..hi]) && ch=='x' { insert_text(mut s,"") }
+                        }
+                        if ch=='v' { if w.clipboard_read() is .Some(text) { insert_text(mut s,text) } }
+                    } else {
+                        let glyph=read_packet("scalar\t${ch}")
+                        insert_text(mut s,glyph)
+                    }
+                }
+                .Enter => insert_text(mut s,"\n")
+                .Space => insert_text(mut s," ")
+                .Tab => insert_text(mut s,"    ")
+                .Backspace | .Delete => {
+                    if at==s.doc.anchor { s.doc.anchor=if key is .Backspace { prev_char(s.doc.text,at) } else { next_char(s.doc.text,at) } }
+                    insert_text(mut s,"")
+                }
+                .Left => j=prev_char(s.doc.text,at)
+                .Right => j=next_char(s.doc.text,at)
+                .Up => j=position(s.doc.text,std.num.max<u64>(1,y)-1,x)
+                .Down => j=position(s.doc.text,y+1,x)
+                .Home => j=if mods.cmd { 0 } else { bol(s.doc.text,at) }
+                .End => j=if mods.cmd { s.doc.text.len() } else { eol(s.doc.text,at) }
+                .PageUp => j=position(s.doc.text,std.num.max<u64>(15,y)-15,x)
+                .PageDown => j=position(s.doc.text,y+15,x)
+                _ => return false
+            }
+            if j!=at { s.doc.at=j; if !mods.shift { s.doc.anchor=j } }
+        }
+        _ => return false
+    }
+    follow(mut s.doc,vp)
+    s.changed=true
+    true
+}
+
+fn editor(s:State,p:Paint,mut v:ui.View<Msg>) {
+    let d=s.doc
+    let (y,x)=coord(d.text,d.at)
+    let modified=d.saved!=d.text
+    let width=v.width()
+    let count=((v.height()-94.0)/21.0).to_u64()
+    v.col("book",ui.Box {h:.Fill,style:fill(mut v,p.bg,0.0)}) { mut v =>
+        v.row("toolbar",ui.Box {h:.Fixed(52.0),gap:8.0,align:.Center,pad:ui.Insets.xy(14.0,0.0)}) { mut v =>
+            chip(mut v,p,"files","Files",false,.Act(213,0))
+            chip(mut v,p,"undo","Undo",false,.Act(211,0))
+            chip(mut v,p,"redo","Redo",false,.Act(212,0))
+            search_field(mut v,p,d.name,"Filename")
+            if s.card.id==1 && !modified && s.heading==d.name {
+                chip(mut v,p,"run","Run",false,.Act(215,0))
+            }
+            chip(mut v,p,"save",if s.heading==d.name { "Save" } else { "Save Copy" },true,.Act(210,0))
+        }
+        v.col("body",ui.Box {h:.Fill,pad:ui.Insets.xy(8.0,9.0),style:fill(mut v,p.paper,0.0)}) { mut v =>
+            let j=position(d.text,d.first,0)
+            let lo=std.num.min<u64>(d.at,d.anchor)
+            let hi=std.num.max<u64>(d.at,d.anchor)
+            for index in 0..count {
+                let n=d.first+index
+                let limit=eol(d.text,j)
+                let start=j
+                for _i in 0..d.left { if start>=limit { break }; start=next_char(d.text,start) }
+                let end=start
+                for _i in 0..((width-70.0)/9.0).to_u64() { if end>=limit { break }; end=next_char(d.text,end) }
+                let a=std.num.max<u64>(start,std.num.min<u64>(end,lo))
+                let b=std.num.max<u64>(a,std.num.min<u64>(end,hi))
+                let shade=if n==y { p.tint.with_alpha(0.055) } else { ui.Color.clear() }
+                v.row_ix(index,ui.Box {h:.Fixed(21.0),align:.Center,style:fill(mut v,shade,4.0)}) { mut v =>
+                    v.row("gutter",ui.Box {w:.Fixed(55.0),pad:ui.Insets.xy(10.0,0.0),align:.Center}) { mut v =>
+                        line(mut v,"no","${n+1}",if n==y {p.tint} else {p.muted},12.5,false)
+                    }
+                    mono(mut v,"before",d.text[start..a],p.ink)
+                    if a<b {
+                        v.row("selection",ui.Box { w:.Hug,h:.Fill,align:.Center,style:fill(mut v,p.tint.with_alpha(0.25),1.0)}) { mut v =>
+                            mono(mut v,"range",d.text[a..b],p.ink)
+                        }
+                    }
+                    if n==y && lo==hi && d.at>=start && d.at<=end {
+                        v.rect("caret",ui.Box {w:.Fixed(1.6),h:.Fixed(18.0),style:fill(mut v,p.tint,0.0)})
+                    }
+                    mono(mut v,"after",d.text[b..end],p.ink)
+                }
+                if limit==d.text.len() { break }
+                j=limit+1
+            }
+        }
+        v.row("foot",ui.Box {h:.Fixed(33.0),align:.Center,pad:ui.Insets.xy(15.0,0.0)}) { mut v =>
+            line(mut v,"status",fit(mut v,if modified { "Edited   ·   ${s.status}" } else { s.status },width-186.0,12.5),p.muted,12.5,false)
+            v.space()
+            line(mut v,"count","Ln ${y+1}    Col ${x+1}    UTF-8",p.muted,12.5,false)
+        }
+    }
+}

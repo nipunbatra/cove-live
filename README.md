@@ -1,0 +1,106 @@
+# Cove Live 0.4 for Apple silicon
+
+[Desktop tour](https://nipunbatra.github.io/cove-live/) · [Changelog](CHANGELOG.md) · [Verification](tests/README.md) · [CoveKit](surface/README.md)
+
+Cove Live boots Debian ARM64 into a native Blood desktop. The Dock, menu bar, application launcher, notifications, Terminal, Preview and Text Editor join Files, Settings and Software. Openbox manages window placement. The classic Firefox-hosted workspace remains available from the Cove menu.
+
+![Files and Preview in the running VM](docs/images/native.png)
+
+## Download Cove Live 0.4
+
+[Mac launcher ZIP](https://github.com/nipunbatra/cove-live/releases/download/v0.4.0/Cove-VM-0.4.zip) · [ARM64 ISO, 1.06 GB](https://github.com/nipunbatra/cove-live/releases/download/v0.4.0/Cove-Live-arm64.iso) · [SHA-256 checksums](https://github.com/nipunbatra/cove-live/releases/download/v0.4.0/SHA256SUMS) · [All release files](https://github.com/nipunbatra/cove-live/releases/tag/v0.4.0)
+
+Download **both** the ISO and the launcher for Apple silicon. The launcher ZIP contains the Mac app and a blank disk seed. Keep the ISO filename unchanged. The GitHub source archives contain the build project. For the browser-based desktop, see [Cove OS](https://github.com/nipunbatra/cove-os).
+
+## First boot
+
+1. Extract **Cove-VM-0.4.zip**. Keep **Cove VM.app** alongside **Cove-Live-arm64.iso**.
+2. Open **Cove VM.app** on an Apple silicon Mac with macOS 14 or later. The app has an ad hoc signature and no Apple notarization. If you prefer a local build, download [CoveData.tar.gz](https://github.com/nipunbatra/cove-live/releases/download/v0.4.0/CoveData.tar.gz) into the repository root and run `sh mac/build.sh` with Command Line Tools installed.
+3. Let the default entry boot. Click in the guest, open Terminal and run `cove-status`. Check for **Persistent session** before doing work. The VM uses 4 GiB RAM, up to four virtual CPUs, NAT networking and a sparse 12 GiB disk.
+4. Save your work, then choose **Cove VM → Shut Down Cove** on the Mac or **Cove → Power Off…** in Linux. Wait for the window to close. Run only one instance per data disk.
+
+**Development image.** The guest signs in automatically as `cove` with passwordless sudo. Its disk is unencrypted and unattended updates are off. Keep sensitive files and accounts out of it. The ISO runs Linux applications. It has no macOS runtime.
+
+## A first project
+
+Open Files from the Dock. Select **readings.csv** and press Space to inspect the data. Escape closes Preview. A double-click opens the CSV in Calc. Double-click **totals.py** to open the same project in Text Editor. Choose **Run**, then enter `run` in Terminal. The example gives a net surplus of 1,150 Wh. You can also type `python3 totals.py` in a fresh Terminal. Try **daylight.py** for a Matplotlib plot.
+
+![Python source and output on the Cove desktop](docs/images/workflow.png)
+
+## Everyday controls
+
+| Action | How |
+| --- | --- |
+| Find an app | F9 or Ctrl+Space, type a name and press Return. Right-click to pin or unpin. |
+| Switch windows | Alt+Tab. Click a Dock icon to launch, raise or minimize. Right-click for window choices. |
+| Use two apps | Ctrl+Alt+Left or Right tiles. Up toggles maximize. Down minimizes. Double-click a title bar to maximize or restore. |
+| Open Files, Settings or Terminal | Ctrl+Alt+E, Ctrl+Alt+S or Ctrl+Alt+T. Terminal Here starts in the current folder. |
+| Edit a document | Ctrl+Alt+D. Ctrl+S saves. Change the filename to save a copy. Ctrl+Z and Ctrl+Y undo and redo. |
+| Read a file | Space in Files. Left and Right switch pictures or PDF pages. Zoom with + and −. Shift+Left and Shift+Right pan a wide image. |
+| Manage notifications | Click the bell or press Ctrl+Alt+N. Quiet mode pauses banners. History retains up to 40 items on the guest disk. |
+| Use the system menu | Ctrl+Alt+Space opens Openbox tools even if the Blood panels are unavailable. |
+| Open classic Cove | Choose Classic Workspace from the top-left menu, or run `cove-workspace`. |
+
+On a Mac keyboard, use **Option** for Alt. Some shortcuts may be reserved by the host. The menu and Dock offer mouse alternatives.
+
+Terminal runs Bash in a Linux pseudo-terminal with scrollback. Ctrl+Shift+C copies the visible screen and Ctrl+Shift+V pastes. This version renders terminal text in a simple palette. Use `xterm` for applications that require full color or advanced terminal behavior. Text Editor handles UTF-8 files up to 60,000 bytes and saves a recovery copy under Projects when closing a modified document. Run is available for unchanged or saved Python files under Projects. Preview displays bounded image and PDF renders and a text excerpt. Use Document Viewer for advanced PDF controls.
+
+
+## Install software
+
+Firefox ESR is the external browser. Thunderbird, LibreOffice Writer, Calc, Impress and Draw, Geany, Mousepad, Document Viewer, Ristretto, mpv, Xarchiver, Calculator, Volume Control, Task Manager and Linux Files ship with the ISO. See the [package inventory](packages.tsv).
+
+From **Cove Software**, choose **Get**, download the index on first use and review the package list. Choose **Install** to apply it to the guest. Check the status bar for completion and avoid shutdown during an install. For search across Debian, select **Debian packages**, refresh the index, then type a package name. For an alternative terminal workflow, open **Control + Alt + Space → Install a Package…** and enter a single Debian package name. For example, try `tree` or `htop`. APT requires internet access. Check dependencies before installing. For the official ARM64 [VS Code package](https://code.visualstudio.com/docs/setup/linux), choose **VS Code…** and review the Microsoft terms before continuing. The launcher checks the signed package index in a temporary directory. Package setup may offer a persistent update source. Microsoft binaries are not included. Run `cove-vscode --check` to check availability without installing.
+
+These commands work offline in Linux Terminal.
+
+```sh
+cd ~/Projects
+git --version
+python3 --version
+python3 -m venv --system-site-packages .venv
+. .venv/bin/activate
+python -c 'import numpy, matplotlib; print(numpy.__version__, matplotlib.__version__)'
+```
+
+Use `python -m pip install` in the activated environment for extra libraries. Packages need ARM64 support or a working build toolchain. The kernel still boots from the read-only ISO. APT alone cannot update that kernel. Avoid a distribution upgrade on the live overlay.
+
+## Bring in Mac files
+
+**No host folder is shared at startup.** In the Mac app choose **Cove VM → Share Mac Folder Read-Only…**. Choose a folder containing only material the guest can read, including hidden files. In Cove use **Cove Files → Mac folder** or browse `/mnt/mac/Shared`. Copy files into `~/Projects` to edit them. **Stop Sharing** removes the mount's shared directory. It does not erase copies already made in the guest. Sharing lasts only for the current VM session. The implementation uses [Apple shared directories](https://developer.apple.com/documentation/virtualization/shared-directories).
+
+## Storage, backups and other VMs
+
+The launcher uses [Apple Virtualization](https://developer.apple.com/documentation/virtualization/running-linux-in-a-virtual-machine) and creates `~/Library/Application Support/Cove Live 0.4/CoveData.raw`. All 0.4 launchers for this Mac user share that path. Run one at a time. The 0.1, 0.2 and 0.3 disks stay separate. No migration runs. Use **Show Virtual Disk** and back up the directory while fully shut down.
+
+[Debian persistence](https://manpages.debian.org/trixie/live-boot-doc/persistence.conf.5.en.html) stores changes on top of the ISO. **Temporary session** ignores that disk. Without a matching data disk, changes disappear at shutdown. Download the blank disk templates from [Releases](https://github.com/nipunbatra/cove-live/releases/tag/v0.4.0).
+
+Use an ARM64 Linux UEFI VM with 4 GiB RAM and 2–4 CPUs. Attach the ISO first as optical media and leave it connected. The persistence templates have a filesystem but no bootloader. Give each VM a separate writable copy. Do not attach personal drives.
+
+| VM | Configuration |
+| --- | --- |
+| Cove VM | Tested on Apple silicon with read-only ISO and a raw data disk |
+| QEMU | Tested as an [offline virtual CD](images/optical.png) using [this command](tests/optical.sh) |
+| [UTM](https://docs.getutm.app/settings-qemu/settings-qemu/) | Suggested QEMU ARM64, UEFI, VirtIO display and network, and a copy of CoveData.qcow2. Untested. |
+| [VirtualBox](https://docs.oracle.com/en/virtualization/virtualbox/7.2/user/Introduction.html) | Requires support for ARM64 Linux and EFI. Attach a copy of CoveData.vdi. Untested. |
+
+## Build and extend
+
+[Blood UI sources](surface/src/) implement the native windows, layouts, keyboard controls, text buffer, undo and redo, and image rendering. [Guest adapters](guest/native/) provide the PTY and terminal emulation, filesystem, desktop entry lookup, PDF decoding, notification service and window operations. A small C bridge connects each window to a private local socket. Picom composites the windows. The Mac VM launcher uses Swift. The [classic workspace](source/) retains its HTML interface and separate [Blood WebAssembly utilities](utilities/README.md).
+
+The repository includes the compiled Linux runtime under `guest/native` and the classic WebAssembly utilities. To rebuild them, follow the [CoveKit instructions](surface/README.md). Use `sh utilities/build.sh` for the classic WebAssembly library. Build the VM and a new ISO on Apple silicon with Docker, the macOS SDK and Command Line Tools.
+
+```sh
+./build.sh dist
+python3 tests/verify.py dist
+```
+
+The build uses disposable containers. Debian packages can change between builds. Keep the ISO and data disk separate. Review redistribution terms before publishing the image.
+
+## Website
+
+GitHub Pages serves [docs/](docs/) from the main branch. To preview the site locally, run `python3 -m http.server 8040 --bind 127.0.0.1 --directory docs` in the repository and visit [localhost](http://127.0.0.1:8040/). The screenshot gallery works offline. Download links point to versioned GitHub release assets.
+
+## Credits and source
+
+Cove Live is independent of Debian, Apple and elementary. [Cove OS](https://github.com/nipunbatra/cove-os) supplies the classic workspace. See the [photo and software credits](source/mac/CREDITS.md), [native library notices](guest/native/licenses/), [MicroPython license](source/mac/MicroPython.txt), [editor notices](source/mac/Editor.txt) and [PDF.js license](source/mac/PDFjs-LICENSE.txt). The [package inventory](packages.tsv) records each Debian binary package and version. Package copyrights are in /usr/share/doc inside the guest. See [Debian Sources](https://sources.debian.org/) and [Debian Snapshot](https://snapshot.debian.org/) for upstream source packages and archived versions.

@@ -1,0 +1,86 @@
+namespace covekit
+
+// Each package is an APT name, never a command. Icons and installed versions
+// are resolved by the platform adapter.
+priv fn product(category:u32,pkg:str,name:str,detail:str) -> str {
+    node("package",category,pkg,name,detail)
+}
+priv fn makers() -> str {
+    let a=product(3,"inkscape","Inkscape","Draw scalable vector illustrations")
+    let b=product(3,"gimp","GIMP","Retouch photos and create artwork")
+    let c=product(3,"krita","Krita","Sketch with digital brushes")
+    let d=product(3,"audacity","Audacity","Edit multitrack audio")
+    let e=product(3,"vlc","VLC","Play local media and streams")
+    "${a}${b}${c}${d}${e}"
+}
+priv fn developer_tools() -> str {
+    let a=product(4,"tree","Tree","Print a directory tree in Terminal")
+    let b=product(4,"htop","htop","Inspect running processes in Terminal")
+    let c=product(4,"geany","Geany","Edit code in a lightweight IDE")
+    let d=product(4,"gitg","Gitg","Browse Git history and changes")
+    let e=product(4,"sqlitebrowser","DB Browser for SQLite","Explore and edit local databases")
+    let f=product(4,"python3-pandas","pandas","Analyze tabular data with Python")
+    "${a}${b}${c}${d}${e}${f}"
+}
+priv fn essentials() -> str {
+    let a=product(5,"baobab","Disk Usage Analyzer","Explore which folders take up space")
+    let b=product(5,"keepassxc","KeePassXC","Manage local password databases")
+    let c=product(5,"libreoffice-writer","LibreOffice Writer","Create and edit documents")
+    let d=product(5,"libreoffice-calc","LibreOffice Calc","Work with spreadsheets")
+    let e=product(5,"thunderbird","Thunderbird","Read email and manage calendars")
+    let f=product(5,"firefox-esr","Firefox","Browse the web in a separate profile")
+    "${a}${b}${c}${d}${e}${f}"
+}
+priv fn software_view(page:u32) -> str {
+    let head=window("Cove Software",918,615,"Search software")
+    let tools="${tool(60,"view-refresh","Refresh installed software")}${tool(61,"software-update-available","Update Debian package index")}"
+    let library="${sidebar("Library")}${nav(1,"starred","Discover")}${nav(2,"emblem-default","Installed")}${nav(6,"system-search","Debian packages")}"
+    let cats="${sidebar("Categories")}${nav(3,"applications-graphics","Creative")}${nav(4,"applications-development","Developer")}${nav(5,"applications-office","Productivity")}"
+    let intro=match page {
+        1 => control("feature",62,"Visual Studio Code","Microsoft’s Linux ARM64 edition"),
+        6 => control("index",61,"Search Debian","Update the index once to search all available packages."),
+        _ => "",
+    }
+    "${head}${tools}${library}${cats}${intro}${developer_tools()}${makers()}${essentials()}"
+}
+priv fn software_action(id:u32,state:i32) -> i32 {
+    if id>=1 && id<=6 { return id.to_i32() }
+    if id==60 || id==61 || id==62 { return id.to_i32() }
+    // state = installed + 2 * launchable + 4 * installing
+    if id!=63 || state<0 || state>7 { return -1 }
+    if state>=4 { return 0 }
+    match state { 1 => 2, 3 => 3, _ => 1 }
+}
+
+@export("ck_package")
+pub fn valid_package(raw:[u8]) -> u32 {
+    if raw.len()<2 || raw.len()>128 { return 0 }
+    for i in 0..raw.len() {
+        let c=raw[i]
+        if c>=97 && c<=122 || c>=48 && c<=57 { continue }
+        if i>0 && (c==43 || c==45 || c==46) { continue }
+        return 0
+    }
+    1
+}
+
+test "deb names" {
+    assert valid_package([97u8,98,99,45,50,46,51,43])==1
+    assert valid_package([45u8,49])==0
+    assert valid_package([97u8,32,98])==0
+    assert valid_package([97u8,47,98])==0
+    assert valid_package([97u8,59,98])==0
+}
+test "install only uninstalled packages" {
+    assert software_action(63,0)==1
+    assert software_action(63,1)==2
+    assert software_action(63,3)==3
+}
+test "no second install during a transaction" {
+    for i in 4..8 { assert software_action(63,i.to_i32())==0 }
+    assert software_action(63,8)==-1
+}
+test "vendor prompt is confined to discover" {
+    assert software_view(1).contains("Microsoft")
+    assert !software_view(6).contains("Microsoft")
+}

@@ -1,0 +1,57 @@
+namespace covekit
+
+// Step to the next UTF-8 scalar. The host normalizes accents before matching.
+priv fn after_scalar(text: str, offset: u64) -> u64 {
+    let i = offset+1
+    while i < text.len() && text.byte(i) >= 128 && text.byte(i) < 192 { i += 1 }
+    i
+}
+
+// Whole-name glob. Retry only the most recent star, using constant space.
+// A question mark consumes one scalar, including a four-byte emoji.
+priv fn wildcard(text: str, pattern: str) -> bool {
+    let i: u64 = 0
+    let j: u64 = 0
+    let star: u64 = 0
+    let retry: u64 = 0
+    while i < text.len() {
+        if j < pattern.len() && pattern.byte(j) == 42 {
+            j += 1
+            star = j
+            retry = i
+        } else if j < pattern.len() && pattern.byte(j) == 63 {
+            i = after_scalar(text,i)
+            j += 1
+        } else if j < pattern.len() && pattern.byte(j) == text.byte(i) {
+            i += 1
+            j += 1
+        } else if star != 0 && retry < text.len() {
+            retry = after_scalar(text,retry)
+            i = retry
+            j = star
+        } else { return false }
+    }
+    while j < pattern.len() && pattern.byte(j) == 42 { j += 1 }
+    j == pattern.len()
+}
+
+test "glob matches the complete filename" {
+    assert wildcard("report.csv","*.csv")
+    assert wildcard("report.csv","r*p*t.c?v")
+    assert !wildcard("report.csv.bak","*.csv")
+    assert !wildcard("report.csv","port*")
+    assert !wildcard("report.csv","*csv?")
+}
+test "wildcards consume Unicode scalars" {
+    assert wildcard("📷.png","?.png")
+    assert !wildcard("📷.png","??.png")
+    assert wildcard("北西.jpeg","北?.*")
+    assert wildcard("station 🔔 results","*? results")
+}
+test "empty and repeated stars terminate" {
+    assert wildcard("","")
+    assert wildcard("","**")
+    assert !wildcard("","*?")
+    assert wildcard("aababc","**ab**c*")
+    assert !wildcard("aaaaaaaaaaaaaaaaaaaab","*a*a*a*a*a*a*a*a*z")
+}

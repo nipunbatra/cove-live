@@ -1,0 +1,60 @@
+const shots = [
+  ["native","Desktop","Cove Files and Preview in dark mode with the Dock below"],
+  ["desktop","Today & Dock","Cove desktop with the Dock, menu bar and Today widget"],
+  ["launcher","Applications","Searchable grid of installed Linux applications"],
+  ["files","Files","The Projects folder in Cove Files"],
+  ["workflow","Text Editor & Terminal","Python source alongside the output in Bash"],
+  ["preview","Preview","A photograph opened in Cove Preview"],
+  ["settings","Settings","Appearance controls for the desktop and Dock"],
+  ["notifications","Notifications","Notification Center and a desktop banner"]
+];
+const byId = id => document.getElementById(id);
+const modal = byId("lightbox");
+let index = 0;
+function select(i) {
+  index = (i + shots.length) % shots.length;
+  const [id, title, alt] = shots[index];
+  for (const el of [byId("current"), byId("large")]) {
+    el.src = "images/" + id + ".png";
+    el.alt = alt;
+  }
+  byId("position").textContent = String(index + 1).padStart(2,"0") + " / " + String(shots.length).padStart(2,"0");
+  byId("caption").textContent = byId("description").textContent = title;
+  [...byId("thumbs").children].forEach((button,k) => button.setAttribute("aria-pressed", String(k === index)));
+}
+shots.forEach(([id,title],i) => {
+  const b = document.createElement("button");
+  const image = new Image();
+  image.src = "images/" + id + ".png";
+  image.alt = "";
+  b.append(image);
+  b.title = title;
+  b.setAttribute("aria-label","Show " + title);
+  b.onclick = () => select(i);
+  byId("thumbs").append(b);
+});
+for(const id of ["prev","back"])byId(id).onclick = () => select(index - 1);
+for(const id of ["next","forward"])byId(id).onclick = () => select(index + 1);
+byId("expand").onclick = () => modal.showModal();
+byId("close").onclick = () => modal.close();
+modal.onclick = e => { if(e.target === modal)modal.close(); };
+document.querySelectorAll("[data-slide]").forEach(button => {
+  button.onclick = () => {
+    select(shots.findIndex(([key]) => key === button.dataset.slide));
+    modal.showModal();
+  };
+});
+document.addEventListener("keydown",e => {
+  if(!modal.open && !byId("tour").contains(document.activeElement))return;
+  if(e.key === "ArrowLeft" || e.key === "ArrowRight"){
+    e.preventDefault();
+    select(index + (e.key === "ArrowLeft" ? -1 : 1));
+  }
+});
+let start;
+byId("current").addEventListener("touchstart",e => { start = e.touches[0].clientX; },{passive:true});
+byId("current").addEventListener("touchend",e => {
+  const d = e.changedTouches[0].clientX - start;
+  if(Math.abs(d)>50)select(index + (d<0?1:-1));
+});
+select(0);

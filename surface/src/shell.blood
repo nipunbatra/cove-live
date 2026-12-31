@@ -1,0 +1,161 @@
+namespace cove
+
+fn shortcut(mut v:ui.View<Msg>) {
+    v.key(.Escape,ui.Mods {},.Quit)
+    v.key(.Char { ch:'w' },ui.Mods { cmd:true },.Quit)
+}
+fn dock(s:State,p:Paint,mut v:ui.View<Msg>) {
+    let glass=v.style(ui.Style { bg:.Some(if s.dark { rgb(0x272931) } else { rgb(0xe6e9ef) }),radius:20.0,
+        border:.Some(p.white.with_alpha(0.48)),border_w:0.9 })
+    let size=s.card.id.to_f32()
+    let n=std.num.max<u64>(1,s.rows.len())
+    let cell=(v.width()-20.0)/n.to_f32()
+    v.row("dock",ui.Box { h:.Fill,pad:ui.Insets.xy(10.0,0.0),align:.Center,style:glass }) { mut v =>
+        for i in 0..s.rows.len() {
+            let r=s.rows[i]
+            let k="app${i}"
+            let hover=v.hover_within(ui.key("dock").child(k))
+            let side=if hover && s.card.value==1 { size+5.0 } else { size }
+            let st=v.style(ui.Style { radius:14.0,hover_bg:.Some(p.white.with_alpha(0.27)) })
+            v.col(k,ui.Box {w:.Fixed(cell),h:.Fill,align:.Center,justify:.Center,gap:3.0,style:st}) { mut v =>
+                v.on_click(.Act(100,r.id))
+                v.on_right_click(.Act(101,r.id))
+                v.describe_label(r.title)
+                v.row("logo",ui.Box {h:.Fixed(size+6.0),w:.Fill,align:.Center,justify:.Center}) { mut v =>
+                    image(mut v,s,"app",r.icon,side,side)
+                }
+                let ink=if r.value>0 { p.ink } else { ui.Color.clear() }
+                v.rect("running",ui.Box {w:.Fixed(4.5),h:.Fixed(4.5),style:fill(mut v,ink,3.0)})
+            }
+        }
+    }
+}
+fn menubar(s:State,mut v:ui.View<Msg>) {
+    let white=rgb(0xffffff)
+    v.row("bar",ui.Box { h:.Fill,pad:ui.Insets.xy(12.0,0.0),align:.Center,gap:1.0,style:fill(mut v,rgb(0x172235),0.0) }) { mut v =>
+        for i in 0..s.rows.len() {
+            let r=s.rows[i]
+            if r.kind=="space" { v.space(); continue }
+            let st=v.style(ui.Style { hover_bg:.Some(white.with_alpha(0.18)),radius:7.0 })
+            v.row_ix(i,ui.Box { w:.Hug,h:.Fixed(27.0),align:.Center,gap:6.0,pad:ui.Insets.xy(9.0,0.0),style:st }) { mut v =>
+                v.on_click(.Act(100,r.id))
+                v.describe_label(r.hint)
+                if r.icon>0 { image(mut v,s,"mark",r.icon,17.0,17.0) }
+                if !r.title.is_empty() { line(mut v,"label",r.title,white,13.0,r.value==1) }
+            }
+        }
+    }
+}
+fn popup(s:State,p:Paint,mut v:ui.View<Msg>) {
+    v.col("menu",ui.Box {h:.Fill,pad:ui.Insets.all(6.0),style:fill(mut v,p.paper,12.0)}) { mut v =>
+        for i in 0..s.rows.len() {
+            let r=s.rows[i]
+            let st=v.style(ui.Style { hover_bg:.Some(p.tint.with_alpha(0.19)),radius:6.0 })
+            v.row_ix(i,ui.Box {h:.Fixed(32.0),pad:ui.Insets.xy(10.0,0.0),align:.Center,style:st}) { mut v =>
+                v.on_click(.Act(100,r.id))
+                line(mut v,"label",fit(mut v,r.title,if r.hint.is_empty() { 240.0 } else { 170.0 },13.5),p.ink,13.5,false)
+                v.space()
+                line(mut v,"legend",r.hint,p.muted,12.0,false)
+            }
+        }
+    }
+}
+fn widget(s:State,mut v:ui.View<Msg>) {
+    let white=rgb(0xffffff)
+    v.col("widget",ui.Box { h:.Fill,pad:ui.Insets.xy(17.0,14.0),gap:6.0,style:fill(mut v,rgb(0x222e43),16.0) }) { mut v =>
+        if !s.heading.is_empty() {
+        line(mut v,"day",s.heading,rgb(0x99d9ff),13.0,true)
+        line(mut v,"time",s.card.title,white,32.0,true)
+        }
+        for i in 0..s.rows.len() {
+            let r=s.rows[i]
+            let st=v.style(ui.Style {hover_bg:.Some(white.with_alpha(0.15)),radius:8.0})
+            v.row_ix(i,ui.Box { h:.Fixed(38.0),align:.Center,gap:9.0,style:st }) { mut v =>
+                v.on_click(.Act(100,r.id))
+                image(mut v,s,"file",r.icon,30.0,30.0)
+                line(mut v,"label",r.title,white,13.0,false)
+            }
+        }
+    }
+}
+fn search_field(mut v:ui.View<Msg>,p:Paint,q:str,hint:str) {
+    let st=v.style(ui.Style { font:ui.Font.sized(15.0,ui.FACE_REGULAR),bg:.Some(p.paper),
+        color:.Some(p.ink),radius:11.0,border:.Some(p.line),border_w:1.0,caret_ink:.Some(p.tint),pad:ui.Insets.xy(14.0,0.0) })
+    v.field("search",hint,q,ui.FieldSpec { h:.Fixed(40.0),style:st },|move x| Msg.Search(move x))
+}
+fn launcher(s:State,p:Paint,mut v:ui.View<Msg>) {
+    shortcut(mut v)
+    v.key(.Enter,ui.Mods {},.Confirm)
+    let count=std.num.max<u64>(4,((v.width()-45.0)/119.0).to_u64())
+    let cell=(v.width()-58.0)/count.to_f32()
+    v.col("launch",ui.Box {h:.Fill,gap:14.0,pad:ui.Insets.xy(24.0,18.0),style:fill(mut v,p.bg,0.0)}) { mut v =>
+        search_field(mut v,p,s.query,"Search applications")
+        v.row("summary",ui.Box {align:.Center,gap:8.0,h:.Fixed(30.0)}) { mut v =>
+            line(mut v,"head",s.heading,p.ink,17.0,true)
+            v.space()
+            chip(mut v,p,"all","All",s.page==1,.Act(1,0))
+            chip(mut v,p,"pinned","In Dock",s.page==2,.Act(2,0))
+            chip(mut v,p,"install","Get Software",false,.Act(3,0))
+        }
+        v.scroll("list${s.page}${s.query}",ui.Box {h:.Fill,gap:6.0}) { mut v =>
+            if s.rows.is_empty() { line(mut v,"empty","No matching applications",p.muted,14.0,false) }
+            for j in 0..((s.rows.len()+count-1)/count) {
+                v.row_ix(j,ui.Box { h:.Fixed(103.0) }) { mut v =>
+                    for i in 0..count {
+                        let ix=j*count+i
+                        if ix>=s.rows.len() { break }
+                        let r=s.rows[ix]
+                        let st=v.style(ui.Style { bg:.Some(if ix==0 && !s.query.is_empty() { p.tint.with_alpha(0.12) } else { ui.Color.clear() }),hover_bg:.Some(p.shade),radius:13.0 })
+                        v.col_ix(ix,ui.Box { w:.Fixed(cell),h:.Fill,align:.Center,justify:.Center,gap:7.0,style:st }) { mut v =>
+                            v.on_click(.Act(100,r.id))
+                            v.on_right_click(.Act(101,r.id))
+                            v.describe_label(r.title)
+                            if r.icon>0 && !s.images[r.icon.to_u64()%64].is_none() { image(mut v,s,"icon",r.icon,54.0,54.0) }
+                            else {
+                                v.row("icon",ui.Box { w:.Fixed(52.0),h:.Fixed(52.0),align:.Center,justify:.Center,style:fill(mut v,p.tint,11.0) }) { mut v =>
+                                    line(mut v,"initial",r.tail,p.white,20.0,true)
+                                }
+                            }
+                            line(mut v,"label",fit(mut v,r.title,cell-9.0,12.5),p.ink,12.5,false)
+                            if r.value==1 { v.rect("dot",ui.Box {w:.Fixed(4.0),h:.Fixed(4.0),style:fill(mut v,p.tint,2.0)}) }
+                        }
+                    }
+                }
+            }
+        }
+        line(mut v,"status",s.status,p.muted,12.5,false)
+    }
+}
+fn notices(s:State,p:Paint,mut v:ui.View<Msg>) {
+    let toast=s.app==11
+    let width=v.width()
+    shortcut(mut v)
+    v.col("alerts",ui.Box {h:.Fill,gap:11.0,pad:ui.Insets.all(if toast { 0.0 } else { 18.0 }),style:fill(mut v,p.bg,12.0)}) { mut v =>
+        if !toast {
+            v.row("buttons",ui.Box { h:.Fixed(38.0),gap:9.0,align:.Center }) { mut v =>
+                line(mut v,"title","Notifications",p.ink,18.0,true)
+                v.space()
+                chip(mut v,p,"dnd","Do Not Disturb",s.card.value==1,.Act(71,0))
+                chip(mut v,p,"clear","Clear All",false,.Act(72,0))
+            }
+        }
+        v.scroll("notifications",ui.Box {h:.Fill,gap:8.0}) { mut v =>
+            if s.rows.is_empty() { line(mut v,"none","No notifications",p.muted,14.0,false) }
+            for i in 0..s.rows.len() {
+                let r=s.rows[i]
+                let st=v.style(ui.Style {bg:.Some(p.paper),border:.Some(p.line),border_w:0.8,radius:13.0})
+                v.row_ix(i,ui.Box {h:.Fixed(94.0),align:.Center,gap:11.0,pad:ui.Insets.xy(14.0,9.0),style:st}) { mut v =>
+                    image(mut v,s,"app",r.icon,38.0,38.0)
+                    v.col("text",ui.Box {gap:4.0,justify:.Center}) { mut v =>
+                        let space=width-if toast { 136.0 } else { 170.0 }
+                        line(mut v,"source",fit(mut v,r.extra,space,11.5),p.muted,11.5,false)
+                        line(mut v,"summary",fit(mut v,r.title,space,14.0),p.ink,14.0,true)
+                        line(mut v,"body",fit(mut v,r.hint,space,12.5),p.muted,12.5,false)
+                    }
+                    chip(mut v,p,"close","×",false,.Act(73,r.id))
+                }
+            }
+        }
+        if !toast { line(mut v,"note",s.status,p.muted,12.5,false) }
+    }
+}

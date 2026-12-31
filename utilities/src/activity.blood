@@ -1,0 +1,67 @@
+namespace coveutils
+
+// A percentage of the whole machine. Kernel counters include all vCPUs.
+@export("usage")
+pub fn usage(used:f64,total:f64) -> f64 {
+    if !std.f64.is_finite(used) || !std.f64.is_finite(total) || total<=0.0 || used<=0.0 { return 0.0 }
+    if used>=total { return 100.0 }
+    used*100.0/total
+}
+
+@export("tick_rate")
+pub fn tick_rate(prev:f64,now:f64,old_total:f64,new_total:f64) -> f64 {
+    if prev<0.0 || old_total<0.0 { return 0.0 }
+    usage(now-prev,new_total-old_total)
+}
+
+@export("history")
+pub fn history(mut samples:[f64],percent:f64) -> f64 {
+    if samples.len()==0 { return 0.0 }
+    let peak=0.0
+    for i in 1..samples.len() {
+        samples[i-1]=samples[i]
+        if samples[i]>peak { peak=samples[i] }
+    }
+    let value=usage(percent,100.0)
+    samples[samples.len()-1]=value
+    if value>peak { value } else { peak }
+}
+
+// Stable descending indices into the original table. Host keeps PID labels
+// and never needs to transfer command lines or environment variables.
+@export("rank_processes")
+pub fn rank_processes(values:[f64],mut order:[i32]) -> i32 {
+    if values.len()!=order.len() || values.len()>4096 { return -1 }
+    for i in 0..values.len() {
+        let j=i
+        while j>0 && values[order[j-1].to_u64()]<values[i] {
+            order[j]=order[j-1]
+            j-=1
+        }
+        order[j]=i.to_i32()
+    }
+    values.len().to_i32()
+}
+
+test "cpu across cores" {
+    assert tick_rate(14.0,34.0,200.0,600.0)==5.0
+    assert tick_rate(20.0,25.0,5.0,5.0)==0.0
+    assert tick_rate(50.0,2.0,10.0,50.0)==0.0
+    assert tick_rate(-1.0,100.0,0.0,100.0)==0.0
+}
+test "machine memory and invalid samples" {
+    assert usage(1024.0,4096.0)==25.0
+    assert usage(80.0,4.0)==100.0
+    assert usage(std.f64.NAN,1.0)==0.0
+}
+test "rolling samples and expiring peak" {
+    let x=[82.0f64,36.0,10.0]
+    assert history(mut x,20.0)==36.0
+    assert x[0]==36.0 && x[1]==10.0 && x[2]==20.0
+}
+test "preserve the order of ties" {
+    let order=[0i32;4]
+    assert rank_processes([0.0f64,1.0,1.0,4.0],mut order)==4
+    assert order[0]==3 && order[1]==1 && order[2]==2 && order[3]==0
+    assert rank_processes([0.0f64],mut order)== -1
+}

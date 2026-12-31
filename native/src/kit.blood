@@ -1,0 +1,54 @@
+namespace covekit
+
+// A flat view description. Only compile-time labels and numeric choices cross
+// this channel. All file names, search results and package data stay separate.
+priv fn node(kind:str, id:u32, icon:str, title:str, detail:str) -> str {
+    "${kind}\t${id}\t${icon}\t${title}\t${detail}\n"
+}
+priv fn window(title:str, width:u32, height:u32, placeholder:str) -> str {
+    node("window",width,"${height}",title,placeholder)
+}
+priv fn sidebar(label:str) -> str { node("sidebar",0,"",label,"") }
+priv fn nav(id:u32, icon:str, label:str) -> str { node("nav",id,icon,label,"") }
+priv fn tool(id:u32, icon:str, label:str) -> str { node("tool",id,icon,label,"") }
+priv fn group(title:str) -> str { node("group",0,"",title,"") }
+priv fn control(kind:str,id:u32,title:str,detail:str) -> str {
+    node(kind,id,"",title,detail)
+}
+priv fn encode(s:str,mut out:[u8]) -> u32 {
+    if s.len()>out.len() { return 0 }
+    for i in 0..s.len() { out[i]=s.byte(i) }
+    s.len().to_u32()
+}
+
+@export("ck_draw")
+pub fn draw(app:u32,page:u32,mut out:[u8]) -> u32 {
+    let view=match app {
+        1 => files_view(page),
+        2 => settings_view(page),
+        3 => software_view(page),
+        _ => "",
+    }
+    encode(view,mut out)
+}
+
+// Validate navigation before crossing app boundaries. Control IDs are stable
+// across releases so a user's saved preference has a single meaning.
+@export("ck_event")
+pub fn event(app:u32, action:u32, value:i32) -> i32 {
+    if app==1 { return file_action(action,value) }
+    if app==2 { return preference(action,value) }
+    if app==3 { return software_action(action,value) }
+    -1
+}
+
+test "foreign window IDs have no controls" {
+    let data=[0u8,0,0,0]
+    assert draw(4,0,mut data)==0
+    assert event(9,0,0)==-1
+}
+test "short buffers are never partially filled" {
+    let data=[7u8,7]
+    assert draw(1,0,mut data)==0
+    assert data[0]==7
+}

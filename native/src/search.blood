@@ -1,0 +1,256 @@
+namespace covekit
+
+// All offsets are UTF-8 bytes. The host folds case, width and diacritics
+// before crossing the ABI. Only ASCII delimiter boundaries are sliced.
+priv fn end_of(q: str, start: u64) -> u64 {
+    let quoted = false
+    for i in start..q.len() {
+        if q.byte(i) == 34 { quoted = !quoted }
+        if !quoted && q.byte(i) <= 32 { return i }
+    }
+    q.len()
+}
+
+priv fn bare(s: str) -> str {
+    if s.starts_with("\"") {
+        let end = if s.len() > 1 && s.ends_with("\"") { s.len()-1 } else { s.len() }
+        return s[1..end].clone()
+    }
+    s.clone()
+}
+
+priv fn boundary(c: u8) -> bool {
+    c == 32 || c == 46 || c == 45 || c == 95 || c == 47
+}
+
+// Prefer a complete name or stem over a prefix, word, infix and subsequence.
+// Compact fuzzy matches win over scattered ones. Never fuzz UTF-8 byte parts.
+priv fn relevance(name: str, word: str, fuzzy: bool) -> u32 {
+    if word.is_empty() { return 1 }
+    if name == word { return 1000 }
+    if name.starts_with(word) {
+        if name.byte(word.len()) == 46 { return 920 }
+        return 825
+    }
+    let start = name.find(word) ?? name.len()
+    if start < name.len() {
+        if boundary(name.byte(start-1)) { return 730 }
+        return 600
+    }
+    if !fuzzy || word.len() < 2 { return 0 }
+    for i in 0..word.len() { if word.byte(i) >= 128 { return 0 } }
+    // A distant first letter can hide a compact match in a later word.
+    // Filename components are short. Bound each attempt by the maximum valid span.
+    if name.len() < word.len() { return 0 }
+    let best: u32 = 0
+    for first in 0..(name.len()-word.len()+1) {
+        if name.byte(first) != word.byte(0) { continue }
+        let j: u64 = 0
+        let bonus: u32 = 0
+        let stop = std.num.min<u64>(name.len(),first+6+4*word.len())
+        for i in first..stop {
+            if name.byte(i) != word.byte(j) { continue }
+            if i == 0 || boundary(name.byte(i-1)) { bonus += 12 }
+            j += 1
+            if j == word.len() {
+                let gap = i+1-first-j
+                let score = 370 + std.num.min<u32>(bonus,100) - std.num.min<u32>(gap.to_u32(),100)*3
+                if score > best { best = score }
+                break
+            }
+        }
+    }
+    best
+}
+
+priv fn units(v: str, time: bool) -> f64 {
+    let end: u64 = 0
+    while end < v.len() {
+        let c = v.byte(end)
+        if (c < 48 || c > 57) && c != 46 { break }
+        end += 1
+    }
+    let n = std.num.parse_f64(v[0..end]) ?? -1.0
+    if n < 0.0 || !std.f64.is_finite(n) { return -1.0 }
+    let suffix = v[end..v.len()]
+    if time {
+        return match suffix {
+            "h" => n*3600.0, "d" | "" => n*86400.0, "w" => n*604800.0, _ => -1.0,
+        }
+    }
+    match suffix {
+        "b" | "" => n, "k" | "kb" => n*1000.0, "m" | "mb" => n*1000000.0,
+        "g" | "gb" => n*1000000000.0, _ => -1.0,
+    }
+}
+
+priv fn one_of(options: str, target: str) -> bool {
+    if !options.contains(",") { return options == target }
+    for choice in options.split(",") { if choice == target { return true } }
+    false
+}
+
+priv struct Metadata {
+    name: str, parent: str, ext: str, kind: str, tags: str, size: f64, age: f64,
+}
+
+priv fn term(s: str, item: Metadata, negative: bool) -> u32 {
+    let found = false
+    if s.starts_with("glob:") { found = wildcard(item.name,bare(s[5..s.len()].clone())) }
+    else if s.starts_with("older:") {
+        let n = units(s[6..s.len()],true)
+        found = n >= 0.0 && item.age > n
+    }
+    else if s.starts_with("ext:") { found = one_of(s[4..s.len()],item.ext) }
+    else if s.starts_with("kind:") {
+        let v = s[5..s.len()]
+        found = one_of(v,item.kind) || (one_of(v,"file") && item.kind != "folder")
+    }
+    else if s.starts_with("in:") { found = item.parent.contains(bare(s[3..s.len()].clone())) }
+    else if s.starts_with("tag:") { found = item.tags.contains(bare(s[4..s.len()].clone())) }
+    else if s.starts_with("size>") || s.starts_with("size<") {
+        let n = units(s[5..s.len()],false)
+        found = n >= 0.0 && item.size >= 0.0 && if s.byte(4) == 62 { item.size > n } else { item.size < n }
+    }
+    else if s.starts_with("last:") {
+        let n = units(s[5..s.len()],true)
+        found = n >= 0.0 && item.age >= 0.0 && item.age <= n
+    }
+    else if s.starts_with("text:") {
+        // Defer both positive and negative text predicates until after metadata.
+        found = if negative { item.kind == "folder" } else { item.kind != "folder" }
+    }
+    else if s.starts_with("name:") { return relevance(item.name,bare(s[5..s.len()].clone()),false) }
+    else if s.starts_with("\"") { return relevance(item.name,bare(s),false) }
+    else { return relevance(item.name,s,!negative) }
+    if found { 1 } else { 0 }
+}
+
+priv fn rank(q: str, item: Metadata) -> u32 {
+    let total: u32 = 1
+    let start: u64 = 0
+    while start < q.len() {
+        let end = end_of(q,start)
+        let neg = end > start+1 && q.byte(start) == 45
+        if neg { start += 1 }
+        if end > start {
+            let value = term(q[start..end],item,neg)
+            if (value == 0) != neg { return 0 }
+            if !neg { total += value }
+        }
+        start = end+1
+    }
+    total
+}
+
+@export("bf_match")
+pub fn matches(query: [u8], file: [u8], parent: [u8], ext: [u8], kind: [u8], tags: [u8], size: f64, age: f64) -> u32 {
+    let item = Metadata {
+        name: std.text.from_utf8_slice(file) ?? "",
+        parent: std.text.from_utf8_slice(parent) ?? "",
+        ext: std.text.from_utf8_slice(ext) ?? "",
+        kind: std.text.from_utf8_slice(kind) ?? "",
+        tags: std.text.from_utf8_slice(tags) ?? "",
+        size, age,
+    }
+    rank(std.text.from_utf8_slice(query) ?? "",item)
+}
+
+// The packed buffer contains UTF-8 phrases separated by 0. A leading 255
+// (impossible in UTF-8) marks exclusion. Each marker fits inside the prefix
+// it replaces, so the caller only needs to allocate the query length.
+@export("bf_body")
+pub fn body(query: [u8], mut out: [u8]) -> u32 {
+    let q = std.text.from_utf8_slice(query) ?? ""
+    let start: u64 = 0
+    let used: u64 = 0
+    while start < q.len() {
+        let end = end_of(q,start)
+        let negative = q[start..end].starts_with("-text:")
+        if negative || q[start..end].starts_with("text:") {
+            let skip: u64 = if negative { 6 } else { 5 }
+            let phrase = bare(q[start+skip..end].clone())
+            if !phrase.is_empty() {
+                if used > 0 {
+                    if used >= out.len() { return 0 }
+                    out[used] = 0
+                    used += 1
+                }
+                if negative {
+                    if used >= out.len() { return 0 }
+                    out[used] = 255
+                    used += 1
+                }
+                if used+phrase.len() > out.len() { return 0 }
+                for i in 0..phrase.len() { out[used+i] = phrase.byte(i) }
+                used += phrase.len()
+            }
+        }
+        start = end+1
+    }
+    used.to_u32()
+}
+
+@export("bf_offset")
+pub fn offset(text: [u8], needle: [u8]) -> u32 {
+    if needle.len() == 0 { return 0 }
+    let i = std.bytes.find(text,0,text.len(),needle)
+    if i == text.len() { 0 } else { i.to_u32()+1 }
+}
+
+priv fn sample(q: str) -> bool {
+    rank(q,Metadata { name: "field notes.md", parent: "lab/air quality", ext: "md",
+        kind: "text", tags: "red\nimportant", size: 5200.0, age: 36000.0 }) > 0
+}
+test "whole stem prefix boundary and fuzzy order" {
+    assert relevance("air","air",true) > relevance("air.csv","air",true)
+    assert relevance("air.csv","air",true) > relevance("airline","air",true)
+    assert relevance("airline","air",true) > relevance("new-air","air",true)
+    assert relevance("new-air","air",true) > relevance("chair","air",true)
+    assert relevance("chair","air",true) > relevance("a-i-r","air",true)
+    assert relevance("a-i-r","air",true) > 0
+}
+test "compact match after a long prefix and combined file kinds" {
+    assert relevance("research_documentation_report.pdf","rprt",true) > 0
+    assert relevance("r_______________________________prt","rprt",true) == 0
+    assert sample("kind:file,folder") && sample("kind:image,file")
+}
+test "literal phrases and exclusions" {
+    assert sample("  \"field notes\"   -draft  -ext:pdf")
+    assert sample("fldnt") && !sample("\"fldnt\"") && !sample("name:fldnt")
+    assert !sample("-\"field notes\"") && sample("-fldnt")
+    assert !sample("notes -notes")
+}
+test "combine metadata" {
+    assert sample("tag:red in:\"air quality\" kind:file ext:md,csv last:1d size>5kb size<1m")
+    assert !sample("kind:folder") && !sample("in:office") && !sample("-tag:important")
+    assert !sample("size>5200") && !sample("size<5200") && !sample("last:9h")
+    assert !sample("size>bad") && !sample("last:10x")
+    assert sample("kind:image,text last:10h") && sample("last:1w")
+}
+test "unicode plus unfinished quotes" {
+    assert matches("हवा","हवा.pdf","","pdf","document","",0.0,0.0) > 0
+    assert sample("\"field n") && !sample("é")
+    assert !sample("x") && sample("")
+}
+test "content phrases and byte offsets" {
+    let bytes = [0u8; 40]
+    assert body("in:lab text:\"slow air\" ext:txt",mut bytes) == 8
+    assert bytes[5] == 97 && bytes[7] == 114
+    assert offset("µ slow air","slow") == 4
+    assert offset("hello","there") == 0 && offset("hello","") == 0
+}
+
+test "content clauses stay separate and defer exclusions" {
+    let buffer = [0u8; 32]
+    assert sample("text:field -text:draft")
+    assert body("text:field -text:draft",mut buffer) == 12
+    assert buffer[5] == 0 && buffer[6] == 255 && buffer[7] == 100
+}
+
+test "combine wildcards and strict older predicate" {
+    assert sample("glob:\"field ??tes.*\" older:9h")
+    assert !sample("glob:*.md older:10h")
+    assert !sample("older:200y") && !sample("-glob:*.md")
+    assert sample("glob:* -older:10h last:10h")
+}

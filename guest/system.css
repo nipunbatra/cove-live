@@ -1,0 +1,72 @@
+#win-library{container-type:inline-size;background:var(--glass)}
+#win-library .top{height:50px;border:0;background:linear-gradient(to right,transparent 165px,var(--bar) 165px);padding-left:19px}
+#win-library .lights{width:155px}
+:is(#win-library,#win-monitor) .tools{gap:8px}
+:is(#win-library,#win-monitor) .tools>b{font-size:14px;letter-spacing:-.3px;white-space:nowrap;font-weight:620}
+:is(#win-library,#win-monitor) .vmSearch{width:166px}
+#win-library .content{display:grid;grid-template-columns:165px minmax(0,1fr);overflow:hidden;grid-template-rows:minmax(0,1fr)}
+#win-library aside{gap:2px}
+#win-library aside button{flex:none;padding:8px 9px}
+#win-library aside small:not(:first-child){margin-top:16px}
+#win-library aside .chosen{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.libMain{display:flex;flex-direction:column;min-height:0;background:var(--paper);border-left:1px solid var(--line);border-top:1px solid var(--line)}
+.libHead,.libMain footer{display:flex;align-items:center;color:var(--muted);padding:0 20px;font-size:12px;flex:none}
+.libHead{height:47px;align-items:baseline;padding-top:17px}
+.libHead b{font-size:17px;font-weight:640;letter-spacing:-.45px;color:var(--fg)}
+#systemApps{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));padding:0 12px 12px;gap:3px;align-content:start;min-height:0;overflow:auto;flex:1}
+.libItem{position:relative}
+.libLaunch{height:94px;padding:6px;width:100%;flex-direction:column;gap:6px;border-radius:11px;font-weight:490;font-size:12.5px;letter-spacing:-.12px}
+.libLaunch .art{height:55px;width:55px;object-fit:contain;filter:drop-shadow(0 2px 2px #0002)}
+.libLaunch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.libLaunch:hover,.libMain footer button:hover,.libItem:focus-within .libLaunch{background:var(--wash)}
+.libLaunch:active{transform:scale(.96)}
+.libKeep{opacity:0;position:absolute;right:4px;top:4px;width:21px;height:21px;color:var(--accent);border-radius:50%;background:var(--paper);border:1px solid var(--line);box-shadow:0 1px 3px #0001}
+.libKeep .sym{width:13px;height:13px}
+.libItem:hover .libKeep,.libItem:focus-within .libKeep{opacity:1}
+.libKeep:hover{color:white;background:var(--accent)}
+.libEmpty,#procList p{grid-column:1/-1;text-align:center;color:var(--muted);padding:44px 14px}
+.libMain footer{padding:7px 12px;border-top:1px solid var(--line);background:var(--bar)}
+.libMain footer button{font-weight:530;gap:6px;padding:5px 8px;border-radius:6px}
+.libMain footer .sym{width:15px;height:15px}
+.libInstall{color:var(--accent)}
+#win-monitor .content{background:var(--paper);overflow:hidden;font-variant-numeric:tabular-nums}
+.vmTabs{display:flex;border-radius:8px;background:var(--wash);padding:3px}
+.vmTabs button{padding:4px 13px;min-width:72px;font-size:12px}
+.vmTabs .chosen{background:var(--paper);border-radius:6px;box-shadow:0 1px 3px #0002}
+.vmMeters{display:grid;grid-template-columns:1fr 1fr;gap:19px;padding:17px 21px;flex:none}
+.vmMeters>div{display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.vmMeters>div>div{display:flex;align-items:baseline;justify-content:space-between;font-weight:560}
+.vmMeters b{font-size:19px;font-weight:600;letter-spacing:-.5px}
+.vmMeters svg{width:100%;height:52px;background:var(--wash);border-radius:5px}
+.vmMeters small,#procFoot{color:var(--muted);font-size:11.5px}
+.ramGraph{padding-left:19px;border-left:1px solid var(--line)}
+#vmBar{width:100%;height:10px;border-radius:5px;background:var(--wash);border:0;overflow:hidden;accent-color:#20aa7b}
+#vmBar::-moz-progress-bar{background:#20aa7b}
+.vmProcs{display:grid;grid-template-columns:minmax(0,1fr) 13% 15% 20% 14%;font-size:12px;line-height:29px;padding:0 10px;text-align:right;border-radius:6px}
+.vmProcs :first-child{text-align:left;font-weight:520}
+.vmHeader{border-block:1px solid var(--line);border-radius:0;padding-inline:22px;color:var(--muted);font-weight:550;background:var(--bar)}
+#procList{flex:1;overflow:auto;min-height:0;padding:5px 12px}
+#procList .vmProcs:nth-child(even){background:var(--wash)}
+#procList .vmProcs:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+dialog.launcher{overflow-y:auto}
+.launchGrid .art{object-fit:contain;aspect-ratio:1}
+.launchGrid button{min-width:0}
+.launchGrid span{max-width:100%}
+@container(max-width:660px){
+ #win-library .lights{width:70px}
+ #win-library .top{background:var(--bar)}
+ #win-library .content{grid-template-columns:130px minmax(0,1fr)}
+ #win-library aside button{font-size:12px}
+ #win-monitor .tools>b{display:none}
+ .vmMeters{gap:9px;padding:12px}
+ .vmProcs{grid-template-columns:minmax(0,1fr) 16% 19% 24%}
+ .vmProcs span:last-child{display:none}
+}
+@container(max-width:500px){
+ #win-monitor .vmSearch{display:none}
+ .vmMeters small{font-size:10px}
+ #win-library .vmSearch{width:128px}
+}
+#win-library aside{background:color-mix(in srgb,var(--bar) 42%,transparent)}
+#menubar:not(.vmFront) #vmFront,#menubar.vmFront #appname,#menubar.vmFront #appname~button[data-do^="menu:"]:not([data-do="menu:linux"]){display:none}
+#menubar #appname,#menubar #vmFront{font-weight:660}

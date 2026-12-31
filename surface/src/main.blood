@@ -1,0 +1,173 @@
+namespace cove
+
+extern service Channel {
+    fn exchange(query:[u8],mut output:[u8]) -> u32 = "cove_exchange"
+}
+
+struct Row {
+    kind:str="", id:u32=0, icon:u32=0, title:str="", hint:str="", value:u32=0, extra:str="", tail:str=""
+}
+enum Msg {
+    Act(u32,u32), Pick(u32), Reset(u64), Search(str), Edit(str), Cancel, Confirm, Later(u64), Tick, Focus, Quit
+}
+struct State {
+    rows:Vec<Row>
+    title:str="Cove", heading:str="", status:str="", placeholder:str=""
+    app:u32=0, page:u32=1, selected:u32=0, dark:bool=false, accent:u32=0, grid:bool=false
+    busy:bool=false, modal:bool=false, editing:bool=false
+    query:str="", draft:str="", revision:u64=0, clicks:u64=0, armed:u32=0
+    layout:Row=Row {}
+    card:Row=Row {}
+    done:bool=false
+    changed:bool=true
+    doc:Document=Document {}
+    cropped:u64=0, pan:u64=50
+    images:[ui.ImageId; 64]=[ui.ImageId.none();64]
+}
+
+fn value(text:str) -> u32 { std.num.parse_u32(text) ?? 0 }
+
+fn parse(line:str) -> Row {
+    let r=Row {}
+    let n:u32=0
+    for field in line.split("\t") {
+        match n {
+            0 => r.kind=field.clone()
+            1 => r.id=value(field)
+            2 => r.icon=value(field)
+            3 => r.title=field.clone()
+            4 => r.hint=field.clone()
+            5 => r.value=value(field)
+            6 => r.extra=field.clone()
+            7 => r.tail=field.clone()
+            _ => {}
+        }
+        n+=1
+    }
+    move r
+}
+
+fn receive(mut s:State, text:str) {
+    let rows=Vec.with_capacity<Row>(96)
+    s.modal=false
+    s.editing=false
+    for line in text.split("\n") {
+        if line.is_empty() { continue }
+        let r=parse(line)
+        if r.kind=="geometry" { s.layout=move r }
+        else if r.kind=="options4" { s.card=move r }
+        else if r.kind=="window" {
+            s.title=r.title.clone()
+            s.placeholder=r.hint.clone()
+            s.app=r.id
+            s.page=r.value
+            s.heading=r.extra.clone()
+            s.status=r.tail.clone()
+        } else if r.kind=="theme" {
+            s.dark=r.id==1
+            s.accent=r.icon
+            s.grid=r.value==1
+            s.busy=r.title=="wait"
+            s.query=r.hint.clone()
+            s.selected=value(r.extra)
+        } else {
+            if r.kind=="dialog" {
+                s.modal=true
+                s.editing=r.value==1
+                s.draft=r.tail.clone()
+            }
+            rows.push(move r)
+        }
+    }
+    s.rows=move rows
+}
+
+
+fn request(mut s:State, id:u32, arg:u32, input:str) needs { Channel } {
+    let data=[0u8;65536]
+    let q="${id}\t${arg}\t${input}"
+    let n=Channel.exchange(std.bytes.of_str(q).view_of(),mut data)
+    if n==0 || n>65536 { s.status="The Linux session ended."; return }
+    let text=std.text.from_utf8_slice(data[..n.to_u64()]) ?? ""
+    if text=="=" { return }
+    if text=="!" { s.done=true; return }
+    s.changed=true
+    receive(mut s,text)
+}
+
+
+fn on(mut s:State,move msg:Msg,move cmds:ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { Channel } {
+    let was_busy=s.busy
+    let tick=false
+    match move msg {
+        .Act(id,arg) => {
+            s.armed=0
+            s.revision+=1
+            let n=if id>=20 && id<=29 && arg==0 { s.selected } else { arg }
+            request(mut s,id,n,"")
+        }
+        .Pick(id) => {
+            if id==s.armed {
+                s.armed=0
+                request(mut s,100,id,"")
+            } else {
+                s.selected=id
+                s.armed=id
+                s.clicks+=1
+                cmds.after(std.time.millis(470),.Reset(s.clicks))
+            }
+        }
+        .Reset(n) => if n==s.clicks { s.armed=0 }
+        .Search(text) => {
+            s.armed=0
+            s.query=move text
+            s.revision+=1
+            cmds.after(std.time.millis(195),.Later(s.revision))
+        }
+        .Later(n) => if n==s.revision && !s.modal {
+            let q=s.query.clone()
+            request(mut s,91,0,q)
+        }
+        .Edit(text) => s.draft=move text
+        .Confirm => {
+            let q=s.draft.clone()
+            request(mut s,92,0,q)
+        }
+        .Cancel => request(mut s,93,0,"")
+        .Focus => cmds.focus(ui.key("root").child("main").child("top").child("search"))
+        .Tick => if s.busy { tick=true; request(mut s,90,0,"") }
+        .Quit => cmds.quit()
+    }
+    if s.busy && (tick || !was_busy) { cmds.after(std.time.millis(680),.Tick) }
+    if s.editing { cmds.focus(ui.key("root").child("main").child("sheet").child("name")) }
+    move cmds
+}
+
+fn load(mut w:ui.Window, i:u64) -> ui.ImageId needs { ui.WindowHost,Channel } {
+    let data=[0u8;65536]
+    let q=std.bytes.of_str("asset\t${i}")
+    let n=Channel.exchange(q.view_of(),mut data).to_u64()
+    if n==0 { return ui.ImageId.none() }
+    if n==156*84*4 { return w.upload_image(data[..n],156,84) }
+    if n==64*64*4 { return w.upload_image(data[..n],64,64) }
+    ui.ImageId.none()
+}
+
+fn run() -> u8 needs { ui.WindowHost,Channel } {
+    let s=State { rows:Vec.with_capacity<Row>(32) }
+    request(mut s,0,0,"")
+    if s.app==0 { return 3 }
+    if s.app>3 { return desktop(mut s) }
+    let width:f32=if s.app==2 { 860.0 } else { 960.0 }
+    let height:f32=if s.app==2 { 575.0 } else { 596.0 }
+    let w=ui.Window.open(width,height,s.title,if s.dark { .Dark } else { .Light },.Standard { min_w_pt:720.0,min_h_pt:400.0 })
+    if !w.is_open() { return 2 }
+    defer w.close()
+    for i in 1..64 { s.images[i]=load(mut w,i) }
+    let scene=ui.Scene.new<Msg>(width,height)
+    w.run_with(mut scene,mut s,25,draw,|mut state,move msg,move sink| on(mut state,move msg,move sink))
+    0
+}
+pub fn main() -> u8 {
+    provide { Channel } { provide { ui.WindowHost } { run() } }
+}

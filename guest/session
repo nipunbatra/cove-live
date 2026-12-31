@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+export XDG_CURRENT_DESKTOP=OPENBOX
+export MOZ_ENABLE_WAYLAND=0
+export LIBGL_ALWAYS_SOFTWARE=1
+xset s off -dpms >/dev/null 2>&1 || :
+xsetroot -solid '#142f4c'
+dbus-update-activation-environment --systemd DISPLAY XAUTHORITY || :
+pulseaudio --start || :
+python3 -B /opt/cove/windowing.py
+openbox --config-file "$HOME/.config/cove/windows.xml" &
+wm=$!
+# CPU-friendly XRender on virtual displays. Openbox also runs without the compositor.
+picom --backend xrender --shadow --shadow-radius 23 --shadow-offset-x -20 --shadow-offset-y -14 --shadow-opacity .43 --corner-radius 14 --no-vsync --no-use-damage --config /dev/null &
+trap 'kill "$wm" 2>/dev/null || :' EXIT
+# The live desktop runs as the ordinary local guest user.
+mkdir -p "$HOME/.cove-firefox" "$HOME/Downloads" "$HOME/Projects"
+cp /opt/cove/user.js "$HOME/.cove-firefox/user.js"
+while :; do
+    /usr/bin/python3 -B /opt/cove/native/shell.py >> /tmp/cove-shell.log 2>&1 || :
+    sleep 2
+done

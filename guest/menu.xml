@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+ <menu id="cove" label="Cove Live">
+  <separator label="Linux workspace"/>
+  <item label="Terminal                    Ctrl+Alt+T"><action name="Execute"><command>cove-terminal</command></action></item>
+  <item label="Files                           Ctrl+Alt+E"><action name="Execute"><command>cove-files</command></action></item>
+  <item label="Settings                     Ctrl+Alt+S"><action name="Execute"><command>cove-settings</command></action></item>
+  <item label="Software"><action name="Execute"><command>cove-software</command></action></item>
+  <item label="Linux Apps"><action name="Execute"><command>cove-apps</command></action></item>
+  <item label="Install a Package…"><action name="Execute"><command>cove-terminal -e cove-install</command></action></item>
+  <separator/>
+  <item label="Python 3"><action name="Execute"><command>cove-terminal -e python3</command></action></item>
+  <item label="Matplotlib Example"><action name="Execute"><command>python3 /home/cove/Projects/plot.py</command></action></item>
+  <separator/>
+  <item label="Shut Down…"><action name="Execute"><prompt>Shut down this Linux guest?</prompt><command>sudo /usr/bin/systemctl poweroff</command></action></item>
+ </menu>
+</openbox_menu>

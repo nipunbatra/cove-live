@@ -1,0 +1,145 @@
+namespace cove
+
+fn choices(s:State,r:Row,p:Paint,mut v:ui.View<Msg>,room:f32) {
+    let graphic=r.kind=="wallpaper" || r.kind=="appearance"
+    let width=std.num.min<f32>(128.0,(room-100.0)/4.0)
+    let ix:u32=0
+    for option in r.hint.split("|") {
+        let checked=r.value==ix
+        let bg=if checked { p.tint.with_alpha(0.11) } else { ui.Color.clear() }
+        let color=if checked && !s.dark { p.tint } else { p.ink }
+        if r.kind=="swatches" {
+            let swatch=v.style(ui.Style { bg:.Some(rgb(COLORS[ix.to_u64()])),radius:12.0,hover_bg:.Some(p.muted) })
+            v.row("color${ix}",ui.Box { w:.Fixed(24.0),h:.Fixed(24.0),align:.Center,justify:.Center,style:swatch }) { mut v =>
+                v.on_click(.Act(r.id,ix))
+                v.describe_label(option)
+                if checked { v.rect("dot",ui.Box {w:.Fixed(9.0),h:.Fixed(9.0),style:fill(mut v,p.white,5.0)}) }
+            }
+        } else if graphic {
+            let wrap=v.style(ui.Style { radius:9.0, bg:.Some(bg),border:.Some(if checked { p.tint } else { p.line }),
+                border_w:if checked { 2.0 } else { 0.7 },hover_bg:.Some(p.shade) })
+            v.col("preview${ix}",ui.Box { w:.Fixed(width),gap:7.0,pad:ui.Insets.xy(6.0,7.0),align:.Center,style:wrap }) { mut v =>
+                v.on_click(.Act(r.id,ix))
+                let slot=if r.kind=="wallpaper" { 24+ix } else { 28+ix }
+                image(mut v,s,"sample",slot,width-14.0,(width-14.0)*0.54)
+                line(mut v,"name",option,color,11.5,checked)
+            }
+        } else {
+            let st=v.style(ui.Style { radius:6.0,bg:.Some(if checked { p.tint } else { p.shade }),color:.Some(if checked { p.white } else { p.ink }),
+                font:ui.Font.sized(12.0,ui.FACE_MEDIUM),pad:ui.Insets.xy(10.0,5.0) })
+            v.button_styled(option,option,st,.Act(r.id,ix))
+        }
+        ix+=1
+    }
+}
+
+fn settings_row(s:State,r:Row,p:Paint,mut v:ui.View<Msg>,room:f32) {
+    if r.kind=="wallpaper" {
+        choices(s,r,p,mut v,room)
+        return
+    }
+    let more=r.kind=="switch" || r.kind=="link" || r.kind=="disk"
+    v.col("words",ui.Box { w:.Hug,gap:4.0 }) { mut v =>
+        line(mut v,"label",r.title,p.ink,13.5,false)
+        if more && !r.hint.is_empty() { line(mut v,"hint",fit(mut v,r.hint,room-185.0,12.0),p.muted,12.0,false) }
+    }
+    v.space()
+    match r.kind {
+        "switch" => ui.kit.switch_compact(mut v,"switch","",r.value==1,.Act(r.id,1-r.value),if s.dark { .Dark } else { .Light }),
+        "options" | "swatches" | "appearance" => choices(s,r,p,mut v,room),
+        "link" => chip(mut v,p,"open","Open",false,.Act(r.id,0)),
+        "detail" => line(mut v,"data",fit(mut v,r.hint,room-230.0,13.0),p.muted,13.0,false),
+        "range" => {
+            let id=r.id
+            let low:f32=if id==33 { 32.0 } else { 0.0 }
+            let high:f32=if id==33 { 58.0 } else { 100.0 }
+            let spec=ui.kit.SliderSpec { width:189.0,min:low,max:high,step:1.0 }
+            ui.kit.slider(mut v,"slide",r.title,r.value.to_f32(),spec,if s.dark { .Dark } else { .Light },|x| Msg.Act(id,x.to_u32()))
+            line(mut v,"data","${r.value}",p.muted,12.0,true)
+        }
+        "disk" => ui.kit.progress_bar(mut v,"meter",r.value.to_f32()/100.0,170.0,if s.dark { .Dark } else { .Light }),
+        _ => {}
+    }
+}
+
+fn panel(s:State,p:Paint,mut v:ui.View<Msg>,room:f32) {
+    v.scroll("pane${s.page}.${s.query}",ui.Box { h:.Fill,pad:ui.Insets.xy(23.0,12.0),gap:6.0 }) { mut v =>
+        for i in 0..s.rows.len() {
+            let r=s.rows[i]
+            if r.kind=="sidebar" || r.kind=="nav" || r.kind=="tool" || r.kind=="pager" { continue }
+            if r.kind=="group" || r.kind=="note" {
+                v.row_ix(i,ui.Box { h:.Fixed(31.0),align:.Center }) { mut v =>
+                    line(mut v,"section",fit(mut v,r.title,room-51.0,14.0),if r.kind=="note" { p.muted } else { p.ink },14.0,r.kind=="group")
+                }
+                continue
+            }
+            let feature=r.kind=="feature"
+            let product=r.kind=="app"
+            let edge=if feature { rgb(0x145e9d) } else { p.line }
+            let bg=if feature { rgb(0x115aa1) } else { p.paper }
+            let card=v.style(ui.Style { bg:.Some(bg),radius:11.0,border_w:0.7,border:.Some(edge),clip_children:true })
+            v.row_ix(i,ui.Box { gap:10.0,pad:ui.Insets.xy(16.0,if feature { 22.0 } else { 12.0 }),align:.Center,style:card }) { mut v =>
+                if feature || product || r.kind=="about" {
+                    let light=feature
+                    let dim=if feature { rgb(0xcfe6ff) } else { p.muted }
+                    if r.icon>0 && !s.images[r.icon.to_u64()%64].is_none() {
+                        let n:f32=if product { 43.0 } else { 52.0 }
+                        image(mut v,s,"logo",r.icon,n,n)
+                    } else {
+                        let square=fill(mut v,rgb(COLORS[r.id.to_u64()%7]),11.0)
+                        v.row("art",ui.Box { w:.Fixed(43.0),h:.Fixed(43.0),justify:.Center,align:.Center,style:square }) { mut v =>
+                            line(mut v,"initial",r.tail,p.white,17.0,true)
+                        }
+                    }
+                    v.col("meta",ui.Box { gap:4.0,w:.Hug }) { mut v =>
+                        line(mut v,"name",fit(mut v,r.title,room-262.0,15.0),if light { p.white } else { p.ink },if product { 14.0 } else { 21.0 },true)
+                        line(mut v,"info",fit(mut v,r.hint,room-256.0,12.5),dim,12.5,false)
+                    }
+                    v.space()
+                    if !r.extra.is_empty() { chip(mut v,p,"choose",r.extra,feature,.Act(if feature { 62 } else { 100 },r.id)) }
+                } else { settings_row(s,r,p,mut v,room) }
+            }
+        }
+    }
+    pager(s,p,mut v)
+}
+
+fn sheet(s:State,p:Paint,mut v:ui.View<Msg>,room:f32) {
+    v.key(.Enter,ui.Mods {},.Confirm)
+    if !s.editing { v.key(.Space,ui.Mods {},.Cancel) }
+    v.col("sheet",ui.Box { h:.Fill,gap:13.0,pad:ui.Insets.xy(24.0,22.0),style:fill(mut v,p.paper,0.0) }) { mut v =>
+        for i in 0..s.rows.len() {
+            let r=s.rows[i]
+            if r.kind!="dialog" { continue }
+            v.row("head",ui.Box {align:.Center,gap:15.0}) { mut v =>
+                chip(mut v,p,"cancel","‹  Back",false,.Cancel)
+                line(mut v,"heading",fit(mut v,r.title,room-258.0,17.0),p.ink,17.0,true)
+                v.space()
+                if !r.extra.is_empty() { chip(mut v,p,"go",r.extra,true,.Confirm) }
+            }
+            if !r.hint.is_empty() { line(mut v,"subtitle",fit(mut v,r.hint,room-50.0,13.0),p.muted,13.0,false) }
+            if s.editing {
+                let st=v.style(ui.Style { bg:.Some(p.shade),radius:7.0,border_w:1.0,border:.Some(p.tint),color:.Some(p.ink),
+                    caret_ink:.Some(p.tint),pad:ui.Insets.xy(12.0,0.0),font:ui.Font.sized(14.0,ui.FACE_REGULAR) })
+                v.field("name","Name",s.draft,ui.FieldSpec { style:st },|move text| Msg.Edit(move text))
+            }
+        }
+        v.scroll("details",ui.Box { h:.Fill,gap:4.0 }) { mut v =>
+            for i in 0..s.rows.len() {
+                let r=s.rows[i]
+                if r.kind=="note" {
+                    line(mut v,"line${i}",fit(mut v,r.title,room-55.0,13.0),p.ink,13.0,false)
+                }
+                if r.kind=="action" {
+                    let style=v.style(ui.Style { bg:.Some(p.shade),hover_bg:.Some(p.tint.with_alpha(0.14)),radius:7.0 })
+                    v.row_ix(i,ui.Box { h:.Fixed(35.0),align:.Center,pad:ui.Insets.xy(12.0,0.0),style }) { mut v =>
+                        v.on_click(.Act(r.id,s.selected))
+                        line(mut v,"name",r.title,if r.id==22 { rgb(0xd74336) } else { p.ink },13.0,false)
+                        v.space()
+                        line(mut v,"key",r.hint,p.muted,12.0,false)
+                    }
+                }
+            }
+        }
+    }
+}
