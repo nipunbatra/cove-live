@@ -1,0 +1,10 @@
+namespace coveui
+
+test "toolbar names ‹" { assert action_name("‹")=="Previous" }
+test "toolbar names ›" { assert action_name("›")=="Next" }
+test "toolbar names ×" { assert action_name("×")=="Dismiss" }
+test "toolbar names +" { assert action_name("+")=="Zoom in" }
+test "toolbar names −" { assert action_name("−")=="Zoom out" }
+test "toolbar names -" { assert action_name("-")=="Zoom out" }
+test "toolbar names Fit" { assert action_name("Fit")=="Fit to window" }
+test "toolbar names Copy" { assert action_name("Copy")=="Copy" }

@@ -99,6 +99,7 @@ class Panel(Service):
             slots=[*range(16,24),*range(30,60)]
             self.slots={k:n for k,n in zip(self.keys,slots)}
             self.icons={n:self.apps[k][1] for k,n in self.slots.items()}
+            self.icons.update({n:'symbol-'+str(n) for n in range(8,16)})
             self.icons.update({60:'settings.svg',61:'calendar.svg',62:'folder.svg',63:'editor.svg'})
             self.status='Return opens the first result. Right-click an app to change the Dock.'
         elif name=='bar':
@@ -246,11 +247,12 @@ class Panel(Service):
             if self.page==1 and q.strip():
                 self.search.begin(q,self.apps,self.slots,self.pinned)
                 self.matches,pending,limited=self.search.snapshot()
+                self.interval=.04 if pending else .14
                 if self.enter and (self.matches or not pending):
                     self.enter=False
                     self.global_open(0,False)
                 self.status=self.problem or ('Searching Home…' if pending else 'Showing a limited set. Refine your search.' if limited else
-                        'Up and Down select   ·   Return opens   ·   Right-click a file to show its folder')
+                        'Up and Down select   ·   Return opens   ·   Ctrl+Return reveals a file   ·   F7 reads selection')
                 self.heading='Search'
                 self.card=row('options4',int(pending))
                 return [row('result',i+1,m.icon,m.title[:140],m.detail[:120],extra=m.section) for i,m in enumerate(self.matches)]

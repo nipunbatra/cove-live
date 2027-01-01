@@ -7,6 +7,13 @@ fn terminal(s:State,mut v:ui.View<Msg>) {
     let fg=rgb(0xe5effb)
     let mint=rgb(0x7ae7c6)
     v.col("shell",ui.Box {h:.Fill,style:fill(mut v,rgb(0x141b28),0.0)}) { mut v =>
+        let graphite=coveui.palette(coveui.Appearance {dark:true,strong:s.contrast})
+        v.row("toolbar",ui.Box {h:.Fixed(43.0),pad:ui.Insets.xy(16.0,0.0),align:.Center,gap:15.0,style:fill(mut v,rgb(0x232731),0.0)}) { mut v =>
+            window_buttons(mut v,graphite)
+            drag_title(mut v,graphite,"Terminal",v.width()-260.0)
+            line(mut v,"session","bash",graphite.muted,13.0,true)
+            tool(mut v,graphite,"plus","+","New terminal",185)
+        }
         v.col("screen",ui.Box {h:.Fill,pad:ui.Insets.xy(17.0,11.0)}) { mut v =>
             for i in 0..s.rows.len() {
                 let r=s.rows[i]
@@ -24,7 +31,8 @@ fn terminal(s:State,mut v:ui.View<Msg>) {
         v.row("foot",ui.Box {h:.Fixed(31.0),pad:ui.Insets.xy(15.0,0.0),align:.Center,style:fill(mut v,rgb(0x202b3e),0.0)}) { mut v =>
             line(mut v,"state",s.heading,mint,12.0,true)
             v.space()
-            line(mut v,"dims",s.status,fg,12.0,false)
+            line(mut v,"dims",fit(mut v,s.status,v.width()-183.0,12.0),fg,12.0,false)
+            resize_grip(mut v,graphite)
         }
     }
 }
@@ -73,18 +81,21 @@ fn term_event(w:ui.Window,mut s:State,e:ui.engine.HostEvent) -> bool needs {ui.W
 }
 fn previewer(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
     shortcut(mut v)
+    v.key(.Char {ch:'0'},ui.Mods {cmd:true},.Act(195,0))
+    v.key(.Char {ch:'='},ui.Mods {cmd:true},.Act(194,0))
+    v.key(.Char {ch:'-'},ui.Mods {cmd:true},.Act(193,0))
     v.key(.Left,ui.Mods {},.Act(191,0))
     v.key(.Right,ui.Mods {},.Act(192,0))
     v.key(.Left,ui.Mods {shift:true},.Act(196,0))
     v.key(.Right,ui.Mods {shift:true},.Act(197,0))
     v.col("preview",ui.Box {h:.Fill,style:fill(mut v,p.bg,0.0)}) { mut v =>
         v.row("bar",ui.Box {h:.Fixed(52.0),gap:7.0,align:.Center,pad:ui.Insets.xy(16.0,0.0)}) { mut v =>
-            chip(mut v,p,"open","Files",false,.Act(190,0))
-            chip(mut v,p,"back","‹",false,.Act(191,0))
-            chip(mut v,p,"next","›",false,.Act(192,0))
-            v.space()
-            line(mut v,"name",fit(mut v,s.heading,v.width()-377.0,14.0),p.ink,14.0,true)
-            v.space()
+            window_buttons(mut v,p)
+            coveui.hairline(mut v,p,"sep")
+            if v.width()>640.0 { tool(mut v,p,"open","Files","Open Files",190) }
+            tool(mut v,p,"back","‹","Previous page or image",191)
+            tool(mut v,p,"next","›","Next page or image",192)
+            drag_title(mut v,p,s.heading,v.width()-if v.width()>640.0 {432.0} else {374.0})
             if s.card.id>0 {
                 chip(mut v,p,"minus","-",false,.Act(193,0))
                 chip(mut v,p,"fit",if s.card.value==0 { "Fit" } else { "${s.card.value}%" },s.card.value==0,.Act(195,0))
@@ -106,7 +117,10 @@ fn previewer(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
             }
         }
         v.row("bottom",ui.Box {h:.Fixed(35.0),align:.Center,justify:.Center}) { mut v =>
+            v.space()
             line(mut v,"info",if s.cropped>0 { "${s.status}     ·     Shift + Left / Right to pan" } else { s.status },p.muted,12.5,false)
+            v.space()
+            resize_grip(mut v,p)
         }
     }
 }

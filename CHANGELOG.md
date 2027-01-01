@@ -1,5 +1,32 @@
 # Cove Live
 
+## 0.14.0 · 1 January 2027
+
+[Desktop tour](https://nipunbatra.github.io/cove-live/) · [Blood UI](surface/blood-ui/) · [Desktop audit](docs/AUDIT.md) · [Verification](tests/README.md)
+
+This ARM64 image combines the 0.12, 0.13 and 0.14 milestones. The 0.14 Mac launcher creates a separate disk. It leaves existing data disks in place. Files do not migrate automatically.
+
+### 0.12 · A shared window design
+
+- Twelve Blood windows share traffic lights, draggable titles, double-click maximize and restore, and a resize grip. Calendar, Calculator, Notifications, Preview, Terminal, Text Editor and Activity Monitor now draw their own controls alongside Files, Settings, Software, Overview and Applications.
+- Added reusable labeled commands, captions, dividers, hover and pressed states to Cove UI. Compact sidebars use shorter labels and keep the full names in accessibility metadata.
+- Added Estuary, an original illustrated wallpaper. The Dock animates icon size with a spring and honors Reduce motion. Previous desktop pictures remain available.
+- Text Editor highlights visible Python and Blood source lines. High contrast and the line being edited use plain text.
+
+### 0.13 · Keyboard and speech
+
+- F7 and Ctrl+Shift+R speak the current selection or a short status summary through eSpeak NG. Terminal input and document text stay out of these summaries. Full Linux screen-reader traversal remains open.
+- In Overview use Up and Down to select a window and Ctrl+Return to activate it. Select a different desk before Ctrl+Return to move the window.
+- Ctrl+N focuses the Calendar entry field. Ctrl+Up and Ctrl+Down step through days. Ctrl+L selects the editor filename field, Ctrl+F finds a process and Ctrl+0 fits Preview to its window.
+- Files restores keyboard focus when a sheet opened from search closes. The new app tests continue typing after dismissing the shortcut guide.
+
+### 0.14 · Search and renderer costs
+
+- Try F9 and `text:solar`. File matches appear during a scan. New hits append without disturbing the selected target. A wide window shows its location and actions. Ctrl+Return opens the containing folder.
+- The scanner takes a fast path for ASCII and retains accent folding for Unicode. A replacement query cancels the previous worker. Search still skips hidden files and symlinks, and text scans stop at 256 KiB per file.
+- Each Blood client requests only the artwork used by its view. Persistent panels start with smaller scenes and return unused heap pages after a burst of activity. Added client-pixel timing and search callback measurements.
+- Added 83 automated tests, bringing the total to 454. Also exercised nine real-desktop workflows, a persistent Apple silicon VM, a diskless QEMU boot and 15 website screenshots at four viewport widths.
+
 ## 0.11.0 · 1 January 2027
 
 [Desktop tour](https://nipunbatra.github.io/cove-live/) · [Blood UI components](surface/blood-ui/) · [Desktop comparison](docs/AUDIT.md) · [Test report](tests/README.md)

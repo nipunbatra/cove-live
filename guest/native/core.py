@@ -15,7 +15,7 @@ BIN = HOME/'.local/share/cove/trash'
 ASSETS = HERE/'assets'
 APPS = ('files','settings','software')
 ACCENTS = ('#1477e8','#9957cb','#e83e88','#d74336','#de7516','#2c9d58','#727983')
-DEFAULT = {30:0,31:0,32:3,33:52,34:1,35:0,36:0,37:0,38:0,39:0,40:0,41:1,51:0,52:0,53:0,54:0,55:1}
+DEFAULT = {30:0,31:0,32:4,33:52,34:1,35:0,36:0,37:0,38:0,39:0,40:0,41:1,51:0,52:0,53:0,54:0,55:1}
 lib=C.CDLL(str(HERE/'libcovekit.so'))
 U,I,S,L,D=C.c_uint32,C.c_int32,C.c_char_p,C.c_size_t,C.c_double
 for name,ret,args in (
@@ -46,6 +46,7 @@ def text_call(fn,s):
     return fn(b,len(b))
 
 def fold(s):
+    if s.isascii(): return s.casefold()
     return ''.join(c for c in unicodedata.normalize('NFKD',s.casefold()) if not unicodedata.combining(c))
 
 def read_settings():

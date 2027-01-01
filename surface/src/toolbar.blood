@@ -1,0 +1,35 @@
+namespace cove
+
+fn has_toolbar(app:u32) -> bool {
+    match app {
+        1 | 2 | 3 | 6 | 7 | 8 | 9 | 10 | 14 | 15 | 16 | 18 => true
+        _ => false
+    }
+}
+
+fn window_buttons(mut v:ui.View<Msg>,p:coveui.Palette) {
+    coveui.lights(mut v,p,|n| Msg.Act(230+n,0))
+}
+fn drag_title(mut v:ui.View<Msg>,p:coveui.Palette,title:str,space:f32) {
+    v.row("grab",ui.Box {w:.Fill,h:.Fill,align:.Center}) {mut v =>
+        handle(mut v,false)
+        if !title.is_empty() { coveui.caption(mut v,p,"caption",title,space) }
+    }
+}
+fn resize_grip(mut v:ui.View<Msg>,p:coveui.Palette) {
+    v.row("corner",ui.Box {w:.Fixed(26.0),h:.Fixed(25.0),align:.Center,justify:.Center}) {mut v =>
+        handle(mut v,true)
+        v.col("lines",ui.Box {w:.Fixed(12.0),gap:2.0,align:.Center}) {mut v =>
+            for i in 0..3 {
+                v.row_ix(i,ui.Box {gap:2.0}) { mut v =>
+                    for j in 0..3 {
+                        v.rect("dot${j}",ui.Box {w:.Fixed(2.0),h:.Fixed(2.0),style:fill(mut v,if i+j>=2 {p.muted} else {ui.Color.clear()},1.0)})
+                    }
+                }
+            }
+        }
+    }
+}
+fn tool(mut v:ui.View<Msg>,p:coveui.Palette,k:str,text:str,label:str,id:u32) {
+    coveui.command(mut v,p,k,text,label,false,.Act(id,0))
+}

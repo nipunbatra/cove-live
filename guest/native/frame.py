@@ -58,7 +58,7 @@ class Frame:
                     left,top=constrain(x+dx,y+dy,w,h,sw,sh)
                     win.configure(x=left,y=top)
                 else:
-                    win.configure(width=max(588,min(sw-x,w+dx)),height=max(406,min(sh-y-90,h+dy)))
+                    win.configure(width=max(280,min(sw-x,w+dx)),height=max(240,min(sh-y-90,h+dy)))
                 self.display.flush()
             if cmd==236: self.gesture=None
 
@@ -83,7 +83,8 @@ def recover(connection,root,sw,sh):
         try:
             win=connection.create_resource_object('window',xid)
             cls=(win.get_wm_class() or ('',''))[-1]
-            if cls not in {'Cove-files','Cove-software','Cove-settings','Cove-overview','Cove-launcher'}: continue
+            if cls not in {'Cove-files','Cove-software','Cove-settings','Cove-overview','Cove-launcher','Cove-editor','Cove-preview',
+                           'Cove-calendar','Cove-calc','Cove-monitor','Cove-terminal','Cove-notifications'}: continue
             state=win.get_full_property(atom('_NET_WM_STATE'),X.AnyPropertyType)
             if state and atom('_NET_WM_STATE_MAXIMIZED_VERT') in state.value: continue
             r=win.get_geometry()

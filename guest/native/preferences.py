@@ -15,6 +15,7 @@ def audio():
 class Settings(Session):
     def __init__(self):
         super().__init__(2,1)
+        self.icons[23]='estuary.svg'
         self.status='Ctrl+1 to Ctrl+6 switches sections. Changes save automatically.'
     def action(self,cmd,num):
         if lib.ck_event(2,cmd,num)<0: raise ValueError('Invalid setting.')

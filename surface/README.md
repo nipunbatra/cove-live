@@ -1,4 +1,4 @@
-# Native desktop and Cove UI 0.11
+# Native desktop and Cove UI 0.14
 
 Cove uses [Blood UI](https://github.com/anomalyco/blood/tree/v0.0.27/pkg/ui) on Linux. One ARM64 program is hard-linked under each app name so Openbox sees distinct window classes. It draws through wgpu-native and Mesa. The native windows run without a GTK or browser rendering layer. GIO and GdkPixbuf still support Linux desktop discovery and icon loading.
 
@@ -13,6 +13,11 @@ Cove uses [Blood UI](https://github.com/anomalyco/blood/tree/v0.0.27/pkg/ui) on 
 The [Cove UI guide](blood-ui/README.md) shows how to run a focused test or build the gallery. CoveKit in [native](../native/) provides the separate model and search library.
 
 ## Window layout and services
+
+- [Toolbar components](blood-ui/toolbar.blood) provide text labels, selected states and dividers. The [Cove adapter](src/toolbar.blood) binds the components to window actions in twelve clients. Gallery keeps its independent message type and Openbox frame. The passive panels have separate layouts.
+- [Desktop](src/desktop.blood) chooses image slots and the initial scene capacity per app. The menu bar, Dock and widget return unused glibc pages after a burst of updates. The [session host](../guest/native/session.py) keeps large allocations in those three processes separate from the main heap. See the [measurements](../docs/AUDIT.md).
+- [Syntax highlighting](src/highlight.blood) tokenizes one visible line at a time with a bounded number of colored segments. It does not parse full programs or track multiline strings. [Tests](src/release_tests.blood) cover Unicode boundaries, strings and comments.
+- [Discovery](../guest/native/discovery.py) appends live text matches under a lock. Each query has its own cancellation event. Only the active worker may publish a result. Duplicate targets are skipped so late results leave the current target in place.
 
 - [chrome.blood](blood-ui/chrome.blood) defines reusable controls. [window.blood](src/window.blood) lays out the toolbar and sidebar. [frame.py](../guest/native/frame.py) resolves the window by the PID of its Blood client, then applies drag, resize, minimize and maximize requests through X11 and Openbox.
 - [inspector.blood](src/inspector.blood) draws the selected item and counts entries on the current page. [locations.py](../guest/native/locations.py) stores validated home-relative tab and search records. [path_index.py](../guest/native/path_index.py) builds the optional name cache on demand. The existing Blood matcher scores the resulting candidates.

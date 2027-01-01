@@ -2,7 +2,7 @@ namespace cove
 
 fn choices(s:State,r:Row,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
     let graphic=r.kind=="wallpaper" || r.kind=="appearance"
-    let width=std.num.min<f32>(121.0,(room-105.0)/4.0)
+    let width=std.num.min<f32>(121.0,if r.kind=="wallpaper" {(room-122.0)/5.0} else {(room-105.0)/4.0})
     let ix:u32=0
     for option in r.hint.split("|") {
         let checked=r.value==ix
@@ -23,9 +23,9 @@ fn choices(s:State,r:Row,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
                 v.on_click(.Act(r.id,ix))
                 v.describe_label(option)
                 v.describe_radio(checked)
-                let slot=if r.kind=="wallpaper" { 24+ix } else { 28+ix }
+                let slot=if r.kind=="wallpaper" { if ix==4 {23} else {24+ix} } else { 28+ix }
                 image(mut v,s,"sample",slot,width-14.0,(width-14.0)*0.54)
-                line(mut v,"name",fit(mut v,option,width-11.0,11.5),color,11.5,checked)
+                if width>77.0 { line(mut v,"name",fit(mut v,option,width-11.0,11.5),color,11.5,checked) }
             }
         } else {
             let st=v.style(ui.Style { radius:6.0,bg:.Some(if checked { p.tint } else { p.shade }),color:.Some(if checked { p.white } else { p.ink }),

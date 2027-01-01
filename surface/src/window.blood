@@ -62,19 +62,21 @@ fn rail(s:State,p:coveui.Palette,mut v:ui.View<Msg>,width:f32) {
             }
             if r.kind=="nav" {
                 let active=r.id==s.page
+                let tight=width<150.0
                 let st=v.style(ui.Style {
                     bg:.Some(if active { if s.app==1 { p.ink.with_alpha(0.11) } else { p.tint } } else { ui.Color.clear() }),
                     hover_bg:.Some(if active { if s.app==1 { p.ink.with_alpha(0.1) } else { p.tint } } else { p.shade }),pressed_border:.Some(p.tint),border:.Some(ui.Color.clear()),border_w:1.6,radius:9.0
                 })
-                v.row_ix(i,ui.Box { h:.Fixed(33.0),pad:ui.Insets.xy(10.0,0.0),align:.Center,gap:9.0,style:st }) { mut v =>
+                v.row_ix(i,ui.Box { h:.Fixed(33.0),pad:ui.Insets.xy(if tight {4.0} else {10.0},0.0),align:.Center,gap:if tight {5.0} else {9.0},style:st }) { mut v =>
                     v.on_click(.Act(r.id,0))
                     v.describe_label(r.title)
                     let tint=if s.app==1 { ui.Color.clear() } else { coveui.accent((i+3).to_u32()) }
                     v.row("swatch",ui.Box { w:.Fixed(22.0),h:.Fixed(22.0),align:.Center,justify:.Center,style:fill(mut v,tint,6.0) }) { mut v =>
                         image(mut v,s,"icon",r.icon,17.0,17.0)
                     }
-                    let text=if width<175.0 && r.title=="Desktop & Dock" {"Desktop"} else {r.title.clone()}
-                    line(mut v,"caption",fit(mut v,text,width-65.0,13.5),if active && s.app!=1 { p.white } else { p.ink },13.5,active)
+                    let text=if width<175.0 && r.title=="Desktop & Dock" {"Desktop"} else if tight && r.title=="Mac folder" {"Mac"} else {r.title.clone()}
+                    let pt=if tight {12.5} else {13.5}
+                    line(mut v,"caption",fit(mut v,text,if tight {width-55.0} else {width-65.0},pt),if active && s.app!=1 { p.white } else { p.ink },pt,active)
                 }
             }
         }
@@ -99,7 +101,8 @@ fn rail(s:State,p:coveui.Palette,mut v:ui.View<Msg>,width:f32) {
         } else {
             v.row("signature",ui.Box {h:.Fixed(48.0),align:.Center,gap:8.0,pad:ui.Insets.xy(8.0,0.0)}) { mut v =>
                 image(mut v,s,"logo",16+s.app,24.0,24.0)
-                line(mut v,"app",fit(mut v,s.title,width-66.0,12.0),p.muted,12.0,true)
+                line(mut v,"app",fit(mut v,if width<150.0 && s.app==2 {"Settings"} else if width<150.0 {"Software"} else {s.title},width-66.0,12.0),p.muted,12.0,true)
+                v.describe_label(s.title)
             }
         }
     }
@@ -119,6 +122,7 @@ fn bar(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
             handle(mut v,false)
             let span=if s.app!=1 {room-315.0} else if room>700.0 {room-522.0} else if room>=570.0 {room-416.0} else {room-354.0}
             line(mut v,"heading",fit(mut v,s.heading,std.num.max<f32>(62.0,span),17.5),p.ink,17.0,true)
+            v.describe_label(s.heading)
             v.describe_heading()
         }
         if s.app==1 {
@@ -136,6 +140,7 @@ fn bar(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
         if s.app==3 { v.button_styled("sync","Refresh",st,.Act(60,0)) }
         let field=v.style(coveui.field(p,13.0))
         v.field("search",if room<570.0 {"Search"} else {s.placeholder},s.query,ui.FieldSpec {w:.Fixed(if room<490.0 {101.0} else if room<570.0 {126.0} else {176.0}),h:.Fixed(30.0),style:field},|move text| Msg.Search(move text))
+        v.describe_label(s.placeholder)
         if !s.query.is_empty() { v.button_styled("clear","×",st,.Act(111,0)) }
     }
 }
@@ -164,10 +169,7 @@ fn draw(s:State,mut v:ui.View<Msg>) {
                 line(mut v,"status",fit(mut v,s.status,room-64.0,12.0),p.muted,12.0,false)
                 v.describe_live_polite()
                 v.space()
-                v.row("grip",ui.Box {w:.Fixed(23.0),h:.Fill,align:.Center,justify:.Center}) { mut v =>
-                    handle(mut v,true)
-                    if s.app==1 { image(mut v,s,"grip",41,15.0,15.0) } else { line(mut v,"mark","//",p.muted,11.0,false) }
-                }
+                resize_grip(mut v,p)
             }
         }
     }

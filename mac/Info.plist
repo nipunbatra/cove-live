@@ -5,10 +5,10 @@
 <key>CFBundleName</key><string>Cove VM</string>
 <key>CFBundleExecutable</key><string>CoveVM</string>
 <key>CFBundleIconFile</key><string>Cove.icns</string>
-<key>CFBundleIdentifier</key><string>local.cove.live.v11</string>
+<key>CFBundleIdentifier</key><string>local.cove.live.v14</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.11</string>
-<key>CFBundleVersion</key><string>11</string>
+<key>CFBundleShortVersionString</key><string>0.14</string>
+<key>CFBundleVersion</key><string>14</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>

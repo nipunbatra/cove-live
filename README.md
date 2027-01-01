@@ -1,4 +1,4 @@
-# Cove Live 0.11 for Apple silicon
+# Cove Live 0.14 for Apple silicon
 
 [Desktop tour](https://nipunbatra.github.io/cove-live/) · [Changelog](CHANGELOG.md) · [Desktop audit](docs/AUDIT.md) · [Verification](tests/README.md) · [Cove UI](surface/blood-ui/) · [Architecture](surface/README.md)
 
@@ -6,9 +6,9 @@ Cove Live boots Debian ARM64 into a native Blood desktop. Keep folders across se
 
 ![Files with a saved search and the inspector open](docs/images/native.png)
 
-## Download Cove Live 0.11
+## Download Cove Live 0.14
 
-[Mac launcher ZIP](https://github.com/nipunbatra/cove-live/releases/download/v0.11.0/Cove-VM-0.11.zip) · [ARM64 ISO, 1.07 GB](https://github.com/nipunbatra/cove-live/releases/download/v0.11.0/Cove-Live-arm64.iso) · [SHA-256 checksums](https://github.com/nipunbatra/cove-live/releases/download/v0.11.0/SHA256SUMS) · [All release files](https://github.com/nipunbatra/cove-live/releases/tag/v0.11.0)
+[Mac launcher ZIP](https://github.com/nipunbatra/cove-live/releases/download/v0.14.0/Cove-VM-0.14.zip) · [ARM64 ISO, 1.07 GB](https://github.com/nipunbatra/cove-live/releases/download/v0.14.0/Cove-Live-arm64.iso) · [SHA-256 checksums](https://github.com/nipunbatra/cove-live/releases/download/v0.14.0/SHA256SUMS) · [All release files](https://github.com/nipunbatra/cove-live/releases/tag/v0.14.0)
 
 Download **both** the ISO and the launcher for Apple silicon. The launcher ZIP contains the Mac app and a blank disk seed. Keep the ISO filename unchanged. The GitHub source archives contain the build project. For the browser-based desktop, see [Cove OS](https://github.com/nipunbatra/cove-os).
 
@@ -16,8 +16,8 @@ To verify the two downloads before extraction, run `python3 tests/downloads.py ~
 
 ## First boot
 
-1. Extract **Cove-VM-0.11.zip**. Keep **Cove VM.app** alongside **Cove-Live-arm64.iso**.
-2. Open **Cove VM.app** on an Apple silicon Mac with macOS 14 or later. The app has an ad hoc signature and no Apple notarization. If you prefer a local build, download [CoveData.tar.gz](https://github.com/nipunbatra/cove-live/releases/download/v0.11.0/CoveData.tar.gz) into the repository root and run `sh mac/build.sh` with Command Line Tools installed.
+1. Extract **Cove-VM-0.14.zip**. Keep **Cove VM.app** alongside **Cove-Live-arm64.iso**.
+2. Open **Cove VM.app** on an Apple silicon Mac with macOS 14 or later. The app has an ad hoc signature and no Apple notarization. If you prefer a local build, download [CoveData.tar.gz](https://github.com/nipunbatra/cove-live/releases/download/v0.14.0/CoveData.tar.gz) into the repository root and run `sh mac/build.sh` with Command Line Tools installed.
 3. Let the default entry boot. Click in the guest, open Terminal and run `cove-status`. Check for **Persistent session** before doing work. The VM uses 4 GiB RAM, up to four virtual CPUs, NAT networking and a sparse 12 GiB disk.
 4. Save your work, then choose **Cove VM → Shut Down Cove** on the Mac or **Cove → Power Off…** in Linux. Wait for the window to close. Run only one instance per data disk.
 
@@ -29,12 +29,21 @@ Open Files from the Dock. Select **readings.csv** and press Space to inspect the
 
 ![Python source and output on the Cove desktop](docs/images/workflow.png)
 
-## New in 0.11
+## New in 0.14
+
+- **Search inside a project.** Press F9, type `text:solar` and use the arrow keys as matches arrive. A preview shows the file type and location. Return opens the file. Ctrl+Return reveals the containing folder.
+- **Arrange a workspace.** Twelve Blood windows share traffic lights, a draggable title and a resize grip. Double-click the title to maximize or restore. F8 opens Overview. Choose a window with Up or Down and press Ctrl+Return to activate it. Change desks with Left or Right before Ctrl+Return to move it.
+- **Edit and run.** Text Editor colors Python and Blood syntax. The caret line and high-contrast view stay plain. Ctrl+L focuses the filename. Escape returns to editing. Use Ctrl+S to save a copy under another name.
+- **Hear a summary.** F7 or Ctrl+Shift+R reads a selection or status in each of the twelve windows. Repeat to stop speech. In Terminal the shortcut reads the heading. In Text Editor it reports the save state and caret position. Full screen-reader traversal remains open.
+
+![A matching file and its location in F9 search](docs/images/search.png)
+
+## Files and desktops
 
 - **Pick up where you left off.** In Settings → Files, turn on Reopen tabs. Close Files and reopen it from the Dock. The last normally closed window saves up to six visible guest folders and their view and sort choices. Explicit folder launches leave the record alone. History, hidden folders, searches, Trash and the Mac share stay out of it. Turning this setting off removes the record.
 - **Keep a search.** In Projects press Ctrl+F, enter `ext:py`, then press Ctrl+Shift+S. Choose the sidebar entry to rerun it, or use the shortcut again to remove it. Up to five queries and their guest folder names are stored in plain text. F9 uses a separate filename index under `~/.config/cove/names.db`. Disable Index filenames in Settings → Files to erase it and use live scans.
-- **Inspect and listen.** In a wide Files window press Ctrl+Shift+P to toggle the inspector. Select a file and press Ctrl+Shift+R to hear its details. The same shortcut reads a summary in Settings, Software, Applications and Overview. Repeat to stop speech. F1 opens the Files shortcut guide.
-- **Arrange the desktop.** Drag a preview onto another desk in F8 Overview. In Files, Settings and Software, drag an empty toolbar area to move, double-click it to maximize or restore, and drag the bottom-right grip to resize. Choose Show Today in the Cove menu to enable the optional widget.
+- **Inspect and listen.** In a wide Files window press Ctrl+Shift+P to toggle the inspector. Select a file and press F7 to hear its details. F1 opens the Files shortcut guide.
+- **Arrange the desktop.** Drag a preview onto another desk in F8 Overview. In a Cove app, drag the title to move, double-click it to maximize or restore, and drag the bottom-right grip to resize. Choose Show Today in the Cove menu to enable the optional widget.
 
 ![Workspace Overview with six windows](docs/images/overview.png)
 
@@ -51,16 +60,16 @@ Open Files from the Dock. Select **readings.csv** and press Space to inspect the
 | Action | How |
 | --- | --- |
 | Find an app | F9 or Ctrl+Space, type a name and press Return. Right-click to pin or unpin. |
-| Plan a day | Click the clock, click a date in Today or press Ctrl+Alt+Y. Type an event and press Return. Click the entry to edit it or click × and confirm to delete. Ctrl+Left and Ctrl+Right change months. |
+| Plan a day | Click the clock, click a date in Today or press Ctrl+Alt+Y. Type an event and press Return. Click the entry to edit it or click × and confirm to delete. Ctrl+Left and Ctrl+Right change months. Ctrl+Up and Ctrl+Down change days. Ctrl+N focuses the event field. |
 | Calculate | Press F9, type `23 * 5` and press Return. Ctrl+Alt+K opens Calculator. Use Ctrl+C to copy, Escape to clear and Ctrl+W to close. |
-| Check resources | Ctrl+Alt+M. Click a column to sort, search for a PID or process name, or pause the graphs. |
+| Check resources | Ctrl+Alt+M. Click a column to sort, press Ctrl+F to search for a PID or process name, or pause the graphs. |
 | Adjust sound and appearance | Click the sliders beside the clock. Appearance updates open Cove windows. Settings offers 100%, 110% and 120% interface sizes, increased contrast and reduced motion. Panels keep their own sizing. |
 | Switch windows | Alt+Tab. Click a Dock icon to launch, raise or minimize. Right-click for window choices. |
 | Use two apps | Ctrl+Alt+Left or Right tiles. Up toggles maximize. Down minimizes. Double-click a title bar to maximize or restore. |
 | Open Files, Settings or Terminal | Ctrl+Alt+E, Ctrl+Alt+S or Ctrl+Alt+T. Terminal Here starts in the current folder. |
 | Edit a document | Ctrl+Alt+D. Ctrl+S saves. Change the filename to save a copy. Ctrl+Z and Ctrl+Y undo and redo. |
-| Read a file | Space in Files. Left and Right switch pictures or PDF pages. Zoom with + and −. Shift+Left and Shift+Right pan a wide image. |
-| Manage notifications | Click the bell or press Ctrl+Alt+N. Quiet mode pauses banners. History retains up to 40 items on the guest disk. |
+| Read a file | Space in Files. Left and Right switch pictures or PDF pages. Zoom with Ctrl+= and Ctrl+−. Ctrl+0 fits the image. Shift+Left and Shift+Right pan a wide image. |
+| Manage notifications | Click the bell or press Ctrl+Alt+N. Ctrl+D toggles quiet mode to pause banners. History retains up to 40 items on the guest disk. |
 | Use the system menu | Ctrl+Alt+Space opens Openbox tools even if the Blood panels are unavailable. |
 | Open classic Cove | Choose Classic Workspace from the top-left menu, or run `cove-workspace`. |
 
@@ -96,9 +105,9 @@ Use `python -m pip install` in the activated environment for extra libraries. Pa
 
 ## Storage, backups and other VMs
 
-The launcher uses [Apple Virtualization](https://developer.apple.com/documentation/virtualization/running-linux-in-a-virtual-machine) and creates `~/Library/Application Support/Cove Live 0.11/CoveData.raw`. All 0.11 launchers for this Mac user share that path. Run one at a time. Disks from versions 0.1 through 0.8 stay separate. No migration runs. Use **Show Virtual Disk** and back up the directory while fully shut down.
+The launcher uses [Apple Virtualization](https://developer.apple.com/documentation/virtualization/running-linux-in-a-virtual-machine) and creates `~/Library/Application Support/Cove Live 0.14/CoveData.raw`. All 0.14 launchers for this Mac user share that path. Run one at a time. Earlier versions, including 0.11, keep their own disks. No migration runs. Use **Show Virtual Disk** and back up the directory while fully shut down.
 
-[Debian persistence](https://manpages.debian.org/trixie/live-boot-doc/persistence.conf.5.en.html) stores changes on top of the ISO. **Temporary session** ignores that disk. Without a matching data disk, changes disappear at shutdown. Download the blank disk templates from [Releases](https://github.com/nipunbatra/cove-live/releases/tag/v0.11.0).
+[Debian persistence](https://manpages.debian.org/trixie/live-boot-doc/persistence.conf.5.en.html) stores changes on top of the ISO. **Temporary session** ignores that disk. Without a matching data disk, changes disappear at shutdown. Download the blank disk templates from [Releases](https://github.com/nipunbatra/cove-live/releases/tag/v0.14.0).
 
 Use an ARM64 Linux UEFI VM with 4 GiB RAM and 2–4 CPUs. Attach the ISO first as optical media and leave it connected. The persistence templates have a filesystem but no bootloader. Give each VM a separate writable copy. Do not attach personal drives.
 

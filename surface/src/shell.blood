@@ -5,7 +5,7 @@ fn shortcut(mut v:ui.View<Msg>) {
     v.key(.Char { ch:'w' },ui.Mods { cmd:true },.Quit)
 }
 fn dock(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
-    let glass=v.style(ui.Style { bg:.Some(if s.dark { rgb(0x272931) } else { rgb(0xd1d9ef) }),radius:17.0,
+    let glass=v.style(ui.Style { bg:.Some(if s.dark { rgb(0x272931) } else { rgb(0xd1d9ef) }),radius:22.0,squircle:true,
         border:.Some(p.white.with_alpha(0.48)),border_w:0.9 })
     let size=s.card.id.to_f32()
     let n=std.num.max<u64>(1,s.rows.len())
@@ -20,7 +20,7 @@ fn dock(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
             }
             let k="app${i}"
             let hover=v.hover_within(ui.key("dock").child(k))
-            let side=if hover && s.card.value==1 { size+6.0 } else { size }
+            let side=if s.card.value==1 { v.spring(k,if hover { size+6.0 } else { size },motion.SWIFT) } else { size }
             let st=v.style(ui.Style { radius:14.0,hover_bg:.Some(p.white.with_alpha(0.27)) })
             v.col(k,ui.Box {w:.Fixed(cell),h:.Fill,align:.Center,justify:.Center,gap:3.0,style:st}) { mut v =>
                 v.on_click(.Act(100,r.id))
@@ -96,10 +96,12 @@ fn widget(s:State,mut v:ui.View<Msg>) {
 fn search_field(mut v:ui.View<Msg>,p:coveui.Palette,q:str,hint:str) {
     let st=v.style(coveui.field(p,15.0))
     v.field("search",hint,q,ui.FieldSpec { h:.Fixed(40.0),style:st },|move x| Msg.Search(move x))
+    v.describe_label(hint)
 }
 fn launcher(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
     shortcut(mut v)
     v.key(.Enter,ui.Mods {},.Confirm)
+    v.key(.Char {ch:'f'},ui.Mods {cmd:true},.Focus)
     let answer=quick_math(s.query)
     if !s.query.trim().is_empty() && s.page==1 && answer.is_empty() {
         search_results(s,p,mut v)
@@ -110,8 +112,8 @@ fn launcher(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
     v.col("launch",ui.Box {h:.Fill,gap:14.0,pad:ui.Insets.xy(24.0,18.0),style:fill(mut v,p.bg,0.0)}) { mut v =>
         search_field(mut v,p,s.query,"Search apps, files, settings or events")
         v.row("summary",ui.Box {align:.Center,gap:8.0,h:.Fixed(30.0)}) { mut v =>
-            line(mut v,"head",if answer.is_empty() {s.heading} else {"Calculator"},p.ink,17.0,true)
-            v.space()
+            window_buttons(mut v,p)
+            drag_title(mut v,p,if answer.is_empty() {s.heading} else {"Calculator"},v.width()-440.0)
             chip(mut v,p,"all","All",s.page==1,.Act(1,0))
             chip(mut v,p,"pinned","In Dock",s.page==2,.Act(2,0))
             chip(mut v,p,"install","Get Software",false,.Act(3,0))
@@ -155,13 +157,14 @@ fn launcher(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
 }
 fn notices(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
     let toast=s.app==11
+    if !toast {v.key(.Char {ch:'d'},ui.Mods {cmd:true},.Act(71,0))}
     let width=v.width()
     shortcut(mut v)
     v.col("alerts",ui.Box {h:.Fill,gap:11.0,pad:ui.Insets.all(if toast { 0.0 } else { 18.0 }),style:fill(mut v,p.bg,12.0)}) { mut v =>
         if !toast {
             v.row("buttons",ui.Box { h:.Fixed(38.0),gap:9.0,align:.Center }) { mut v =>
-                line(mut v,"title","Notifications",p.ink,18.0,true)
-                v.space()
+                window_buttons(mut v,p)
+                drag_title(mut v,p,if width>460.0 {"Notifications"} else {"Alerts"},width-349.0)
                 chip(mut v,p,"dnd","Do Not Disturb",s.card.value==1,.Act(71,0))
                 chip(mut v,p,"clear","Clear All",false,.Act(72,0))
             }
@@ -194,7 +197,7 @@ fn controls(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
     let keys:[str;4]=["Settings","Activity","Calculator","Calendar"]
     v.col("controls",ui.Box {h:.Fill,pad:ui.Insets.all(16.0),gap:12.0,style:fill(mut v,p.rail,14.0)}) { mut v =>
         v.row("header",ui.Box {h:.Fixed(28.0),align:.Center}) { mut v =>
-            line(mut v,"title","Control Center",p.ink,17.0,true)
+            line(mut v,"title","Control Center",p.ink,16.0,true)
             v.space()
             chip(mut v,p,"close","×",false,.Act(0,0))
         }
@@ -203,6 +206,8 @@ fn controls(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
                 let on=if i==0 {s.dark} else {quiet}
                 v.row_ix(i,ui.Box {w:.Fixed(149.0),h:.Fill,gap:9.0,align:.Center,justify:.Center,style:fill(mut v,p.paper,12.0)}) { mut v =>
                     v.on_click(if i==0 { .Act(30,if on {0} else {1}) } else { .Act(71,0) })
+                    v.describe_label(if i==0 {"Dark Mode"} else {"Do Not Disturb"})
+                    v.describe_switch(on)
                     v.rect("state",ui.Box {w:.Fixed(12.0),h:.Fixed(12.0),style:fill(mut v,if on {p.tint} else {p.line},6.0)})
                     line(mut v,"label",if i==0 {"Dark Mode"} else {"Do Not Disturb"},p.ink,13.0,true)
                 }
@@ -245,22 +250,31 @@ fn match_count(count:u64,pending:bool) -> str {
     if pending { "Searching…" } else if count==1 { "1 result" } else { "${count} results" }
 }
 fn search_results(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
+    v.key(.Enter,ui.Mods {cmd:true},.Act(101,s.cursor+1))
     v.key(.Down,ui.Mods {},.Act(126,0))
     v.key(.Up,ui.Mods {},.Act(125,0))
     let width=v.width()
     let capacity=std.num.max<u64>(2,((v.height()-172.0)/56.0).to_u64())
     let first=s.cursor.to_u64()/capacity*capacity
+    let inspect=width>705.0 && s.cursor.to_u64()<s.rows.len()
+    let span=if inspect {width-259.0} else {width}
     v.col("launch",ui.Box {h:.Fill,gap:12.0,pad:ui.Insets.xy(23.0,19.0),style:fill(mut v,p.bg,0.0)}) { mut v =>
         search_field(mut v,p,s.query,"Search")
         v.row("filter",ui.Box {h:.Fixed(27.0),gap:9.0,align:.Center}) { mut v =>
-            line(mut v,"title",match_count(s.rows.len(),s.card.id==1),p.ink,15.0,true)
+            window_buttons(mut v,p)
+            drag_title(mut v,p,match_count(s.rows.len(),s.card.id==1),width-405.0)
             v.describe_live_polite()
-            v.space()
-            line(mut v,"examples","file:   text:   app:   setting:   event:",p.muted,12.5,false)
+            if width>650.0 { line(mut v,"examples","file:   text:   app:   setting:   event:",p.muted,12.5,false) }
             chip(mut v,p,"done","Done",false,.Quit)
         }
-        v.scroll("matches${first}",ui.Box {h:.Fill}) { mut v =>
-            if s.rows.is_empty() && s.card.id==0 { line(mut v,"missing","No matches. Try a shorter name or a different filter.",p.muted,14.0,false) }
+        v.row("results",ui.Box {h:.Fill,gap:18.0}) {mut v =>
+        v.scroll("matches${first}",ui.Box {h:.Fill,w:.Fill}) { mut v =>
+            if s.rows.is_empty() && s.card.id==0 {
+                v.col("empty",ui.Box {h:.Fill,align:.Center,justify:.Center,gap:10.0}) { mut v =>
+                    line(mut v,"none","No results",p.ink,19.0,true)
+                    line(mut v,"help","Try a shorter name or another filter.",p.muted,14.0,false)
+                }
+            }
             for i in 0..s.rows.len() {
                 if i<first { continue }
                 let r=s.rows[i]
@@ -272,13 +286,28 @@ fn search_results(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
                     v.describe_label("${r.title}, ${r.extra}")
                     image(mut v,s,"result",r.icon,34.0,34.0)
                     v.col("detail",ui.Box {w:.Hug,gap:4.0}) { mut v =>
-                        line(mut v,"name",fit(mut v,r.title,width-265.0,15.0),p.ink,14.0,true)
-                        line(mut v,"detail",fit(mut v,r.hint,width-265.0,12.0),p.muted,12.0,false)
+                        line(mut v,"name",fit(mut v,r.title,span-215.0,15.0),p.ink,14.0,true)
+                        line(mut v,"detail",fit(mut v,r.hint,span-215.0,12.0),p.muted,12.0,false)
                     }
                     v.space()
                     line(mut v,"kind",r.extra,p.muted,12.0,false)
                 }
             }
+        }
+        if inspect {
+            let hit=s.rows[s.cursor.to_u64()]
+            let reveal=hit.extra=="File" || hit.extra=="Folder"
+            v.col("match",ui.Box {w:.Fixed(242.0),h:.Fill,align:.Center,justify:.Center,gap:13.0,style:v.style(coveui.elevated(p,15.0))}) {mut v =>
+                image(mut v,s,"badge",hit.icon,88.0,88.0)
+                line(mut v,"title",fit(mut v,hit.title,194.0,17.0),p.ink,16.0,true)
+                v.describe_heading()
+                line(mut v,"type",hit.extra,p.muted,13.5,false)
+                v.rect("rule",ui.Box {h:.Fixed(1.0),w:.Fixed(185.0),style:fill(mut v,p.line,0.0)})
+                line(mut v,"location",fit(mut v,hit.hint,190.0,13.0),p.muted,13.0,false)
+                chip(mut v,p,"open","Open",true,.Act(100,hit.id))
+                if reveal { tool(mut v,p,"reveal","Show in Files","Show in Files",127) }
+            }
+        }
         }
         line(mut v,"status",fit(mut v,s.status,width-56.0,12.0),p.muted,12.0,false)
     }

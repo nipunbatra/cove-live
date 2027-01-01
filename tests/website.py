@@ -29,13 +29,18 @@ with sync_playwright() as tools:
             elif href.startswith('https://'):
                 assert href.startswith('https://github.com/nipunbatra/cove-live'),href
             else: assert (site.parent/href).is_file(),href
-        for name in ('Cove-Live-arm64.iso','Cove-VM-0.11.zip','SHA256SUMS','CoveData.qcow2','CoveData.vdi','packages.tsv'):
-            assert page.locator(f'a[href="https://github.com/nipunbatra/cove-live/releases/download/v0.11.0/{name}"]').count()>0,name
+        for name in ('Cove-Live-arm64.iso','Cove-VM-0.14.zip','SHA256SUMS','CoveData.qcow2','CoveData.vdi','packages.tsv'):
+            assert page.locator(f'a[href="https://github.com/nipunbatra/cove-live/releases/download/v0.14.0/{name}"]').count()>0,name
         if 'COVE_SITE_SHOTS' in os.environ:
             page.screenshot(path=str(Path(os.environ['COVE_SITE_SHOTS'])/f'site-{width}.png'))
-        assert page.locator('#thumbs button').count()==14
+        assert page.locator('#thumbs button').count()==15
         for i,button in enumerate(page.locator('#thumbs button').all()):
             button.click()
+            assert page.locator('#thumbs [aria-pressed=true]').count()==1
+            assert button.get_attribute('aria-label')=='Show '+button.get_attribute('title')
+            alt=page.locator('#current').get_attribute('alt')
+            assert len(alt)>12
+            expect(page.locator('#large')).to_have_attribute('alt',alt)
             expect(button).to_have_attribute('aria-pressed','true')
             expect(page.locator('#caption')).to_have_text(button.get_attribute('title'))
             page.locator('#current').evaluate('image => image.decode()')
@@ -43,17 +48,27 @@ with sync_playwright() as tools:
             original=page.locator('#original').get_attribute('href')
             assert (site.parent/original).is_file(),original
             assert original.removesuffix('.png').split('/')[-1]+'.webp' == page.locator('#current').get_attribute('src').split('/')[-1]
-            expect(page.locator('#position')).to_have_text(f'{i+1:02d} / 14')
+            expect(page.locator('#position')).to_have_text(f'{i+1:02d} / 15')
         page.locator('#next').click()
+        expect(page.locator('#caption')).to_have_text('Files inspector')
+        page.locator('#next').focus()
+        page.keyboard.press('ArrowLeft')
+        expect(page.locator('#caption')).to_have_text('Notifications')
+        page.keyboard.press('ArrowRight')
         expect(page.locator('#caption')).to_have_text('Files inspector')
         page.locator('#expand').click()
         expect(page.locator('dialog')).to_be_visible()
         page.keyboard.press('ArrowLeft')
         expect(page.locator('#description')).to_have_text('Notifications')
+        page.keyboard.press('ArrowLeft')
+        expect(page.locator('#description')).to_have_text('Calendar & Calculator')
+        expect(page.locator('#original')).to_have_attribute('href','images/calendar.png')
+        page.keyboard.press('ArrowRight')
         page.locator('#forward').click()
         expect(page.locator('#description')).to_have_text('Files inspector')
         page.keyboard.press('Escape')
         expect(page.locator('dialog')).not_to_be_visible()
+        expect(page.locator('#expand')).to_be_focused()
         page.locator('[data-slide=workflow]').click()
         expect(page.locator('#description')).to_have_text('Text Editor & Terminal')
         page.locator('#close').click()

@@ -16,6 +16,8 @@ def icon(name,index,blue=False):
             loader.write(symbols.vector(code,index>=44).encode())
             loader.close()
             pb=loader.get_pixbuf()
+        elif name=='estuary.svg':
+            pb=PB.new_from_file_at_scale(str(ASSETS/name),156,84,False)
         elif index==27:
             pb=PB.new_from_file_at_scale(str(ASSETS/'horizon.svg'),156,84,False)
         elif index in (28,29):

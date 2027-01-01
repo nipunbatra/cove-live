@@ -5,10 +5,10 @@ from PIL import Image
 from core import HERE,CONFIG,read_settings
 
 def wallpaper(choice):
-    if choice==3:
+    if choice in (3,4):
         from artwork import PB
         dest=CONFIG/'wallpaper.png'
-        PB.new_from_file(str(HERE/'assets/horizon.svg')).savev(str(dest),'png',['compression'],['1'])
+        PB.new_from_file(str(HERE/'assets'/('estuary.svg' if choice==4 else 'horizon.svg'))).savev(str(dest),'png',['compression'],['1'])
     else:
         img=Image.open(HERE/'wallpapers'/('valley.webp','pacific.webp','summit.webp')[choice])
         dest=CONFIG/'wallpaper.jpg'

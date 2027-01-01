@@ -1,0 +1,73 @@
+namespace cove
+
+// A bounded lexer for visible Python and Blood source. Offsets are always UTF-8 boundaries.
+fn code_file(name:str) -> bool {
+    name.ends_with(".py") || name.ends_with(".blood")
+}
+fn token_kind(word:str) -> u32 {
+    if word=="fn" || word=="let" || word=="if" || word=="else" || word=="mut" ||
+        word=="from" || word=="while" || word=="class" || word=="import" || word=="as" ||
+        word=="for" || word=="in" || word=="return" || word=="def" || word=="with" ||
+        word=="try" || word=="except" || word=="pub" || word=="match" { return 1 }
+    if word=="print" || word=="int" || word=="float" || word=="sum" || word=="str" ||
+        word=="open" || word=="range" || word=="list" || word=="Path" || word=="len" {return 2}
+    0
+}
+fn is_name_byte(n:u8) -> bool {
+    (n>=65 && n<=90) || (n>=97 && n<=122) || n==95 || n>=128
+}
+fn token(t:str,start:u64,blood:bool) -> (u64,u32) {
+    if start>=t.len() {return (t.len(),0)}
+    let b=t.byte(start)
+    let i=start+1
+    if (!blood && b==35) || (blood && b==47 && i<t.len() && t.byte(i)==47) {return (t.len(),3)}
+    if b==34 || b==39 {
+        while i<t.len() {
+            let c=t.byte(i)
+            i+=1
+            if c==b {break}
+            if c==92 && i<t.len() { i+=1 }
+        }
+        return (i,4)
+    }
+    if b>=48 && b<=57 {
+        while i<t.len() && t.byte(i)>=48 && t.byte(i)<=57 { i+=1 }
+        return (i,5)
+    }
+    if is_name_byte(b) {
+        while i<t.len() && (is_name_byte(t.byte(i)) || (t.byte(i)>=48 && t.byte(i)<=57)) {i+=1}
+        return (i,token_kind(t[start..i]))
+    }
+    (i,0)
+}
+priv fn code_line(mut v:ui.View<Msg>,p:coveui.Palette,dark:bool,t:str,blood:bool) {
+    let i:u64=0
+    let begin:u64=0
+    let kind:u32=0
+    let parts:u32=0
+    while i<t.len() {
+        let (end,k)=token(t,i,blood)
+        if k!=kind {
+            if begin<i {
+                mono(mut v,"part${begin}",t[begin..i],syntax_ink(p,kind,dark))
+                parts+=1
+            }
+            begin=i
+            kind=k
+        }
+        i=end
+        if parts>=20 {kind=0;break}
+    }
+    if begin<t.len() { mono(mut v,"part${begin}",t[begin..],syntax_ink(p,kind,dark)) }
+}
+fn syntax_ink(p:coveui.Palette,kind:u32,dark:bool) -> ui.Color {
+    if p.strong {return p.ink}
+    match kind {
+        1 => rgb(if dark {0xfaa2cf} else {0x94316a})
+        2 => rgb(if dark {0xb6acff} else {0x5543a1})
+        3 => rgb(if dark {0x9fc7a7} else {0x426745})
+        4 => rgb(if dark {0xffad95} else {0xad3224})
+        5 => rgb(if dark {0x78c8fc} else {0x145dbc})
+        _ => p.ink
+    }
+}

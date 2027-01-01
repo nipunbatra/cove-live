@@ -1,11 +1,11 @@
-"""Check the two Mac downloads against the tested 0.11.0 build, before extraction."""
+"""Check the two Mac downloads against the tested 0.14.0 build, before extraction."""
 from hashlib import sha256
 from pathlib import Path
 import sys
 from zipfile import ZipFile
 
 folder = Path(sys.argv[1]) if len(sys.argv)>1 else Path.cwd()
-launcher = folder / 'Cove-VM-0.11.zip'
+launcher = folder / 'Cove-VM-0.14.zip'
 image = folder / 'Cove-Live-arm64.iso'
 
 def check(stream, name, expected):
@@ -17,14 +17,14 @@ def check(stream, name, expected):
     print('OK', name)
 
 with image.open('rb') as stream:
-    check(stream, image.name, 'af0c124791e22d8bfc4c9ae6ccd4c3a27d1f134e87f16dce53f1e2bd6d2cd692')
+    check(stream, image.name, 'c8f3b2a8e3bf600f131cf8dc25be70fd40d294ed071b13b85c670edd6a641fa1')
 with launcher.open('rb') as stream:
-    check(stream, launcher.name, '31acc773490811316424cd9928bd0003f090e3b8884c4027ea930604813cc04f')
+    check(stream, launcher.name, '7412f777f4c6b0861490aacd2e9eea802f2f71ea237de46163f7f8240d16e579')
 
 with ZipFile(launcher) as bundle:
     for name,expected in (
-        ('MacOS/CoveVM', '9eb26e06a8a81d3598af9a58979ed077d8b3191b55295002af4772b23b65a803'),
-        ('Resources/CoveData.tar.gz', '9fba4885938f28d856b28e8e8f973a86b1e2a131b9e5b81aade33be16d073cd6')
+        ('MacOS/CoveVM', 'fa54daf11dbf555efe8698f9cab7ed10a2d11d3e2e652a72b004bfc5bab91c50'),
+        ('Resources/CoveData.tar.gz', '84e114d33844d48ef53c1a215cbcb7d59ecf07add927ebca6016885a6a6fa5fa')
     ):
         with bundle.open('Cove VM.app/Contents/'+name) as stream:
             check(stream, name, expected)

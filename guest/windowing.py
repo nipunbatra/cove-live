@@ -24,7 +24,7 @@ def configure(tree, ns):
             ET.SubElement(anchor,'y').text='28'
     for name in ('files','settings','software','launcher','notifications','terminal','editor','preview','calendar','calc','monitor','overview','gallery'):
         rule=ET.SubElement(rules,'application',{'class':'Cove-'+name})
-        if name in ('files','settings','software','launcher','overview'):
+        if name in ('files','settings','software','launcher','overview','terminal','editor','preview','notifications','calendar','calc','monitor'):
             ET.SubElement(rule,'decor').text='no'
         pos=ET.SubElement(rule,'position',force='yes')
         for axis in 'xy': ET.SubElement(pos,axis).text='center'

@@ -23,6 +23,24 @@ fn desk_count(s:State,desk:u32) -> u32 {
     for i in 0..s.rows.len() { if s.rows[i].value==desk { total+=1 } }
     total
 }
+fn cycle_client(s:State,forward:bool) -> u32 {
+    let current=if s.armed==0 {s.card.value} else {s.armed}
+    let seen=false
+    let first:u32=0
+    let last:u32=0
+    for i in 0..s.rows.len() {
+        let r=s.rows[i]
+        if r.kind!="client" || r.value!=s.page {continue}
+        if first==0 {first=r.id}
+        if forward && seen {return r.id}
+        if r.id==current {
+            if !forward && last!=0 {return last}
+            seen=true
+        }
+        last=r.id
+    }
+    if forward {first} else {last}
+}
 fn overview(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
     shortcut(mut v)
     v.key(.Left,ui.Mods {},.Act(140,coveui.next(s.page-1,4,false)+1))
@@ -36,6 +54,8 @@ fn overview(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
     let preview=(card-20.0)*0.5625
     let h=preview+59.0
     let active=if s.armed>0 {s.armed} else {s.card.value}
+    v.key(.Down,ui.Mods {},.Act(148,cycle_client(s,true)))
+    v.key(.Up,ui.Mods {},.Act(148,cycle_client(s,false)))
     let title=s.heading.clone()
     let from=s.card.id
     let items=Vec.with_capacity<u64>(32)
@@ -43,12 +63,14 @@ fn overview(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
         if s.rows[i].value==s.page { items.push(i) }
         if s.rows[i].id==active { title=s.rows[i].title.clone(); from=s.rows[i].value }
     }
+    if active!=0 {
+        v.key(.Enter,ui.Mods {cmd:true},.Act(if from==s.page {142} else {142+s.page},active))
+    }
     v.col("overview",ui.Box {h:.Fill,gap:14.0,pad:ui.Insets.xy(26.0,18.0),style:fill(mut v,p.bg,0.0)}) { mut v =>
         v.row("title",ui.Box {h:.Fixed(34.0),align:.Center,gap:12.0}) { mut v =>
-            line(mut v,"heading","Workspaces",p.ink,22.0,true)
-            v.describe_heading()
+            window_buttons(mut v,p)
+            drag_title(mut v,p,"Workspaces",inside-475.0)
             if s.dragging!=0 { line(mut v,"drag","Drop on a desk",p.tint,14.0,true) }
-            v.space()
             if active!=0 && from!=s.page {
                 line(mut v,"picked",fit(mut v,title,inside-532.0,13.0),p.muted,13.0,false)
                 chip(mut v,p,"send","Move Here",false,.Act(142+s.page,active))

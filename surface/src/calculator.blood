@@ -106,15 +106,16 @@ fn calculator(s:State,mut v:ui.View<Msg>) {
     let hot=rgb(0xff9f18)
     v.col("math",ui.Box {h:.Fill,pad:ui.Insets.all(18.0),gap:8.0,style:fill(mut v,rgb(0x1c1d21),0.0)}) { mut v =>
         v.row("tape",ui.Box {h:.Fixed(27.0),align:.Center}) { mut v =>
-            v.on_click(.Act(1,0))
-            line(mut v,"copy","Copy",rgb(0x9dc6ff),13.0,true)
-            v.space()
-            line(mut v,"last",fit(mut v,s.calc.label,cell*4.0-35.0,14.0),rgb(0xc3c6ce),14.0,false)
+            let p=coveui.palette(coveui.Appearance {dark:true,strong:s.contrast})
+            window_buttons(mut v,p)
+            drag_title(mut v,p,s.calc.label,cell*4.0-135.0)
+            tool(mut v,p,"copy","Copy","Copy result",1)
         }
         v.row("display",ui.Box {h:.Fixed(63.0),align:.Center}) { mut v =>
             v.space()
             let pt=if s.calc.display.len()>13 {22.0} else if s.calc.display.len()>8 {32.0} else {49.0}
             line(mut v,"value",s.calc.display,white,pt,false)
+            v.describe_live_polite()
         }
         for i in 0..5 {
             v.row_ix(i,ui.Box {h:.Fixed(h),gap:8.0}) { mut v =>

@@ -4,6 +4,10 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <sys/socket.h>
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
+#include <string.h>
 static int transfer(int fd, void *data, size_t n, int writing) {
     unsigned char *p = data;
     while (n) {
@@ -16,6 +20,13 @@ static int transfer(int fd, void *data, size_t n, int writing) {
     return 1;
 }
 uint32_t cove_exchange(const uint8_t *query, size_t count, uint8_t *dst, size_t capacity) {
+    // Return free pages after initialization or a burst of panel updates. Never trim on input.
+    if (count == 15 && !memcmp(query, "release-scratch", 15)) {
+#ifdef __GLIBC__
+        malloc_trim(0);
+#endif
+        return 0;
+    }
     const char *port = getenv("COVE_SESSION_FD");
     if (!port || count > 65536) return 0;
     int fd = atoi(port);

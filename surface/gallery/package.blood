@@ -1,6 +1,6 @@
 Package {
     name: "gallery"
-    version: "0.11.0"
+    version: "0.14.0"
     entry: "gallery.main"
     deps: [Dep { name: "coveui", source: .Workspace }, Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }]
 }

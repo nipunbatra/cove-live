@@ -122,6 +122,8 @@ fn edit_event(w:ui.Window,mut s:State,e:ui.engine.HostEvent,focus:ui.Id,vp:ui.Si
         return true
     }
     if e.kind!=7 && e.kind!=8 && e.kind!=16 { return false }
+    if e.kind==7 && e.mods%2==1 && e.a==108 { s.doc.writing=false;return false }
+    if e.kind==7 && e.a==27 { s.doc.writing=true;s.changed=true;return true }
     if e.kind==7 && e.mods%2==1 && e.a==119 { s.done=true; return true }
     if e.kind==7 && e.mods%2==1 && e.a==115 { edit_action(mut s,210,0); return true }
     if !s.doc.writing && focus==ui.key("book").child("toolbar").child("search") { return false }
@@ -176,6 +178,7 @@ fn edit_event(w:ui.Window,mut s:State,e:ui.engine.HostEvent,focus:ui.Id,vp:ui.Si
 }
 
 fn editor(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
+    v.key(.Char {ch:'l'},ui.Mods {cmd:true},.Focus)
     let d=s.doc
     let (y,x)=coord(d.text,d.at)
     let modified=d.saved!=d.text
@@ -183,10 +186,16 @@ fn editor(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
     let count=((v.height()-94.0)/21.0).to_u64()
     v.col("book",ui.Box {h:.Fill,style:fill(mut v,p.bg,0.0)}) { mut v =>
         v.row("toolbar",ui.Box {h:.Fixed(52.0),gap:8.0,align:.Center,pad:ui.Insets.xy(14.0,0.0)}) { mut v =>
-            chip(mut v,p,"files","Files",false,.Act(213,0))
-            chip(mut v,p,"undo","Undo",false,.Act(211,0))
-            chip(mut v,p,"redo","Redo",false,.Act(212,0))
-            search_field(mut v,p,d.name,"Filename")
+            window_buttons(mut v,p)
+            if width>=645.0 { tool(mut v,p,"files","Files","Open Files",213) }
+            if width>=640.0 {
+                tool(mut v,p,"undo","Undo","Undo",211)
+                tool(mut v,p,"redo","Redo","Redo",212)
+            }
+            drag_title(mut v,p,if width>740.0 {"Text Editor"} else {""},width-630.0)
+            v.field("search","Filename",d.name,ui.FieldSpec {w:.Fixed(if width>700.0 {226.0} else {165.0}),h:.Fixed(31.0),style:v.style(coveui.field(p,14.0))},|move x| Msg.Search(move x))
+            v.describe_label("Filename")
+            if modified { v.rect("dirty",ui.Box {w:.Fixed(7.0),h:.Fixed(7.0),style:fill(mut v,p.muted,4.0)}) }
             if s.card.id==1 && !modified && s.heading==d.name {
                 chip(mut v,p,"run","Run",false,.Act(215,0))
             }
@@ -210,6 +219,9 @@ fn editor(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
                     v.row("gutter",ui.Box {w:.Fixed(55.0),pad:ui.Insets.xy(10.0,0.0),align:.Center}) { mut v =>
                         line(mut v,"no","${n+1}",if n==y {p.tint} else {p.muted},12.5,false)
                     }
+                    if code_file(d.name) && n!=y && a==b && d.left==0 {
+                        code_line(mut v,p,s.dark,d.text[start..end],d.name.ends_with(".blood"))
+                    } else {
                     mono(mut v,"before",d.text[start..a],p.ink)
                     if a<b {
                         v.row("selection",ui.Box { w:.Hug,h:.Fill,align:.Center,style:fill(mut v,p.tint.with_alpha(0.25),1.0)}) { mut v =>
@@ -220,15 +232,17 @@ fn editor(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
                         v.rect("caret",ui.Box {w:.Fixed(1.6),h:.Fixed(18.0),style:fill(mut v,p.tint,0.0)})
                     }
                     mono(mut v,"after",d.text[b..end],p.ink)
+                    }
                 }
                 if limit==d.text.len() { break }
                 j=limit+1
             }
         }
         v.row("foot",ui.Box {h:.Fixed(33.0),align:.Center,pad:ui.Insets.xy(15.0,0.0)}) { mut v =>
-            line(mut v,"status",fit(mut v,if modified { "Edited   ·   ${s.status}" } else { s.status },width-186.0,12.5),p.muted,12.5,false)
+            line(mut v,"status",fit(mut v,if modified { "Edited   ·   ${s.status}" } else { s.status },width-239.0,12.5),p.muted,12.5,false)
             v.space()
             line(mut v,"count","Ln ${y+1}    Col ${x+1}    UTF-8",p.muted,12.5,false)
+            resize_grip(mut v,p)
         }
     }
 }

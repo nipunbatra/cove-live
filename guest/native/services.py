@@ -245,6 +245,7 @@ class Terminal(Service):
         fcntl.ioctl(self.fd,termios.TIOCSWINSZ,struct.pack('HHHH',lines,cols,0,0))
         self.status=f'{cols} × {lines}     ·     Ctrl+Shift+C  Copy screen     Ctrl+Shift+V  Paste'
     def action(self,cmd,num,text):
+        if cmd==185: spawn('cove-terminal'); return
         if cmd==181: self.resize(num,int(text)); return
         if cmd==184:
             if num==1: self.screen.prev_page()

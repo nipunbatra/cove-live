@@ -8,6 +8,23 @@ fn announcement(s:State) -> str {
             if r.kind=="dialog" { return "${r.title}. ${r.hint}" }
         }
     }
+    if s.app==15 { return "Calculator. ${s.calc.label} ${s.calc.display}" }
+    if s.app==9 { return "Preview. ${s.heading}. ${s.status}" }
+    if s.app==10 {
+        let (line_no,col)=coord(s.doc.text,s.doc.at)
+        let state=if s.doc.saved==s.doc.text {"Saved"} else {"Edited"}
+        return "Text Editor. ${state}. Line ${line_no+1}, column ${col+1}"
+    }
+    if s.app==8 { return "Terminal. ${s.heading}" }
+    if s.app==7 { return "Notifications. ${s.rows.len()} items" }
+    if s.app==16 { return "Activity Monitor. CPU ${s.meter.cpu[35]} percent. Memory ${s.meter.memory[35]} percent." }
+    if s.app==14 {
+        let date=s.card.value
+        let m=date/100%100
+        let count:u32=0
+        for i in 0..s.rows.len() { if s.rows[i].kind=="event" {count+=1} }
+        if m>0 && m<=12 {return "Calendar. ${date%100} ${MONTHS[(m-1).to_u64()]} ${date/10000}. ${count} events"}
+    }
     if s.app==18 {
         let focus=if s.armed>0 {s.armed} else {s.card.value}
         for i in 0..s.rows.len() {
@@ -27,6 +44,13 @@ fn announcement(s:State) -> str {
         }
     }
     "${s.title}. ${s.heading}. ${s.status}"
+}
+fn speech_key(key:ui.KeyIn,mods:ui.Mods) -> bool {
+    match key {
+        .F { n } => n==7
+        .Char {ch} => mods.cmd && mods.shift && (ch=='r' || ch=='R')
+        _ => false
+    }
 }
 fn narration_key(mut v:ui.View<Msg>) {
     v.key(.Char {ch:'r'},ui.Mods {cmd:true,shift:true},.Act(239,0))

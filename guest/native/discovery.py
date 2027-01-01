@@ -41,13 +41,21 @@ def agenda(q,db=CONFIG/'calendar.db'):
         finally: conn.close()
     except sqlite3.Error: return
 
-def file_results(query,stop,root=HOME):
+def file_hit(entry,root):
+    from files import KINDS, BADGES
+    path,name,st,kind,_,_=entry
+    detail='~/'+str(path.parent.relative_to(root)) if path.parent!=root else 'Home'
+    return Match('Folder' if kind=='folder' else 'File',name,detail,62 if kind=='folder' else BADGES[KINDS.index(kind)],
+                 (path,kind,st.st_dev,st.st_ino))
+
+def file_results(query,stop,root=HOME,progress=None):
     from path_index import candidates
     from files import rank,lib,text_call,KINDS
     import stat
     pool=candidates(query,stop) if root==HOME else None
     if pool is None:
-        data,limited=scan(root,query,False,stop)
+        emit=(lambda entry: progress(file_hit(entry,root))) if progress else None
+        data,limited=scan(root,query,False,stop,emit)
     else:
         paths,limited=pool
         data=[]
@@ -64,12 +72,7 @@ def file_results(query,stop,root=HOME):
                 limited=True
                 break
     data.sort(key=lambda r:(-r[5],len(r[0].parts),fold(r[1])))
-    found=[]
-    for path,name,st,kind,_,_ in data[:40]:
-        detail='~/'+str(path.parent.relative_to(root)) if path.parent!=root else 'Home'
-        found.append(Match('Folder' if kind=='folder' else 'File',name,detail,62 if kind=='folder' else 63,
-                           (path,kind,st.st_dev,st.st_ino)))
-    return found,limited or len(data)>40
+    return [file_hit(entry,root) for entry in data[:40]],limited or len(data)>40
 
 def open_match(hit,reveal=False):
     if hit.section=='Settings': spawn('cove-settings',str(hit.target))
@@ -116,21 +119,30 @@ class Discovery:
         self.pending=scope!='app'
         if not self.pending: return
         def collect():
-            if stop.wait(.13): return
+            if stop.wait(.085): return
             hits=[]
             limited=False
             if scope in ('','event'):
                 for item in agenda(q):
                     hits.append(item)
                     if len(hits)==8: break
+            # Keep the target under the cursor stable while the scan finishes.
+            with self.lock:
+                if stop.is_set(): return
+                self.matches.extend(hits)
+            sent=set()
+            def publish(hit):
+                with self.lock:
+                    if not stop.is_set() and len(sent)<40 and hit.target not in sent:
+                        self.matches.append(hit)
+                        sent.add(hit.target)
             if q and scope in ('','file'):
                 try:
-                    results,limited=file_results(q,stop)
-                    hits.extend(results)
+                    results,limited=file_results(q,stop,HOME,publish)
+                    for hit in results: publish(hit)
                 except OSError: limited=True
             with self.lock:
                 if not stop.is_set():
-                    self.matches.extend(hits)
                     self.pending=False
                     self.limited=limited
         threading.Thread(target=collect,daemon=True).start()

@@ -39,6 +39,11 @@ fn picture(mut w:ui.Window,mut s:State,room:f32) needs { ui.WindowHost, Channel 
     } else { s.images[63]=w.upload_image(pixels.view_of(),width,height) }
 }
 fn click(mut s:State,move msg:Msg,move cmds:ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { Channel } {
+    if msg is .Act(id,_) && id>=230 && id<=238 {
+        if id==230 { s.done=true; cmds.quit() }
+        else { let _=read_packet("frame:${id}") }
+        return move cmds
+    }
     if msg is .Act(239,_) {
         let _=read_packet("speak\t${announcement(s)}")
         return move cmds
@@ -52,6 +57,7 @@ fn click(mut s:State,move msg:Msg,move cmds:ui.Cmds<Msg>) -> ui.Cmds<Msg> needs 
                 s.dragging=arg
             }
             else if s.app==18 && id==140 { s.page=arg }
+            else if s.app==18 && id==148 { s.armed=arg }
             else if s.app==18 && id==147 { s.armed=arg }
             else if s.app==10 { edit_action(mut s,id,arg) }
             else if s.app==14 { calendar_action(mut s,id,arg) }
@@ -69,6 +75,7 @@ fn click(mut s:State,move msg:Msg,move cmds:ui.Cmds<Msg>) -> ui.Cmds<Msg> needs 
                 s.cursor=coveui.next(s.cursor,s.rows.len().to_u32(),id==126)
                 s.changed=true
             }
+            else if s.app==6 && id==127 { request(mut s,101,s.cursor+1,"") }
             else if s.app==6 && id==102 { request(mut s,102,0,"") }
             else if id==196 || id==197 {
                 s.pan=if id==196 { std.num.max<u64>(10,s.pan)-10 } else { std.num.min<u64>(100,s.pan+10) }
@@ -83,6 +90,12 @@ fn click(mut s:State,move msg:Msg,move cmds:ui.Cmds<Msg>) -> ui.Cmds<Msg> needs 
             else if s.app==16 { s.meter.filter=move q }
             else { s.cursor=0; request(mut s,91,0,q) }
         }
+        .Focus => {
+            if s.app==10 { s.doc.writing=false;cmds.focus(ui.key("book").child("toolbar").child("search")) }
+            if s.app==16 { cmds.focus(ui.key("monitor").child("toolbar").child("find").child("search")) }
+            if s.app==14 { cmds.focus(ui.key("calendar").child("agenda").child("search")) }
+            if s.app==6 { cmds.focus(ui.key("launch").child("search")) }
+        }
         .Edit(q) => s.query=move q
         .Confirm => if s.app==6 && !quick_math(s.query).is_empty() { request(mut s,102,0,"") } else if s.app==6 && !s.query.trim().is_empty() && s.page==1 { request(mut s,100,s.cursor+1,"") } else if s.app==14 { calendar_action(mut s,2,0) } else if s.app==10 { edit_action(mut s,210,0) } else { request(mut s,100,0,"") }
         .Quit | .Cancel => s.done=true
@@ -92,7 +105,7 @@ fn click(mut s:State,move msg:Msg,move cmds:ui.Cmds<Msg>) -> ui.Cmds<Msg> needs 
 }
 fn surface(s:State,mut v:ui.View<Msg>) {
     let p=coveui.palette(coveui.Appearance {dark:s.dark,accent:s.accent,strong:s.contrast})
-    if s.app<=3 || s.app==6 || s.app==18 { narration_key(mut v) }
+    if has_toolbar(s.app) { narration_key(mut v) }
     match s.app {
         1 | 2 | 3 => draw(s,mut v)
         4 => dock(s,p,mut v)
@@ -117,6 +130,29 @@ fn set_origin(mut w:ui.Window,s:State) needs { ui.WindowHost } {
     let y=value(s.layout.hint).to_f32()
     let _=w.set_panel_origin(x,y)
 }
+// Give small panels a smaller initial scene. Full application scenes grow as needed.
+fn initial_nodes(app:u32) -> u64 {
+    match app {
+        5 | 11 => 96
+        4 | 12 | 17 => 160
+        13 | 15 => 320
+        _ => 640
+    }
+}
+fn wants_asset(app:u32,i:u64) -> bool {
+    if i==0 || i>=64 {return false}
+    match app {
+        1 => i<=20 || (i>=30 && i<=41) || (i>=44 && i<=55)
+        2 => i<=6 || i==18 || (i>=23 && i<=29)
+        3 => i<=23 || i>=30
+        4 => i>=30 && i<=45
+        5 => i<=5 || i==16
+        6 => (i>=8 && i<=23) || i>=30
+        7 | 11 | 17 => i>=16 && i<=19
+        13 => i==16 || i==17
+        _ => false
+    }
+}
 fn desktop(mut s:State) -> u8 needs { ui.WindowHost,Channel } {
     let width=s.layout.id.to_f32()
     let height=s.layout.icon.to_f32()
@@ -133,14 +169,17 @@ fn desktop(mut s:State) -> u8 needs { ui.WindowHost,Channel } {
     }
     if s.app==15 && !quick_math(s.query).is_empty() { compute(mut s.calc,s.query) }
     if s.app==9 { picture(mut w,mut s,width-32.0) }
-    if s.app<8 || s.app==17 || (s.app>=11 && s.app<=13) {
-        for i in 1..64 { s.images[i]=load(mut w,i) }
+    for i in 1..64 {
+        if wants_asset(s.app,i) {s.images[i]=load(mut w,i)}
     }
     if s.app==18 { snapshots(mut w,mut s) }
-    let scene=ui.Scene.open<Msg>(640,width,height)
+    let scene=ui.Scene.open<Msg>(initial_nodes(s.app),width,height)
     let ev=[ui.engine.HostEvent { kind:0,mods:0,a:0,b:0,t_ns:0 };64]
     let first=true
     let armed=false
+    let reclaim:u32=0
+    let restore_search=false
+    let field=ui.key("root").child("main").child("top").child("search")
     let cols:u32=0
     let rows:u32=0
     let page=s.page
@@ -180,7 +219,7 @@ fn desktop(mut s:State) -> u8 needs { ui.WindowHost,Channel } {
             if s.app==8 {
                 let vp=scene.vp()
                 let c=(std.num.max<f32>(240.0,vp.w-36.0)/9.1).to_u32()
-                let h=(std.num.max<f32>(120.0,vp.h-62.0)/20.0).to_u32()
+                let h=(std.num.max<f32>(120.0,vp.h-104.0)/20.0).to_u32()
                 if cols!=c || rows!=h {
                     cols=c
                     rows=h
@@ -210,22 +249,51 @@ fn desktop(mut s:State) -> u8 needs { ui.WindowHost,Channel } {
             let _=w.present(mut scene,kind,active)
             armed=active
         }
+        // A dismissed sheet's search field exists again only after layout.
+        if restore_search && !s.modal {
+            scene.input_with(mut s,.Focus {id:field},surface,|mut st,move m,move sink| click(mut st,move m,move sink))
+            restore_search=false
+        }
+        // Once after a burst of panel paints, release scratch pages on an idle poll.
+        if s.app==4 || s.app==5 || s.app==13 {
+            if active || !(kind is .Idle) {reclaim=if s.app==4 {10} else {3}}
+            else if reclaim>0 {
+                reclaim-=1
+                if reclaim==0 {let _=read_packet("release-scratch")}
+            }
+        }
         if first {
+            let _=read_packet("release-scratch")
             if panel { w.set_visible(true) }
             if s.app==6 {
                 scene.input_with(mut s,.Focus {id:ui.key("launch").child("search")},surface,|mut st,move m,move sink| click(mut st,move m,move sink))
             }
             first=false
         }
-        let wait:u64=if s.app<=3 { 160 } else if s.app==8 { 32 } else if s.app==4 { 150 } else if s.app==13 { 900 } else if s.app==5 { 410 } else { 145 }
+        let wait:u64=if active && !s.reduced { 16 } else if s.app<=3 { 160 } else if s.app==8 { 32 } else if s.app==4 { 150 } else if s.app==13 { 900 } else if s.app==5 { 650 } else if s.app==6 && s.card.id==1 { 48 } else { 180 }
         let n=w.poll_window(wait,mut ev,mut scene,ui.OutlineText {})
         for i in 0..n {
             let e=ev[i]
             if e.kind==10 { s.done=true; break }
+            if has_toolbar(s.app) && e.kind==7 {
+                if w.event_input(e,0.0,0.0) is .Some(input) {
+                    if input is .Key {key,mods} {
+                        if speech_key(key,mods) {
+                            let _=read_packet("speak\t${announcement(s)}")
+                            continue
+                        }
+                    }
+                }
+            }
             if s.app==15 && calc_event(w,mut s,e) { continue }
             if s.app==8 && term_event(w,mut s,e) { continue }
             if s.app==10 && edit_event(w,mut s,e,scene.focused(),scene.vp()) { continue }
+            let sheet=s.app<=3 && s.modal
+            let from_search=s.app<=3 && !sheet && scene.focused()==field
             if !w.route_event_with(e,mut scene,mut s,surface,|mut st,move m,move sink| click(mut st,move m,move sink)) { s.done=true; break }
+            if s.app<=3 {
+                if !sheet && s.modal {restore_search=from_search}
+            }
         }
     }
     if s.app==10 && s.doc.saved!=s.doc.text { request(mut s,214,0,s.doc.text) }

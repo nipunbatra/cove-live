@@ -1,4 +1,4 @@
-# Cove UI 0.11
+# Cove UI 0.14
 
 A Blood component library for native Cove apps. [Source](lib.blood) · [Component tests](components_tests.blood) · [Interactive gallery](../gallery/main.blood) · [Workspace](../workspace.blood)
 
@@ -33,6 +33,9 @@ The view sends typed actions. The app updates its state and redraws. Use stable 
 | [`lights`, `traffic_name`](chrome.blood) | Labeled window buttons with typed callbacks for close, minimize and maximize |
 | `elevated`, `segment` | Bordered surfaces and selected toolbar controls in both themes |
 | `drop_target` | Hit testing for four workspace destinations, excluding the gaps |
+| `command`, `tool` | Render labeled actions with consistent padding, pointer feedback and selected styles |
+| `action_name` | Expand compact glyphs into accessible action names |
+| `caption`, `hairline` | Fit a window title while keeping its full accessible label and separate action groups |
 | `clipped` | Fit text to a measured width without slicing through a UTF-8 code point |
 | `scale`, `next` | Clamp the interface scale and wrap keyboard selection in either direction |
 
@@ -50,4 +53,4 @@ blood build gallery.main --offline -o /tmp/cove-gallery
 LD_LIBRARY_PATH=../guest/native /tmp/cove-gallery
 ```
 
-The final command needs a display. The 29 focused tests run without launching a desktop. Run `blood test --engine native --offline` and `blood lint` from the same directory before changing the shared API. Check both consumers at compact and regular widths. Contrast and scaling are visual aids. [Chrome tests](chrome_tests.blood) cover control labels, styles and hit testing. Cove adds a spoken summary shortcut, but full Linux screen-reader traversal is still missing.
+The final command needs a display. The 37 focused tests run without launching a desktop. Run `blood test --engine native --offline` and `blood lint` from the same directory before changing the shared API. Check both consumers at compact and regular widths. Contrast and scaling are visual aids. [Toolbar tests](toolbar_tests.blood) cover the names of compact actions. [Chrome tests](chrome_tests.blood) cover control labels, styles and hit testing. Cove adds a spoken summary shortcut, but full Linux screen-reader traversal is still missing.

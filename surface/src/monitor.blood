@@ -66,6 +66,7 @@ fn sort_field(mut v:ui.View<Msg>,s:State,p:coveui.Palette,k:u32,title:str,w:f32)
 }
 fn monitor(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
     shortcut(mut v)
+    v.key(.Char {ch:'f'},ui.Mods {cmd:true},.Focus)
     let width=v.width()-40.0
     let order=process_order(s)
     let card=s.card
@@ -73,9 +74,9 @@ fn monitor(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
     let n=order.len()
     v.col("monitor",ui.Box {h:.Fill,pad:ui.Insets.xy(20.0,16.0),gap:9.0,style:fill(mut v,p.bg,0.0)}) { mut v =>
         v.row("toolbar",ui.Box {h:.Fixed(44.0),align:.Center,gap:12.0}) { mut v =>
-            line(mut v,"title","Processes",p.ink,20.0,true)
-            line(mut v,"count","${n} of ${card.extra}",p.muted,12.0,false)
-            v.space()
+            window_buttons(mut v,p)
+            drag_title(mut v,p,"Activity Monitor",width-435.0)
+            if width>720.0 { line(mut v,"count","${n} processes",p.muted,12.0,false) }
             chip(mut v,p,"pause",if paused {"Resume"} else {"Pause"},paused,.Act(5,0))
             v.col("find",ui.Box {w:.Fixed(225.0)}) { mut v =>
                 search_field(mut v,p,s.meter.filter,"Search name or PID")

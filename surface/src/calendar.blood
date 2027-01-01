@@ -90,8 +90,10 @@ fn month_grid(s:State,p:coveui.Palette,mut v:ui.View<Msg>,date:u32,mini:bool,w:f
                 let selected=date==stamp && !mini
                 let bg=if today { bright } else if selected { p.tint } else { ui.Color.clear() }
                 let fg=if mini || selected || today { p.white } else if col>=5 { p.muted } else { p.ink }
-                let st=v.style(ui.Style { hover_bg:.Some(p.tint.with_alpha(0.12)),radius:9.0 })
+                let base=if !mini && col>=5 { p.shade } else { ui.Color.clear() }
+                let st=v.style(ui.Style {bg:.Some(base),hover_bg:.Some(p.tint.with_alpha(0.12)),radius:9.0})
                 v.col_ix(col,ui.Box {w:.Fixed(cell),h:.Fill,align:.Center,justify:.Center,style:st,gap:2.0}) { mut v =>
+                    v.describe_label("${day} ${MONTHS[(m-1).to_u64()]} ${y}")
                     v.on_click(if mini { .Act(100,stamp) } else { .Act(1,stamp) })
                     v.row("number",ui.Box {w:.Fixed(side),h:.Fixed(side),align:.Center,justify:.Center,style:fill(mut v,bg,side/2.0)}) { mut v =>
                         line(mut v,"n","${day}",fg,if mini {11.0} else {16.0},selected || today)
@@ -105,12 +107,26 @@ fn month_grid(s:State,p:coveui.Palette,mut v:ui.View<Msg>,date:u32,mini:bool,w:f
         }
     }
 }
+fn adjacent_day(date:u32,forward:bool) -> u32 {
+    if (forward && date>=99991231) || (!forward && date<=10000101) {return date}
+    let day=date%100
+    if forward {
+        if day<month_days(date/10000,date/100%100) {return date+1}
+        return shift_month(date,true)/100*100+1
+    }
+    if day>1 {return date-1}
+    let prev=shift_month(date,false)
+    prev/100*100+month_days(prev/10000,prev/100%100)
+}
 fn calendar(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
     shortcut(mut v)
     v.key(.Left,ui.Mods {cmd:true},.Act(4,0))
     v.key(.Right,ui.Mods {cmd:true},.Act(5,0))
     v.key(.Enter,ui.Mods {},.Confirm)
     let date=s.card.value
+    v.key(.Char {ch:'n'},ui.Mods {cmd:true},.Focus)
+    v.key(.Up,ui.Mods {cmd:true},.Act(1,adjacent_day(date,false)))
+    v.key(.Down,ui.Mods {cmd:true},.Act(1,adjacent_day(date,true)))
     let y=date/10000
     let m=date/100%100
     let day=date%100
@@ -121,9 +137,12 @@ fn calendar(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
     v.row("calendar",ui.Box {h:.Fill,style:fill(mut v,p.paper,0.0)}) { mut v =>
         v.col("dates",ui.Box {w:.Fill,h:.Fill,pad:ui.Insets.all(24.0)}) { mut v =>
             v.row("toolbar",ui.Box {h:.Fixed(40.0),align:.Center,gap:6.0}) { mut v =>
-                line(mut v,"month",month,p.ink,24.0,true)
-                line(mut v,"year","${y}",p.muted,24.0,false)
-                v.space()
+                window_buttons(mut v,p)
+                v.row("title",ui.Box {w:.Fill,h:.Fill,align:.Center,gap:7.0,pad:ui.Insets.xy(7.0,0.0)}) {mut v =>
+                    handle(mut v,false)
+                    line(mut v,"month",if width<490.0 {month[..3].clone()} else {month.clone()},p.ink,23.0,true)
+                    line(mut v,"year","${y}",p.muted,22.0,false)
+                }
                 chip(mut v,p,"prev","‹",false,.Act(4,0))
                 chip(mut v,p,"today","Today",false,.Act(6,0))
                 chip(mut v,p,"next","›",false,.Act(5,0))

@@ -115,7 +115,6 @@ def speak(service,label):
         pipe.write(safe(label).encode())
 
 def serve(service,port):
-    from artwork import icon
     import time
     from core import PREFS
     next_style=0
@@ -142,7 +141,7 @@ def serve(service,port):
                     speak(service,msg[6:])
                     result=b'ok'
                 except OSError: result=b'unavailable'
-            elif msg.startswith('frame:') and service.app in (1,2,3):
+            elif msg.startswith('frame:') and service.app in (1,2,3,6,7,8,9,10,14,15,16,17,18):
                 from frame import dispatch
                 dispatch(service,int(msg[6:]))
                 result=b'ok'
@@ -160,6 +159,7 @@ def serve(service,port):
             elif msg=='source': result=service.source
             elif msg.startswith('asset\t'):
                 k=int(msg.split('\t')[1])
+                from artwork import icon
                 result=icon(service.icons.get(k,''),k,service.app==1)
             else:
                 act,arg,s=msg.split('\t',2)
@@ -190,8 +190,11 @@ def main():
     if not path.exists(): path=HERE/'cove'
     parent,child=socket.socketpair()
     with parent,child:
-        proc=subprocess.Popen([str(path)],pass_fds=(child.fileno(),),
-            env=dict(os.environ,COVE_SESSION_FD=str(child.fileno()),LD_LIBRARY_PATH=str(HERE),LP_NUM_THREADS='1' if name in ('dock','bar','widget','controls','toast','menu') else '2',MALLOC_ARENA_MAX='2'))
+        env=dict(os.environ,COVE_SESSION_FD=str(child.fileno()),LD_LIBRARY_PATH=str(HERE),LP_NUM_THREADS='1' if name in ('dock','bar','widget','controls','toast','menu') else '2',MALLOC_ARENA_MAX='2')
+        if name in ('bar','dock','widget'):
+            # Keep large transient renderer buffers out of the long-lived panel heap.
+            env.update(MALLOC_MMAP_THRESHOLD_='262144',MALLOC_TRIM_THRESHOLD_='524288')
+        proc=subprocess.Popen([str(path)],pass_fds=(child.fileno(),),env=env)
         service.pid_ui=proc.pid
         child.close()
         if name in ('bar','dock','widget','menu','toast','controls'):

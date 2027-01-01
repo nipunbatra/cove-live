@@ -94,7 +94,7 @@ def rank(query,p,info,kind,terms):
         if bool(lib.bf_offset(data,len(data),word,len(word)))==neg: return 0
     return score
 
-def scan(path,query,hidden,stop):
+def scan(path,query,hidden,stop,progress=None):
     q=fold(query).strip()
     raw=q.encode()
     packed=C.create_string_buffer(len(raw)+1)
@@ -122,7 +122,10 @@ def scan(path,query,hidden,stop):
                     k=text_call(lib.ck_kind,p.suffix[1:].lower())
                     kind='folder' if folder else KINDS[k]
                     weight=rank(q,p,info,kind,terms)
-                    if weight: found.append((p,p.name,info,kind,20 if folder else BADGES[k],weight))
+                    if weight:
+                        found.append((p,p.name,info,kind,20 if folder else BADGES[k],weight))
+                        if terms and progress and len(found)<=40 and not stop.is_set():
+                            progress(found[-1])
         except PermissionError:
             if current==path: raise
     return found,checked>=12000 or len(found)>=3000

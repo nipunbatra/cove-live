@@ -1,11 +1,11 @@
 Package {
     name: "cove"
-    version: "0.11.0"
+    version: "0.14.0"
     entry: "cove.main"
     ffi: Ffi {
         symbols: ["cove_exchange"]
         linux: Link { c_sources: ["channel.c"] }
         macos: Link { c_sources: ["channel.c"] }
     }
-    deps: [Dep { name: "coveui", source: .Workspace }, Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }]
+    deps: [Dep { name: "motion", source: .Blood }, Dep { name: "coveui", source: .Workspace }, Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }]
 }
