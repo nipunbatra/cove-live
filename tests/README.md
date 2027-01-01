@@ -51,7 +51,7 @@ The [list timing probe](list_timing.py) is separate from the pass count. Build w
 xvfb-run -a -s '-screen 0 1440x900x24' sh -c 'openbox >/dev/null 2>&1 & sleep 1; python3 tests/list_timing.py /tmp/listlab'
 ```
 
-For the [one-hour panel check](panel_session.py), enable Today and leave the desktop idle. Run python3 tests/panel_session.py --seconds 3600 --step 60 from a separate console. Each sample lists the PID, CPU clock ticks, PSS and private KiB by renderer. The script rejects restarts.
+For the [one-hour panel check](panel_session.py), enable Today and leave the desktop idle. Run python3 tests/panel_session.py --seconds 3600 --step 60 from a separate console. Each sample lists the PID, CPU clock ticks, PSS and private KiB by renderer. The script rejects restarts. The [0.17 idle run](results/panels-0.17.csv) records a baseline and 60 one-minute intervals. The CPU column is the cumulative mean as a percentage of one logical core. See the [test conditions and interpretation](../docs/AUDIT.md#one-hour-at-idle).
 
 ## Search timing
 

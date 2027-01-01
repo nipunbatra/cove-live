@@ -59,9 +59,11 @@ The first red and green controls appeared after 547.1 ms in Files, 520.3 ms in T
 
 The menu bar and Dock together retained 87.1 MiB more private memory after the tour and app tests than on a fresh desktop. The idle CPU sample was low in both cases. The increase after interaction merits separate investigation.
 
-### Longer idle sample
+### One hour at idle
 
-A separate [idle monitor](../tests/panel_session.py) tracks the same three renderer processes in a Linux Xvfb session. At 20 minutes the three processes had kept their original PIDs. Combined private memory went from 148.01 to 148.54 MiB, with 0.117% mean CPU use on one core. This pre-release check uses a separate Linux builder. It cannot be directly compared with the Mac VM readings above.
+The [idle monitor](../tests/panel_session.py) sampled the bar, Dock and Today once a minute for an hour. All three retained the same process IDs across [61 samples](../tests/results/panels-0.17.csv). Their combined private memory rose from 148.01 to 148.58 MiB, peaking at 148.85 MiB. Mean CPU use was 0.141% of one core. PSS ranged from 192.98 to 218.88 MiB as the renderer processes shared memory with other clients.
+
+This separate test ran on an ARM64 Linux builder at 1440 × 900 in Xvfb with a pre-release 0.17 build. No apps opened in that display during the test. The small idle change does not explain the higher memory retained after interaction in the Mac VM. A repeated workflow test should track how much memory returns after closing apps.
 
 ## Tantu and Kula in Files
 
