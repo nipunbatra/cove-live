@@ -1,6 +1,6 @@
 namespace cove
 
-fn choices(s:State,r:Row,p:Paint,mut v:ui.View<Msg>,room:f32) {
+fn choices(s:State,r:Row,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
     let graphic=r.kind=="wallpaper" || r.kind=="appearance"
     let width=std.num.min<f32>(128.0,(room-100.0)/4.0)
     let ix:u32=0
@@ -9,7 +9,7 @@ fn choices(s:State,r:Row,p:Paint,mut v:ui.View<Msg>,room:f32) {
         let bg=if checked { p.tint.with_alpha(0.11) } else { ui.Color.clear() }
         let color=if checked && !s.dark { p.tint } else { p.ink }
         if r.kind=="swatches" {
-            let swatch=v.style(ui.Style { bg:.Some(rgb(COLORS[ix.to_u64()])),radius:12.0,hover_bg:.Some(p.muted) })
+            let swatch=v.style(ui.Style { bg:.Some(coveui.accent(ix)),radius:12.0,hover_bg:.Some(p.muted) })
             v.row("color${ix}",ui.Box { w:.Fixed(24.0),h:.Fixed(24.0),align:.Center,justify:.Center,style:swatch }) { mut v =>
                 v.on_click(.Act(r.id,ix))
                 v.describe_label(option)
@@ -33,7 +33,7 @@ fn choices(s:State,r:Row,p:Paint,mut v:ui.View<Msg>,room:f32) {
     }
 }
 
-fn settings_row(s:State,r:Row,p:Paint,mut v:ui.View<Msg>,room:f32) {
+fn settings_row(s:State,r:Row,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
     if r.kind=="wallpaper" {
         choices(s,r,p,mut v,room)
         return
@@ -62,7 +62,7 @@ fn settings_row(s:State,r:Row,p:Paint,mut v:ui.View<Msg>,room:f32) {
     }
 }
 
-fn panel(s:State,p:Paint,mut v:ui.View<Msg>,room:f32) {
+fn panel(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
     v.scroll("pane${s.page}.${s.query}",ui.Box { h:.Fill,pad:ui.Insets.xy(23.0,12.0),gap:6.0 }) { mut v =>
         for i in 0..s.rows.len() {
             let r=s.rows[i]
@@ -86,7 +86,7 @@ fn panel(s:State,p:Paint,mut v:ui.View<Msg>,room:f32) {
                         let n:f32=if product { 43.0 } else { 52.0 }
                         image(mut v,s,"logo",r.icon,n,n)
                     } else {
-                        let square=fill(mut v,rgb(COLORS[r.id.to_u64()%7]),11.0)
+                        let square=fill(mut v,coveui.accent(r.id),11.0)
                         v.row("art",ui.Box { w:.Fixed(43.0),h:.Fixed(43.0),justify:.Center,align:.Center,style:square }) { mut v =>
                             line(mut v,"initial",r.tail,p.white,17.0,true)
                         }
@@ -104,7 +104,7 @@ fn panel(s:State,p:Paint,mut v:ui.View<Msg>,room:f32) {
     pager(s,p,mut v)
 }
 
-fn sheet(s:State,p:Paint,mut v:ui.View<Msg>,room:f32) {
+fn sheet(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
     v.key(.Enter,ui.Mods {},.Confirm)
     if !s.editing { v.key(.Space,ui.Mods {},.Cancel) }
     v.col("sheet",ui.Box { h:.Fill,gap:13.0,pad:ui.Insets.xy(24.0,22.0),style:fill(mut v,p.paper,0.0) }) { mut v =>

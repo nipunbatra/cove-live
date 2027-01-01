@@ -9,7 +9,7 @@ ns="http://openbox.org/3.4/rc"
 ET.register_namespace("",ns)
 tree=ET.parse(rc)
 k=tree.find(f"{{{ns}}}keyboard")
-for shortcut, command in [("C-A-t","cove-terminal"),("C-A-e","cove-files"),("C-A-s","cove-settings"),("C-A-space","cove"),("F9","cove-launcher"),("C-space","cove-launcher"),("C-A-n","cove-notifications"),("C-A-d","cove-editor"),("C-A-m","cove-monitor"),("C-A-k","cove-calc"),("C-A-y","cove-calendar")]:
+for shortcut, command in [("C-A-t","cove-terminal"),("C-A-e","cove-files"),("C-A-s","cove-settings"),("C-A-space","cove"),("F9","cove-launcher"),("F8","cove-overview"),("C-space","cove-launcher"),("C-A-n","cove-notifications"),("C-A-d","cove-editor"),("C-A-m","cove-monitor"),("C-A-k","cove-calc"),("C-A-y","cove-calendar")]:
     for old in list(k):
         if old.get("key","").lower()==shortcut.lower(): k.remove(old)
     key=ET.SubElement(k,"keybind",key=shortcut)

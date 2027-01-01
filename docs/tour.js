@@ -1,13 +1,15 @@
 const shots = [
-  ["native","Desktop","Calendar and Calculator open side by side on the Pacific desktop"],
+  ["native","Desktop","Workspace Overview showing six native windows and four desktops"],
+  ["files","Files","Three tabs keep Projects, Downloads and Documents open in one window"],
+  ["search","Global Search","Searching for solar inside the project CSV and Python source"],
+  ["gallery","Cove UI Gallery","A dark component preview with a violet accent and a sample note"],
   ["desktop","Today & Dock","Cove desktop with the Dock, menu bar and Today widget"],
   ["controls","Control Center","Control Center with volume, dark appearance and app shortcuts"],
   ["monitor","Activity Monitor","Live CPU and memory graphs with processes sorted by CPU use"],
   ["launcher","Applications","Searchable grid of installed Linux applications"],
-  ["files","Files","The Projects folder in Cove Files"],
   ["workflow","Text Editor & Terminal","Python source alongside the output in Bash"],
   ["preview","Preview","A photograph opened in Cove Preview"],
-  ["settings","Settings","Appearance controls for the desktop and Dock"],
+  ["settings","Settings","Dark appearance, violet accent, stronger contrast and 110% interface size"],
   ["notifications","Notifications","Notification Center and a desktop banner"]
 ];
 const byId = id => document.getElementById(id);

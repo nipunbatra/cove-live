@@ -287,6 +287,9 @@ class Terminal(Service):
         os.waitpid(self.pid,os.WNOHANG)
 
 def start(name,args):
+    if name=='overview':
+        from spaces import Spaces
+        return Spaces()
     if name=='terminal': return Terminal(args)
     if name=='editor': return Editor(args)
     if name=='preview': return Preview(args)

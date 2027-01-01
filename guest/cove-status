@@ -1,5 +1,5 @@
 #!/bin/sh
-echo "Cove Live 0.5 · Debian $(cat /etc/debian_version) · $(uname -m)"
+echo "Cove Live 0.8 · Debian $(cat /etc/debian_version) · $(uname -m)"
 if findmnt -rn -o LABEL | grep -qx cove_data && findmnt -rn -t overlay -o OPTIONS / | grep -q 'upperdir=.*/persistence/'; then
     echo 'Persistent session · installed tools and files stay on the virtual disk.'
 else
@@ -7,6 +7,7 @@ else
 fi
 df -h /
 printf '\nCtrl+Alt+Space   Linux tools      Ctrl+Alt+T   Terminal\nCtrl+Alt+E       Cove Files       Alt+Tab      Switch windows\n'
-echo "Ctrl+Alt+S       Settings"
+echo "Ctrl+Alt+S       Settings         F8           Workspaces"
+echo "Ctrl+Alt+1–4     Switch desk      F9           Search"
 echo "Ctrl+Alt+arrows   Tile left or right, zoom up, minimize down"
 if [ -d /mnt/mac/Shared ]; then echo 'Mac folder    /mnt/mac/Shared (read only)'; fi

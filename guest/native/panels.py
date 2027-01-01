@@ -15,6 +15,8 @@ CORE={'cove-files':('Files','files'),'cove-launcher':('Applications','launcher')
       'cove-terminal':('Terminal','terminal'),'cove-settings':('Settings','settings'),
       'cove-software':('Software','store'),'cove-preview':('Preview','preview'),
       'cove-editor':('Text Editor','editor'),'cove-notifications':('Notifications','notes'),
+      'cove-gallery':('Cove UI Gallery','gallery'),
+      'cove-overview':('Overview','overview'),
       'cove-calendar':('Calendar','calendar'),'cove-monitor':('Activity Monitor','monitor'),
       'cove-calc':('Calculator','calc'),'trash':('Trash','trash')}
 def applications():
@@ -82,18 +84,25 @@ class Panel(Service):
             self.w=(side+12)*len(self.keys)+20
             self.h=side+23
             self.x=(self.sw-self.w)//2
-            self.card=row('options4',side,value=self.prefs[34])
+            self.card=row('options4',side,value=int(self.prefs[34] and not self.prefs[53]))
             self.interval=.085 if self.prefs[35] else .42
             self.icons={dock_slot(i):self.apps[k][1] or 'launcher.svg' for i,k in enumerate(self.keys)}
         elif name=='launcher':
             self.keys=sorted((k for k in self.apps if k not in ('trash','cove-launcher')),
                 key=lambda k:(k not in CORE,fold(self.apps[k][0])))
-            slots=[*range(16,24),*range(30,64)]
+            from discovery import Discovery
+            self.search=Discovery()
+            self.matches=[]
+            self.enter=False
+            self.interval=.14
+            self.problem=''
+            slots=[*range(16,24),*range(30,60)]
             self.slots={k:n for k,n in zip(self.keys,slots)}
             self.icons={n:self.apps[k][1] for k,n in self.slots.items()}
+            self.icons.update({60:'settings.svg',61:'calendar.svg',62:'folder.svg',63:'editor.svg'})
             self.status='Return opens the first result. Right-click an app to change the Dock.'
         elif name=='bar':
-            self.icons={16:'cove.svg',1:'system-search',2:'audio-volume-high',3:'preferences-system-notifications',4:'controls.svg'}
+            self.icons={16:'cove.svg',1:'system-search',2:'audio-volume-high',3:'preferences-system-notifications',4:'controls.svg',5:'workspaces.svg'}
         elif name=='controls':
             self.x=self.sw-self.w-14
             self.y=43
@@ -110,6 +119,25 @@ class Panel(Service):
         elif name=='menu':
             self.interval=.12
             self.setup_menu(args)
+    def shutdown(self):
+        if hasattr(self,'search'): self.search.cancel()
+        self.display.close()
+    def global_open(self,index,reveal):
+        from discovery import open_match
+        if not 0<=index<len(self.matches): return
+        item=self.matches[index]
+        try:
+            if item.section=='Application':
+                if reveal:
+                    self.problem=toggle(self.apps,item.target) or 'Files stays in the Dock.'
+                    self.pinned=pins(self.apps)
+                    self.search.cancel()
+                    return
+                launch(self.apps,item.target)
+            else: open_match(item,reveal)
+            self.closed=True
+        except (OSError,ValueError):
+            self.problem='That item changed or is unavailable. Search again.'
     def prepare_panel(self):
         # A hidden Blood utility window already has an XID. Keep panels out of
         # the WM focus cycle and position them in physical screen coordinates.
@@ -122,7 +150,7 @@ class Panel(Service):
                 obj.change_property(atom('_NET_WM_WINDOW_TYPE'),atom('ATOM'),32,
                                     [atom('_NET_WM_WINDOW_TYPE_DOCK')])
                 if self.name in ('bar','dock','widget'):
-                    alpha=.83 if self.name=='bar' else .93
+                    alpha=.76 if self.name=='bar' else .90
                     obj.change_property(atom('_NET_WM_WINDOW_OPACITY'),atom('CARDINAL'),32,[int(alpha*0xffffffff)])
                 obj.configure(x=self.x,y=self.y,stack_mode=X.Above)
                 self.display.sync()
@@ -192,11 +220,13 @@ class Panel(Service):
         if self.name=='bar':
             self.windows()
             active=self.open.get(self.active,'Desktop').removeprefix('Cove-').replace('firefox-esr','Firefox')
-            active={'editor':'Text Editor','launcher':'Applications','calc':'Calculator','monitor':'Activity Monitor'}.get(active.lower(),active.capitalize())[:24]
+            active={'editor':'Text Editor','launcher':'Applications','calc':'Calculator','monitor':'Activity Monitor','overview':'Overview','gallery':'Cove UI Gallery'}.get(active.lower(),active.capitalize())[:24]
+            from spaces import current
+            desk=current(self.root)+1
             dots=len(self.history.items())
             return [row('button',1,16,hint='Cove'),row('button',2,title=active,value=1),
-                    row('button',3,title='File'),row('button',4,title='Go'),row('button',5,title='Window'),
-                    row('space'),row('button',6,1,hint='Search applications'),
+                    row('button',3,title='File'),row('button',4,title='Go'),row('button',5,title='Window'),row('button',11,5,'Desk '+str(desk),'Workspace overview'),
+                    row('space'),row('button',6,1,hint='Search apps and files'),
                     row('button',7,2,hint='Sound'),row('button',8,3,'Quiet' if self.history.quiet() else str(dots or ''),'Notifications'),
                     row('button',10,4,hint='Control Center'),row('button',9,hint='Open Calendar',title=time.strftime('%a %d %b    %H:%M'))]
         if self.name=='controls':
@@ -212,10 +242,22 @@ class Panel(Service):
             return []
         if self.name=='launcher':
             q=fold(self.query)
+            if self.page==1 and q.strip():
+                self.search.begin(q,self.apps,self.slots,self.pinned)
+                self.matches,pending,limited=self.search.snapshot()
+                if self.enter and (self.matches or not pending):
+                    self.enter=False
+                    self.global_open(0,False)
+                self.status=self.problem or ('Searching Home…' if pending else 'Showing a limited set. Refine your search.' if limited else
+                        'Up and Down select   ·   Return opens   ·   Right-click a file to show its folder')
+                self.heading='Search'
+                self.card=row('options4',int(pending))
+                return [row('result',i+1,m.icon,m.title[:140],m.detail[:120],extra=m.section) for i,m in enumerate(self.matches)]
+            self.card=row('options4')
             self.results=[i for i,key in enumerate(self.keys) if (self.page==1 or key in self.pinned or key in FIXED)
                         and q in fold(' '.join((key,self.apps[key][0],self.apps[key][3])))]
             self.results.sort(key=lambda i:not fold(self.apps[self.keys[i]][0]).startswith(q))
-            self.heading='Applications' if not q else f'{len(self.results)} results'
+            self.heading='Applications' if not q else '1 result' if len(self.results)==1 else f'{len(self.results)} results'
             return [row('app',i+1,self.slots.get(k,0),self.apps[k][0],value=int(k in self.pinned or k in FIXED),
                        tail=self.apps[k][0][:1]) for i in self.results[:250] for k in (self.keys[i],)]
         if self.name=='widget':
@@ -256,8 +298,16 @@ class Panel(Service):
                 if cmd==100: spawn(('cove-settings','cove-monitor','cove-calc','cove-calendar')[num])
         elif self.name=='launcher':
             if cmd==102: spawn('cove-calc',self.query);self.closed=True
-            elif cmd==91: self.query=text[:120]
-            elif cmd in (1,2): self.page=cmd
+            elif cmd in (91,1,2):
+                self.search.cancel()
+                self.problem=''
+                self.enter=False
+                self.status='Return opens the first result. Right-click an app to change the Dock.'
+                if cmd==91: self.query=text[:120]
+                else: self.page=cmd
+            elif cmd in (100,101) and self.query.strip() and self.page==1:
+                if not self.matches and self.search.pending and cmd==100: self.enter=True
+                else: self.global_open(max(0,num-1),cmd==101)
             elif cmd==3: spawn('cove-software');self.closed=True
             elif cmd in (100,101) and self.results:
                 k=self.keys[num-1 if num else self.results[0]]
@@ -267,6 +317,7 @@ class Panel(Service):
                     self.pinned=pins(self.apps)
         elif self.name=='bar':
             if num==6: spawn('cove-launcher')
+            elif num==11: spawn('cove-overview')
             elif num==10: spawn('cove-controls')
             elif num==9: spawn('cove-calendar')
             elif num==8: spawn('cove-notifications')

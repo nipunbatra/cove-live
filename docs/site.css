@@ -43,7 +43,7 @@ figcaption{padding:23px 0 16px}
 .arrows{gap:8px}
 .arrows button,dialog button{font-family:Arial,sans-serif;font-size:20px;border-radius:50%;width:37px;height:37px;border:1px solid var(--rule);background:#ffffff70}
 .arrows button:hover{color:white;background:var(--main)}
-#thumbs{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(7px,1vw,18px)}
+#thumbs{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(7px,1vw,18px)}
 #thumbs button{border-radius:5px;opacity:.76;transition:transform .2s,opacity .2s}
 #thumbs img{border-radius:inherit}
 #thumbs button:hover{opacity:1;transform:translateY(-2px)}
@@ -87,7 +87,7 @@ body:has(dialog[open]){overflow:hidden}
  .shot{border-radius:9px}.shot span{width:28px;height:28px;right:9px;bottom:9px}
  #position{font-size:10px}.labels{gap:9px}.labels strong{font-size:14px}
  figcaption{padding:16px 0 13px}.arrows{gap:5px}
- #thumbs{grid-template-columns:repeat(5,1fr);gap:10px}
+ #thumbs{grid-template-columns:repeat(4,1fr);gap:10px}
  #thumbs button{border-radius:5px}
  #thumbs [aria-pressed=true]{outline-offset:2px}
  .features img{width:42px;height:42px}

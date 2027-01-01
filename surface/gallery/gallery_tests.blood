@@ -1,0 +1,40 @@
+namespace gallery
+
+test "preview mode is local" {
+    let s=Sample {}
+    apply(mut s,.Mode(true))
+    assert s.theme.dark && !s.theme.strong
+}
+test "toggle contrast twice" {
+    let s=Sample {}
+    apply(mut s,.Contrast)
+    assert s.theme.strong
+    apply(mut s,.Contrast)
+    assert !s.theme.strong
+}
+test "save trims and accepts Unicode" {
+    let s=Sample {}
+    apply(mut s,.Edit("  夏.txt  "))
+    apply(mut s,.Save)
+    assert s.saved=="夏.txt" && s.draft.is_empty()
+}
+test "ignore an empty name" {
+    let s=Sample {}
+    apply(mut s,.Edit(" "))
+    apply(mut s,.Save)
+    assert s.saved=="Project notes"
+}
+test "reset restores the default palette" {
+    let s=Sample {}
+    apply(mut s,.Mode(true))
+    apply(mut s,.Accent(5))
+    apply(mut s,.Reset)
+    assert s.theme.accent==0 && !s.theme.dark && s.saved=="Project notes"
+}
+test "dark gallery renders interactive targets" {
+    let s=Sample {theme:coveui.Appearance {dark:true,accent:4,strong:true}}
+    let scene=ui.Scene.open<Action>(512,650.0,440.0)
+    let shell=ui.FakeShell {}
+    let _=scene.step_with(s,mut shell,ui.OutlineText {},draw)
+    assert shell.presented==1 && shell.hits>0 && shell.runs>0
+}

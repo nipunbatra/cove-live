@@ -1,0 +1,106 @@
+namespace cove
+
+fn snapshots(mut w:ui.Window,mut s:State) needs {Channel,ui.WindowHost} {
+    for i in 0..s.rows.len() {
+        let r=s.rows[i]
+        let key=r.icon.to_u64()
+        if key>=64 { continue }
+        if r.extra!="preview" { s.images[key]=load(mut w,key); continue }
+        if read_packet("snapshot\t${key}")!="ok" { continue }
+        let data=Vec.with_capacity<u8>(451584)
+        let block=[0u8;65536]
+        for j in 0..7 {
+            let q=std.bytes.of_str("chunk\t${j}")
+            let n=Channel.exchange(q.view_of(),mut block).to_u64()
+            if n>65536 || n==0 { break }
+            data.push_bytes(block[..n])
+        }
+        if data.len()==451584 { s.images[key]=w.upload_image(data.view_of(),448,252) }
+    }
+}
+fn desk_count(s:State,desk:u32) -> u32 {
+    let total:u32=0
+    for i in 0..s.rows.len() { if s.rows[i].value==desk { total+=1 } }
+    total
+}
+fn overview(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
+    shortcut(mut v)
+    v.key(.Left,ui.Mods {},.Act(140,coveui.next(s.page-1,4,false)+1))
+    v.key(.Right,ui.Mods {},.Act(140,coveui.next(s.page-1,4,true)+1))
+    v.key(.Enter,ui.Mods {},.Act(141,s.page))
+    let inside=v.width()-52.0
+    let count=desk_count(s,s.page)
+    let columns:u64=if count<=2 || inside<820.0 {2} else {3}
+    let card=(inside+14.0)/columns.to_f32()-14.0
+    let preview=(card-20.0)*0.5625
+    let h=preview+59.0
+    let active=if s.armed>0 {s.armed} else {s.card.value}
+    let title=s.heading.clone()
+    let from=s.card.id
+    let items=Vec.with_capacity<u64>(32)
+    for i in 0..s.rows.len() {
+        if s.rows[i].value==s.page { items.push(i) }
+        if s.rows[i].id==active { title=s.rows[i].title.clone(); from=s.rows[i].value }
+    }
+    v.col("overview",ui.Box {h:.Fill,gap:14.0,pad:ui.Insets.xy(26.0,18.0),style:fill(mut v,p.bg,0.0)}) { mut v =>
+        v.row("title",ui.Box {h:.Fixed(34.0),align:.Center,gap:12.0}) { mut v =>
+            line(mut v,"heading","Workspaces",p.ink,23.0,true)
+            v.space()
+            if active!=0 && from!=s.page {
+                line(mut v,"picked",fit(mut v,title,inside-475.0,13.0),p.muted,13.0,false)
+                chip(mut v,p,"send","Move Here",false,.Act(142+s.page,active))
+            }
+            chip(mut v,p,"jump","Open Desk ${s.page}",true,.Act(141,s.page))
+        }
+        v.row("desks",ui.Box {h:.Fixed(65.0),gap:10.0}) { mut v =>
+            for i in 0..4 {
+                let n=i.to_u32()+1
+                let picked=s.page==n
+                v.key(.Char {ch:49+i.to_u32()},ui.Mods {},.Act(140,n))
+                let st=v.style(ui.Style {bg:.Some(if picked {p.tint} else {p.rail}),hover_bg:.Some(if picked {p.tint} else {p.shade}),radius:12.0})
+                v.row_ix(i,ui.Box {w:.Fixed((inside-30.0)/4.0),h:.Fill,pad:ui.Insets.xy(15.0,0.0),align:.Center,gap:9.0,style:st}) { mut v =>
+                    v.on_click(.Act(140,n))
+                    v.describe_label("Desk ${n}")
+                    let tone=if picked {p.white} else {p.ink}
+                    if n==s.card.id { v.rect("dot",ui.Box {w:.Fixed(7.0),h:.Fixed(7.0),style:fill(mut v,tone,4.0)}) }
+                    line(mut v,"desk","Desk ${n}",tone,15.0,true)
+                    v.space()
+                    line(mut v,"total","${desk_count(s,n)}",tone,14.0,false)
+                }
+            }
+        }
+        v.scroll("windows${s.page}",ui.Box {h:.Fill,gap:12.0}) { mut v =>
+            if count==0 {
+                v.col("empty",ui.Box {h:.Fixed(208.0),gap:12.0,align:.Center,justify:.Center}) { mut v =>
+                    line(mut v,"desk","Desk ${s.page} is empty",p.ink,20.0,true)
+                    line(mut v,"detail","Switch here to open an app or move a window from another desk.",p.muted,14.0,false)
+                }
+            }
+            for j in 0..((items.len()+columns-1)/columns) {
+                v.row_ix(j,ui.Box {h:.Fixed(h),gap:14.0}) { mut v =>
+                    for k in 0..columns {
+                        let index=j*columns+k
+                        if index>=items.len() { break }
+                        let r=s.rows[items[index]]
+                        let picked=active==r.id
+                        let st=v.style(ui.Style {bg:.Some(p.paper),radius:13.0,border_w:if picked {2.0} else {1.0},border:.Some(if picked {p.tint} else {p.line}),hover_border:.Some(p.tint)})
+                        v.col_ix(k,ui.Box {w:.Fixed(card),h:.Fill,pad:ui.Insets.all(9.0),gap:6.0,style:st}) { mut v =>
+                            v.row("view",ui.Box {h:.Fixed(preview),align:.Center,justify:.Center,style:fill(mut v,p.rail,7.0)}) { mut v =>
+                                v.on_click(.Act(142,r.id))
+                                v.describe_label("Open ${r.title}")
+                                if r.extra=="preview" { image(mut v,s,"shot",r.icon,card-20.0,preview) }
+                                else { image(mut v,s,"icon",r.icon,60.0,60.0) }
+                            }
+                            v.row("actions",ui.Box {h:.Fixed(31.0),align:.Center,gap:5.0}) { mut v =>
+                                line(mut v,"name",fit(mut v,r.title,card-122.0,14.0),p.ink,13.0,true)
+                                v.space()
+                                chip(mut v,p,"move",if picked {"Selected"} else {"Select"},picked,.Act(147,r.id))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        line(mut v,"help",fit(mut v,s.status,inside,12.5),p.muted,12.5,false)
+    }
+}

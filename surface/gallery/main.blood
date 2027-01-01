@@ -1,0 +1,95 @@
+namespace gallery
+
+// A self-contained consumer of Cove UI. Changing a sample never writes user preferences.
+struct Sample {
+    theme:coveui.Appearance=coveui.Appearance {}, draft:str="", saved:str="Project notes"
+}
+enum Action { Mode(bool), Contrast, Accent(u32), Edit(str), Save, Reset, Quit }
+fn apply(mut s:Sample,move msg:Action) {
+    match move msg {
+        .Mode(dark) => s.theme.dark=dark
+        .Contrast => s.theme.strong=!s.theme.strong
+        .Accent(n) => s.theme.accent=n%7
+        .Edit(text) => s.draft=move text
+        .Save => if !s.draft.trim().is_empty() { s.saved=s.draft.trim(); s.draft="" }
+        .Reset => { s.draft=""; s.saved="Project notes"; s.theme=coveui.Appearance {} }
+        .Quit => {}
+    }
+}
+fn on(mut s:Sample,move msg:Action,move cmds:ui.Cmds<Action>) -> ui.Cmds<Action> {
+    if msg is .Quit { cmds.quit() }
+    else { apply(mut s,move msg) }
+    move cmds
+}
+fn draw(s:Sample,mut v:ui.View<Action>) {
+    let p=coveui.palette(s.theme)
+    let rail=v.style(ui.Style { bg:.Some(p.rail) })
+    let panel=v.style(ui.Style {bg:.Some(p.paper),border:.Some(p.line),border_w:1.0,radius:13.0})
+    let main=v.style(ui.Style {bg:.Some(p.bg)})
+    let room=v.width()-329.0
+    v.key(.Char {ch:'w'},ui.Mods {cmd:true},.Quit)
+    v.key(.Enter,ui.Mods {},.Save)
+    v.row("gallery",ui.Box {h:.Fill,style:main}) { mut v =>
+        v.col("sidebar",ui.Box {w:.Fixed(234.0),h:.Fill,gap:15.0,pad:ui.Insets.all(22.0),style:rail}) { mut v =>
+            coveui.label(mut v,"logo","Cove UI",p.ink,25.0,true)
+            coveui.label(mut v,"release","Blood components    0.8",p.muted,12.0,false)
+            v.spacer("space",.Fill,.Fixed(15.0))
+            coveui.label(mut v,"mode","Appearance",p.ink,14.0,true)
+            v.row("theme",ui.Box {gap:7.0,h:.Fixed(30.0)}) { mut v =>
+                coveui.chip(mut v,p,"light","Light",!s.theme.dark,.Mode(false))
+                coveui.chip(mut v,p,"dark","Dark",s.theme.dark,.Mode(true))
+            }
+            coveui.chip(mut v,p,"contrast","Increase contrast",s.theme.strong,.Contrast)
+            coveui.label(mut v,"colors","Accent color",p.ink,14.0,true)
+            let names:[str;7]=["Blue","Purple","Pink","Red","Orange","Green","Graphite"]
+            for j in 0..2 {
+                v.row_ix(j,ui.Box {gap:9.0,h:.Fixed(33.0)}) { mut v =>
+                    for k in 0..4 {
+                        let i=4*j+k
+                        if i>=7 { break }
+                        let st=v.style(ui.Style {bg:.Some(coveui.accent(i.to_u32())),radius:17.0,border_w:2.0,
+                            border:.Some(if s.theme.accent==i.to_u32() {p.ink} else {p.rail}),hover_border:.Some(p.white)})
+                        v.row_ix(k,ui.Box {w:.Fixed(33.0),h:.Fill,style:st}) { mut v =>
+                            v.on_click(.Accent(i.to_u32()))
+                            v.describe_label(names[i])
+                        }
+                    }
+                }
+            }
+            v.space()
+            coveui.chip(mut v,p,"reset","Reset sample",false,.Reset)
+        }
+        v.scroll("demos",ui.Box {h:.Fill,gap:14.0,pad:ui.Insets.all(26.0)}) { mut v =>
+            coveui.label(mut v,"title","Component gallery",p.ink,23.0,true)
+            coveui.label(mut v,"desc","Try a theme here without changing your desktop.",p.muted,13.0,false)
+            v.col("sample",ui.Box {gap:14.0,pad:ui.Insets.all(19.0),style:panel}) { mut v =>
+                coveui.label(mut v,"type","Text fields and buttons",p.ink,16.0,true)
+                v.field("name","Type a document name",s.draft,ui.FieldSpec {h:.Fixed(38.0),style:v.style(coveui.field(p,14.0))},|move t| Action.Edit(move t))
+                v.row("actions",ui.Box {h:.Fixed(30.0),align:.Center,gap:9.0}) { mut v =>
+                    coveui.chip(mut v,p,"save","Rename",true,.Save)
+                    coveui.chip(mut v,p,"cancel","Clear",false,.Edit(""))
+                }
+            }
+            v.col("list",ui.Box {gap:8.0,pad:ui.Insets.all(19.0),style:panel}) { mut v =>
+                coveui.label(mut v,"name","Selection and type",p.ink,16.0,true)
+                v.row("selection",ui.Box {h:.Fixed(49.0),align:.Center,pad:ui.Insets.xy(14.0,0.0),style:v.style(coveui.selection(p,true))}) { mut v =>
+                    coveui.label(mut v,"document",coveui.clipped(mut v,s.saved,room-130.0,15.0),p.ink,14.0,true)
+                    v.space()
+                    coveui.label(mut v,"state","Selected",p.muted,12.0,false)
+                }
+                coveui.label(mut v,"hint","Body text   ·   Regular 14",p.ink,14.0,false)
+                coveui.label(mut v,"secondary","Secondary text   ·   Regular 12",p.muted,12.0,false)
+            }
+        }
+    }
+}
+fn run() -> u8 needs {ui.WindowHost} {
+    let w=ui.Window.open(782.0,511.0,"Cove UI Gallery",.Light,.Standard {min_w_pt:650.0,min_h_pt:440.0})
+    if !w.is_open() { return 2 }
+    defer w.close()
+    let state=Sample {}
+    let scene=ui.Scene.new<Action>(782.0,511.0)
+    w.run_with(mut scene,mut state,50,draw,on)
+    0
+}
+pub fn main() -> u8 { provide {ui.WindowHost} {run()} }

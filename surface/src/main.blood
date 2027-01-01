@@ -18,6 +18,9 @@ struct State {
     query:str="", draft:str="", revision:u64=0, clicks:u64=0, armed:u32=0
     layout:Row=Row {}
     card:Row=Row {}
+    nav:Row=Row {}
+    cursor:u32=0
+    contrast:bool=false, reduced:bool=false, zoom:u32=0
     done:bool=false
     changed:bool=true
     meter:Meter=Meter {}
@@ -57,6 +60,7 @@ fn receive(mut s:State, text:str) {
         if line.is_empty() { continue }
         let r=parse(line)
         if r.kind=="geometry" { s.layout=move r }
+        else if r.kind=="navigation" { s.nav=move r }
         else if r.kind=="options4" { s.card=move r }
         else if r.kind=="window" {
             s.title=r.title.clone()
@@ -106,7 +110,7 @@ fn on(mut s:State,move msg:Msg,move cmds:ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { C
         .Act(id,arg) => {
             s.armed=0
             s.revision+=1
-            let n=if id>=20 && id<=29 && arg==0 { s.selected } else { arg }
+            let n=if ((id>=20 && id<=29) || id==118) && arg==0 { s.selected } else { arg }
             request(mut s,id,n,"")
         }
         .Pick(id) => {
@@ -139,7 +143,11 @@ fn on(mut s:State,move msg:Msg,move cmds:ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { C
         .Cancel => request(mut s,93,0,"")
         .Focus => cmds.focus(ui.key("root").child("main").child("top").child("search"))
         .Tick => if s.busy { tick=true; request(mut s,90,0,"") }
-        .Quit => cmds.quit()
+        .Quit => if s.app==1 && s.nav.icon>1 && !s.modal {
+            s.armed=0
+            s.revision+=1
+            request(mut s,114,s.nav.id,"")
+        } else { s.done=true; cmds.quit() }
     }
     if s.busy && (tick || !was_busy) { cmds.after(std.time.millis(680),.Tick) }
     if s.editing { cmds.focus(ui.key("root").child("main").child("sheet").child("name")) }
@@ -160,16 +168,10 @@ fn run() -> u8 needs { ui.WindowHost,Channel } {
     let s=State { rows:Vec.with_capacity<Row>(32) }
     request(mut s,0,0,"")
     if s.app==0 { return 3 }
-    if s.app>3 { return desktop(mut s) }
-    let width:f32=if s.app==2 { 860.0 } else { 960.0 }
-    let height:f32=if s.app==2 { 575.0 } else { 596.0 }
-    let w=ui.Window.open(width,height,s.title,if s.dark { .Dark } else { .Light },.Standard { min_w_pt:720.0,min_h_pt:400.0 })
-    if !w.is_open() { return 2 }
-    defer w.close()
-    for i in 1..64 { s.images[i]=load(mut w,i) }
-    let scene=ui.Scene.new<Msg>(width,height)
-    w.run_with(mut scene,mut s,25,draw,|mut state,move msg,move sink| on(mut state,move msg,move sink))
-    0
+    if s.app<=3 {
+        s.layout=Row { id:if s.app==2 {880} else {992},icon:if s.app==2 {635} else {614} }
+    }
+    desktop(mut s)
 }
 pub fn main() -> u8 {
     provide { Channel } { provide { ui.WindowHost } { run() } }

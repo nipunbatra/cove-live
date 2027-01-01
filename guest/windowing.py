@@ -22,11 +22,21 @@ def configure(tree, ns):
             anchor=ET.SubElement(panel,'position',force='yes')
             ET.SubElement(anchor,'x').text='28'
             ET.SubElement(anchor,'y').text='28'
-    for name in ('files','settings','software','launcher','notifications','terminal','editor','preview','calendar','calc','monitor'):
+    for name in ('files','settings','software','launcher','notifications','terminal','editor','preview','calendar','calc','monitor','overview','gallery'):
         rule=ET.SubElement(rules,'application',{'class':'Cove-'+name})
         pos=ET.SubElement(rule,'position',force='yes')
         for axis in 'xy': ET.SubElement(pos,axis).text='center'
     keyboard=tree.find(f"{{{ns}}}keyboard")
+    desktops=tree.find(f"{{{ns}}}desktops")
+    desktops.find(f"{{{ns}}}number").text="4"
+    for index in range(1,5):
+        for combo,operation in [('C-A-','GoToDesktop'),('C-A-S-','SendToDesktop')]:
+            key=combo+str(index)
+            for old in list(keyboard):
+                if old.get('key','').lower()==key.lower(): keyboard.remove(old)
+            binding=ET.SubElement(keyboard,'keybind',key=key)
+            action=ET.SubElement(binding,'action',name=operation)
+            ET.SubElement(action,'to').text=str(index)
     for direction in ('Left','Right','Up','Down'):
         combo='C-A-'+direction
         for old in list(keyboard):

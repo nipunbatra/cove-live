@@ -126,6 +126,14 @@ def scan(path,query,hidden,stop):
             if current==path: raise
     return found,checked>=12000 or len(found)>=3000
 
+def open_file(p,kind):
+    ext=p.suffix[1:].lower()
+    if ext in HANDLERS: spawn(*HANDLERS[ext].split(),p)
+    elif kind in ('video','audio'): spawn('mpv','--',p)
+    elif kind=='image': spawn('cove-preview',p)
+    elif ext in SUPPORTED: spawn('cove-editor' if p.stat().st_size<=60000 else 'mousepad',p)
+    else: spawn('pcmanfm','--select',p)
+
 class Files(Session):
     def __init__(self):
         prefs=read_settings()
@@ -150,6 +158,48 @@ class Files(Session):
         self.stop=threading.Event()
         self.pending=None
         self.crumbs=[]
+        self.tab=0
+        self.tabs=[self.snapshot()]
+    def snapshot(self):
+        # The window owns the clipboard and only the active tab may own a scan.
+        return dict(path=self.path,prev=self.prev.copy(),next=self.next.copy(),query=self.query,
+                    grid=self.grid,hidden=self.hidden,sort=self.sort,reverse=self.reverse,number=self.number)
+    def switch(self,index,close=False):
+        if not 0<=index<len(self.tabs): return
+        self.tabs[self.tab]=self.snapshot()
+        if close:
+            if len(self.tabs)==1: return
+            self.tabs.pop(index)
+            if index!=self.tab:
+                self.tab-=int(index<self.tab)
+                return
+            index=min(index,len(self.tabs)-1)
+        self.tab=index
+        state=self.tabs[index].copy()
+        path=state.pop('path')
+        self.stop.set()
+        try: self.visit(path,False)
+        except (OSError,ValueError):
+            self.visit(HOME,False)
+            self.prev,self.next=[],[]
+            self.sheet('Folder unavailable','Opened Home instead.')
+            return
+        self.__dict__.update(state)
+    def new_tab(self,folder=None):
+        if len(self.tabs)>=6: raise ValueError('Close a tab first. Files supports six tabs per window.')
+        if folder and (not allowed(folder) or not folder.is_dir()): raise ValueError('Choose a folder.')
+        self.tabs.append(self.snapshot())
+        self.switch(len(self.tabs)-1)
+        if folder: self.visit(folder)
+    def location(self,text):
+        text=text.strip()
+        if not text: raise ValueError('Enter a folder path.')
+        if text=='~' or text.startswith('~/'): p=HOME/text[2:]
+        elif text=='Mac' or text.startswith('Mac/'): p=SHARE/text[4:]
+        else: p=self.path/text
+        if '..' in p.parts: raise ValueError('Use Up or enter a complete folder path.')
+        self.visit(p)
+    def shutdown(self): self.stop.set()
     @property
     def heading(self):
         if self.page==7: return 'Trash'
@@ -189,11 +239,11 @@ class Files(Session):
                 def find(stop):
                     try: result=scan(*key,stop)
                     except OSError: result=([],True)
-                    if not stop.is_set(): self.pending=(key,result)
+                    if not stop.is_set(): self.pending=(stop,result)
                 threading.Thread(target=find,args=(self.stop,),daemon=True).start()
             else:
                 self.entries,self.limited=scan(*key,self.stop)
-        if self.pending and self.pending[0]==key:
+        if self.pending and self.pending[0] is self.stop:
             self.entries,self.limited=self.pending[1]
             self.pending=None
             self.busy=False
@@ -205,7 +255,13 @@ class Files(Session):
         base=SHARE if self.page==6 else HOME
         self.crumbs=[] if self.page==7 else [base]+[p for p in reversed([self.path,*self.path.parents]) if p!=base and p.is_relative_to(base)]
         self.crumbs=self.crumbs[-3:]
-        out=[row('path',i,title=('Mac folder' if p==SHARE else 'Home' if p==HOME else p.name[:23])+'  ›') for i,p in enumerate(self.crumbs)]
+        self.tabs[self.tab]=self.snapshot()
+        out=[row('tab',i,20,'Trash' if t['path']==BIN else 'Home' if t['path']==HOME else
+                 'Mac folder' if t['path']==SHARE else t['path'].name[:36],str(t['path']),int(i==self.tab))
+             for i,t in enumerate(self.tabs)]
+        out.append(row('navigation',self.tab,len(self.tabs),str(self.path),str(self.sort),int(self.reverse),
+                       str(int(bool(self.prev))),str(int(bool(self.next)))))
+        out+=[row('path',i,title=('Mac folder' if p==SHARE else 'Home' if p==HOME else p.name[:23])+'  ›') for i,p in enumerate(self.crumbs)]
         if self.page==7: out.append(row('path',0,title='Trash'))
         items=[]
         for i,(_,name,st,kind,badge,_) in enumerate(self.entries):
@@ -234,25 +290,32 @@ class Files(Session):
         read_small(p)
         spawn('cove-editor',p)
     def open(self,p,kind):
-        ext=p.suffix[1:].lower()
         if kind=='folder': self.visit(p)
-        elif ext in HANDLERS: spawn(*HANDLERS[ext].split(),p)
-        elif kind in ('video','audio'): spawn('mpv','--',p)
-        elif kind=='image': spawn('cove-preview',p)
-        elif ext in SUPPORTED: spawn('cove-editor' if p.stat().st_size<=60000 else 'mousepad',p)
-        else: spawn('pcmanfm','--select',p)
+        else: open_file(p,kind)
     def menu(self):
         self.sheet(self.heading,'Select an action')
-        if self.selected:
+        if 0<self.selected<=len(self.entries):
+            if self.page!=7 and self.entries[self.selected-1][3]=='folder':
+                self.dialog.append(row('action',118,title='Open in New Tab',hint='Ctrl+Return'))
             for n in self.nodes:
-                if n.kind=='action': self.dialog.append(row('action',n.id,title=n.title,hint=n.hint))
+                if n.kind=='action' and (self.page<6 or (self.page==6 and n.id in (26,27,29)) or (self.page==7 and n.id==25)): self.dialog.append(row('action',n.id,title=n.title,hint=n.hint))
         if self.page<6:
             for cmd,title in [(15,'New Folder…'),(108,'New File…'),(16,'Terminal Here')]+([(24,'Paste')] if self.clip else []):
                 self.dialog.append(row('action',cmd,title=title))
+        self.dialog.append(row('action',116,title='Go to Folder…',hint='Ctrl+L'))
+        self.dialog.append(row('action',112,title='New Tab',hint='Ctrl+T'))
         self.dialog.append(row('action',23,title='Hide Hidden Files' if self.hidden else 'Show Hidden Files',hint='Ctrl+H'))
         self.dialog.append(row('action',60,title='Refresh',hint='F5'))
     def action(self,cmd,n):
         if cmd==90: return
+        if cmd==112: self.new_tab(); return
+        if cmd in (113,114): self.switch(n,cmd==114); return
+        if cmd==115: self.switch((self.tab+1)%len(self.tabs)); return
+        if cmd==116:
+            self.sheet('Go to Folder','Use ~/Projects, an absolute path or a folder here.',
+                       action='Go',confirm=self.location,edit='')
+            return
+        if cmd==117: self.switch((self.tab-1)%len(self.tabs)); return
         if cmd in range(1,8):
             if cmd==6 and not SHARE.is_dir():
                 self.sheet('Share a Mac folder','Choose Cove VM → Share Mac Folder Read-Only… on the Mac.'); return
@@ -295,6 +358,8 @@ class Files(Session):
             self.number=max(1,(self.selected-1)//50+1)
             return
         if cmd in (17,101): self.selected=n; self.menu(); return
+        if self.page==6 and cmd in (15,16,20,21,22,24,28,108):
+            raise ValueError('Mac folder is read only. Copy the file into Projects first.')
         if cmd in (15,108,16,24):
             if self.page>=6 or not allowed(self.path): raise ValueError('Read-only location.')
             if cmd==16: spawn('cove-terminal','--here',cwd=self.path)
@@ -312,6 +377,7 @@ class Files(Session):
             return
         if not allowed(p) or not p.exists() or (p.stat().st_dev,p.stat().st_ino)!=(st.st_dev,st.st_ino):
             self.refresh(); raise ValueError('The file changed. Refresh the folder.')
+        if cmd==118: self.new_tab(p); return
         if cmd==100: self.open(p,kind); return
         if lib.ck_event(1,cmd,self.page)<0: raise ValueError('Unavailable in this location.')
         if cmd==26 or cmd==29:

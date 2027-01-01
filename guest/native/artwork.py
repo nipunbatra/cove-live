@@ -9,13 +9,15 @@ PB=GdkPixbuf.Pixbuf
 def icon(name,index,blue=False):
     if not name and index not in (27,28,29): return b''
     try:
-        if index in (27,28,29):
+        if index==27:
+            pb=PB.new_from_file_at_scale(str(ASSETS/'tide.svg'),156,84,False)
+        elif index in (28,29):
             # Small component previews for the wallpaper and mode controls.
             dark=index==29
             bg='#212226' if dark else '#ffffff'
             rail='#424754' if dark else '#e5eaf3'
             lines='#747885' if dark else '#d5dbe8'
-            preview=f'<rect x="18" y="11" width="120" height="72" rx="6" fill="{bg}"/><rect x="18" y="11" width="31" height="72" rx="5" fill="{rail}"/><rect x="21" y="30" width="25" height="6" rx="3" fill="#2582fa"/><path stroke="{lines}" stroke-width="5" d="M56 30H125M56 42H114M56 54H120"/>' if index!=27 else ''
+            preview=f'<rect x="18" y="11" width="120" height="72" rx="6" fill="{bg}"/><rect x="18" y="11" width="31" height="72" rx="5" fill="{rail}"/><rect x="21" y="30" width="25" height="6" rx="3" fill="#2582fa"/><path stroke="{lines}" stroke-width="5" d="M56 30H125M56 42H114M56 54H120"/>'
             svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="156" height="84"><rect width="156" height="84" fill="#fe945a"/><path fill="#eb4962" d="M0 0H156V84C94 77 58 40 0 0"/><path fill="#1376cc" d="M0 24Q84 120 156 2V84H0"/><path fill="#224499" d="M0 84Q80 82 156 23V84"/>{preview}</svg>'
             loader=GdkPixbuf.PixbufLoader.new_with_type('svg')
             loader.write(svg.encode())

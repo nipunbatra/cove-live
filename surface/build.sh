@@ -14,6 +14,7 @@ if [ "${1:-}" != --offline ]; then "$compiler" pkg fetch --frozen; fi
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 "$compiler" build cove.main --offline -o "$dir/cove"
-LD_LIBRARY_PATH=../guest/native ldd "$dir/cove" > "$dir/deps"
+"$compiler" build gallery.main --offline -o "$dir/cove-gallery"
+LD_LIBRARY_PATH=../guest/native ldd "$dir/cove" "$dir/cove-gallery" > "$dir/deps"
 if grep -E 'not found|libgtk-' "$dir/deps"; then exit 1; fi
-install -m 0755 "$dir/cove" ../guest/native/cove
+install -m 0755 "$dir/cove" "$dir/cove-gallery" ../guest/native/

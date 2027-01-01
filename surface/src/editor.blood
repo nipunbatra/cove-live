@@ -175,7 +175,7 @@ fn edit_event(w:ui.Window,mut s:State,e:ui.engine.HostEvent,focus:ui.Id,vp:ui.Si
     true
 }
 
-fn editor(s:State,p:Paint,mut v:ui.View<Msg>) {
+fn editor(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
     let d=s.doc
     let (y,x)=coord(d.text,d.at)
     let modified=d.saved!=d.text

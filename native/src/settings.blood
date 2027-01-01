@@ -24,8 +24,8 @@ priv fn settings_view(page:u32) -> str {
 priv fn appearance_controls() -> str {
     let mode=control("appearance",30,"Appearance","Light|Dark")
     let accent=control("swatches",31,"Accent color","Blue|Purple|Pink|Red|Orange|Green|Graphite")
-    let wall=control("wallpaper",32,"Wallpaper","Yosemite Valley|Pacific Coast|Winter Light|Cove")
-    "${group("Style")}${mode}${accent}${group("Desktop picture")}${wall}"
+    let wall=control("wallpaper",32,"Wallpaper","Yosemite Valley|Pacific Coast|Winter Light|Tide")
+    "${group("Style")}${mode}${accent}${group("Desktop picture")}${wall}${group("Accessibility")}${options(51,"Interface size","Standard|110%|120%")}${toggle(52,"Increase contrast","Stronger borders and secondary text")}${toggle(53,"Reduce motion","Disable Dock magnification and interface motion")}"
 }
 priv fn desktop_controls() -> str {
     let dock="${group("Dock")}${control("range",33,"Icon size","32|58")}${toggle(34,"Magnification","Enlarge icons under the pointer")}${toggle(35,"Automatically hide the Dock","Move the pointer to the bottom to reveal it")}"
@@ -52,7 +52,7 @@ priv fn storage_controls() -> str {
     "${group("Storage")}${meter}${group("Manage files")}${dirs}${bin}"
 }
 priv fn about_controls() -> str {
-    let logo=control("about",48,"Cove Live 0.5","CoveKit 0.5   ·   Blood   ·   Native UI")
+    let logo=control("about",48,"Cove Live 0.8","CoveKit 0.8   ·   Blood   ·   Native UI")
     let info=control("system",49,"System","")
     let packages=control("link",50,"Cove Software","Browse and install Debian packages")
     "${logo}${group("Virtual machine")}${info}${packages}"
@@ -60,8 +60,8 @@ priv fn about_controls() -> str {
 priv fn preference(id:u32,value:i32) -> i32 {
     if id>=1 && id<=6 { return id.to_i32() }
     let cap:i32=match id {
-        30 | 34 | 35 | 36 | 37 | 39 | 40 | 41 | 43 => 1,
-        31 => 6, 32 => 3, 33 => 58, 38 => 2, 42 => 100,
+        52 | 53 | 30 | 34 | 35 | 36 | 37 | 39 | 40 | 41 | 43 => 1,
+        31 => 6, 32 => 3, 33 => 58, 38 | 51 => 2, 42 => 100,
         44 | 46 | 47 | 50 => 0,
         _ => -1,
     }

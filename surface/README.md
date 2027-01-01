@@ -1,6 +1,16 @@
-# CoveKit 0.5
+# Native desktop and Cove UI 0.8
 
 Cove uses [Blood UI](https://github.com/anomalyco/blood/tree/v0.0.27/pkg/ui) on Linux. One ARM64 program is hard-linked under each app name so Openbox sees distinct window classes. It draws through wgpu-native and Mesa. The native windows run without a GTK or browser rendering layer. GIO and GdkPixbuf still support Linux desktop discovery and icon loading.
+
+## Blood workspace
+
+| Member | Role |
+| --- | --- |
+| [coveui](blood-ui/) | Shared library with its own manifest, public controls, palette and component tests |
+| [gallery](gallery/main.blood) | Standalone native app that exercises the library without desktop services |
+| [cove](src/) | Desktop, panels and application windows, with access to Linux services |
+
+The [Cove UI guide](blood-ui/README.md) shows how to run a focused test or build the gallery. CoveKit in [native](../native/) provides the separate model and search library.
 
 ## Where a click goes
 
@@ -9,7 +19,9 @@ Cove uses [Blood UI](https://github.com/anomalyco/blood/tree/v0.0.27/pkg/ui) on 
 3. [shell.blood](src/shell.blood) draws the Dock, menus, launcher, Today, banners and history. The [panel adapter](../guest/native/panels.py) reads X11 state and dispatches actions. [alerts.py](../guest/native/alerts.py) implements the desktop notification service and stores recent entries in SQLite.
 4. [editor.blood](src/editor.blood) owns selection, caret movement, history and rendering. [tools.blood](src/tools.blood) handles terminal key input, terminal screen layout and Preview controls. [services.py](../guest/native/services.py) adapts file I/O, Bash, pyte, Pillow and Poppler to these windows.
 5. [calendar.blood](src/calendar.blood) shares its Gregorian grid with Today. [calculator.blood](src/calculator.blood) supplies keyboard and button arithmetic plus the launcher parser. [monitor.blood](src/monitor.blood) maintains sample histories and ranks and filters processes. [instruments.py](../guest/native/instruments.py) supplies the local date, SQLite storage and Linux counters. Control Center shares the settings and notification services.
-6. [channel.c](channel.c) carries bounded packets. The application reads images as chunks of at most 65,536 bytes and uploads the pixels as a native texture. A no-change response avoids invalidating the scene on an idle tick.
+6. [files.blood](src/files.blood) draws the tab strip, paths and folder views. [files.py](../guest/native/files.py) snapshots per-tab state and shares one clipboard per window. [discovery.py](../guest/native/discovery.py) searches in the background and rejects stale matches before opening a file.
+7. [overview.blood](src/overview.blood) displays four desks and handles window selection. [spaces.py](../guest/native/spaces.py) checks the current X11 client before activation or transfer. Snapshots stay in memory for one Overview session.
+8. [channel.c](channel.c) carries bounded packets. The application reads images as chunks of at most 65,536 bytes and uploads the pixels as a native texture. A no-change response avoids invalidating the scene on an idle tick.
 
 The earlier web interface remains an optional application. It uses its existing loopback service and WebAssembly. The Mac launcher uses Swift and Apple Virtualization.
 
@@ -35,6 +47,6 @@ export BLOOD=/opt/blood/blood
 sh surface/build.sh
 ```
 
-Use `sh surface/build.sh --offline` with a populated Blood package cache. This was the tested build path. Copy the resulting guest/native/cove back to the Mac project if working on a second machine. Rebuild the ISO in a fresh output directory with `./build.sh dist` and run `python3 tests/verify.py dist`.
+Use `sh surface/build.sh --offline` with a populated Blood package cache. This was the tested build path. Copy both guest/native/cove and guest/native/cove-gallery back to the Mac project if working on a second machine. Rebuild the ISO in a fresh output directory with `./build.sh dist` and run `python3 tests/verify.py dist`.
 
 [Verification](../tests/README.md) has instructions for exercising the live windows and panels. [Utilities](../utilities/README.md) covers the separate shell WebAssembly module.

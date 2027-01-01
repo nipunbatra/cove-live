@@ -1,5 +1,30 @@
 # Cove Live
 
+## 0.8.0 · 1 January 2027
+
+[Desktop tour](https://nipunbatra.github.io/cove-live/) · [Cove UI](surface/blood-ui/) · [Audit](docs/AUDIT.md) · [Test report](tests/README.md)
+
+The 0.6, 0.7 and 0.8 milestones ship together in one ARM64 image. On Apple silicon, the 0.8 launcher creates a separate data disk. Earlier disks stay in place. Files and installed packages do not migrate automatically.
+
+### 0.8 · Cove UI
+
+- Added a shared Blood package with its own manifest, tests, documentation and a standalone Gallery. Try `app:gallery` from F9. Rename a sample, change accents or compare light and dark controls without touching your settings.
+- Applied the shared palette and control styles to the native desktop. Open Cove windows follow appearance changes. Settings adds stronger contrast, reduced motion and three interface sizes. The Dock respects reduced motion.
+- Added the Tide wallpaper and new icons for workspace controls and the gallery. Replaced the website tour with 12 captures from the running desktop.
+- Added 33 Blood tests and 44 navigation and service tests since 0.5, bringing the total to 293. Added a guest keyboard test and a repeatable search timing script.
+
+### 0.7 · Four workspaces
+
+- F8 and the menu bar’s Desk button open Workspace Overview. Choose a window to bring it forward. Select a window and choose another desk to move it there.
+- Ctrl+Alt+1 through 4 switches desktops. Add Shift to send the focused window.
+- The overview shows snapshots from the current desk and icons for other windows. It checks the window identity again before moving or activating it.
+
+### 0.6 · Files and search
+
+- Files now holds up to six tabs per window. Tabs keep separate navigation history, search, sorting and view settings. Copy and paste work across tabs.
+- Use Ctrl+L to jump to a path, Ctrl+Return to open a selected folder in another tab, and Ctrl+Tab or Ctrl+Shift+Tab to cycle. Breadcrumbs, a visible sort direction and keyboard navigation complement the sidebar.
+- F9 or Ctrl+Space searches apps, guest files, small text files, settings and calendar events. Try `text:solar` or `setting:contrast`. Right-click a file result to show its folder. A new query cancels the previous scan.
+
 ## 0.5 · 1 January 2027
 
 [Tour the desktop](https://nipunbatra.github.io/cove-live/) · [Desktop audit](docs/AUDIT.md) · [Verification](tests/README.md)

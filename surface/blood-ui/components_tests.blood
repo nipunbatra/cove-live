@@ -1,0 +1,38 @@
+namespace coveui
+
+test "default scale" { assert scale(0)==1000 }
+test "medium scale" { assert scale(1)==1100 }
+test "large scale" { assert scale(2)==1200 }
+test "unknown scale cannot exceed the large setting" { assert scale(4294967295)==1200 }
+test "empty navigation has no predecessor" { assert next(0,0,false)==0 }
+test "one option wraps in either direction" { assert next(0,1,true)==0 && next(0,1,false)==0 }
+test "next wraps on last item" { assert next(3,4,true)==0 }
+test "previous wraps on first item" { assert next(0,4,false)==3 }
+test "next and previous are inverse" {
+    for n in 1..65 {
+        for i in 0..n {
+            let k=i.to_u32()
+            let size=n.to_u32()
+            assert next(next(k,size,true),size,false)==k
+        }
+    }
+}
+test "contrast changes field thickness" {
+    let light=palette(Appearance {})
+    let high=palette(Appearance {strong:true})
+    assert field(high,13.0).border_w>field(light,13.0).border_w
+}
+test "dark buttons define keyboard focus" {
+    let p=palette(Appearance {dark:true})
+    assert button(p,true).pressed_border.is_some() && button(p,false).pressed_color.is_some()
+}
+test "selection has an outline in high contrast" {
+    let st=selection(palette(Appearance {strong:true}),true)
+    assert st.border_w>1.0 && st.border.is_some()
+}
+test "all accent indices are bounded" {
+    for i in 0..15 {
+        let p=palette(Appearance {dark:i%2==0,accent:i.to_u32()})
+        assert button(p,true).bg.is_some()
+    }
+}

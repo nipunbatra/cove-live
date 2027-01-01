@@ -1,0 +1,45 @@
+namespace cove
+
+test "navigation packet stays out of the file listing" {
+    let s=State {rows:Vec.new<Row>()}
+    receive(mut s,"navigation\t2\t4\t/home/cove/Downloads\t1\t1\t1\t0\ntab\t0\t20\tHome")
+    assert s.nav.id==2 && s.nav.icon==4 && s.rows.len()==1
+    assert column_name(s,1,"Date")=="Date  (desc)"
+    assert column_name(s,2,"Size")=="Size"
+}
+test "ascending name label" {
+    let s=State {rows:Vec.new<Row>(),nav:Row {hint:"0"}}
+    assert column_name(s,0,"Name")=="Name  (asc)"
+}
+test "tab strip renders compact and regular widths" {
+    let s=State {rows:Vec.new<Row>()}
+    receive(mut s,"window\t1\t0\tFiles\tSearch\t1\tProjects\nnavigation\t0\t6")
+    for i in 0..6 { s.rows.push(Row {kind:"tab",id:i.to_u32(),title:"A very long folder name — 🌈",value:1}) }
+    assert s.nav.icon==6 && s.rows.len()==6
+    preview(s,692.0,406.0)
+    preview(s,992.0,614.0)
+}
+test "search with pending provider" {
+    assert_surface(6,800.0,540.0,"Search","theme\t0\t1\t\tweather\noptions4\t1")
+}
+test "global search with paths and settings" {
+    assert_surface(6,620.0,440.0,"Search","theme\t1\t1\t\tDock\nresult\t1\t60\tDock\tSystem Settings\t0\tSetting\nresult\t2\t63\tDock notes\t~/Projects\t0\tFile")
+}
+test "empty overview" { assert_surface(18,710.0,445.0,"","options4\t1") }
+test "overview with previews and fallbacks" {
+    assert_surface(18,1010.0,600.0,"Files","options4\t1\t0\t\t\t30\nclient\t30\t30\tFiles\tFiles\t1\tpreview\nclient\t31\t31\tBash\tTerminal\t1\nclient\t32\t32\tCalc\tCalc\t2")
+}
+test "overview counts actual desks" {
+    let s=State {rows:Vec.new<Row>()}
+    receive(mut s,"client\t30\t30\tFiles\tFiles\t1\nclient\t31\t31\tBash\tTerminal\t1\nclient\t32\t32\tCalc\tCalc\t2")
+    assert desk_count(s,1)==2 && desk_count(s,2)==1 && desk_count(s,4)==0
+}
+test "workspaces use a standard interactive window" { assert !passive(18) && !refreshable(18) }
+test "search wakes to collect results" { assert refreshable(6) && !passive(6) }
+test "theme packet retains each preference" {
+    let p=parse("style\t1\t3\t1\t0\t2")
+    assert p.id==1 && p.icon==3 && p.title=="1" && p.hint=="0" && p.value==2
+}
+test "search count names a single match" { assert match_count(1,false)=="1 result" }
+test "search count handles empty and multiple" { assert match_count(0,false)=="0 results" && match_count(2,false)=="2 results" }
+test "pending search hides provisional count" { assert match_count(1,true)=="Searching…" }

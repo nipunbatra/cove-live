@@ -1,20 +1,18 @@
 """Restart panels independently. Leave application windows alone on theme changes."""
 import time,subprocess,os,sys
 from pathlib import Path
-from PIL import Image,ImageDraw
+from PIL import Image
 from core import HERE,CONFIG,read_settings
 
 def wallpaper(choice):
     if choice==3:
-        img=Image.new('RGB',(1920,1200),'#fc9559')
-        draw=ImageDraw.Draw(img)
-        for y,color,amp,phase in ((200,'#ea4b60',140,.7),(500,'#117ace',190,-1.3),(790,'#1d4696',120,.6)):
-            from math import sin
-            draw.polygon([(x,y+amp*sin(x/460+phase)) for x in range(1921)]+[(1920,1200),(0,1200)],fill=color)
+        from artwork import PB
+        dest=CONFIG/'wallpaper.png'
+        PB.new_from_file(str(HERE/'assets/tide.svg')).savev(str(dest),'png',['compression'],['1'])
     else:
         img=Image.open(HERE/'wallpapers'/('valley.webp','pacific.webp','summit.webp')[choice])
-    dest=CONFIG/'wallpaper.jpg'
-    img.convert('RGB').save(dest,quality=95)
+        dest=CONFIG/'wallpaper.jpg'
+        img.convert('RGB').save(dest,quality=95)
     subprocess.run(['xwallpaper','--zoom',str(dest)],check=False)
 
 def supervise():

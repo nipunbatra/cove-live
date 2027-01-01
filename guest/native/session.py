@@ -103,14 +103,33 @@ def read_exact(port,length):
 
 def serve(service,port):
     from artwork import icon
+    import time
+    from core import PREFS
+    next_style=0
+    stamp=None
     while True:
         try:
             n,=struct.unpack('<I',read_exact(port,4))
             if n>65536: break
             msg=read_exact(port,n).decode()
-            if msg=='panel':
+            if msg=='style':
+                result=b''
+                now=time.monotonic()
+                if now>=next_style:
+                    next_style=now+.42
+                    try: current=PREFS.stat().st_mtime_ns
+                    except OSError: current=0
+                    if current!=stamp:
+                        stamp=current
+                        p=read_settings()
+                        service.prefs=p
+                        result=row('style',p[30],p[31],p[52],p[53],p[51]).encode()
+            elif msg=='panel':
                 service.prepare_panel()
                 result=b'ok'
+            elif msg.startswith('snapshot\t'):
+                service.pixels=service.previews.get(int(msg.split('\t')[1]),b'')
+                result=b'ok' if service.pixels else b''
             elif msg.startswith('chunk\t'):
                 pos=int(msg.split('\t')[1])*65536
                 result=service.pixels[pos:pos+65536]
@@ -140,7 +159,10 @@ def main():
     else:
         from services import start
         service=start(name,sys.argv[2:])
-    if name in ('files','settings') and len(sys.argv)>2:
+    if name=='files' and len(sys.argv)>3 and sys.argv[2]=='--folder':
+        try: service.visit(Path(sys.argv[3]))
+        except (ValueError,OSError) as exc: service.sheet('Folder unavailable',str(exc))
+    elif name in ('files','settings') and len(sys.argv)>2:
         service.action(int(sys.argv[2]),0)
     path=HERE/('cove-'+name)
     if not path.exists(): path=HERE/'cove'

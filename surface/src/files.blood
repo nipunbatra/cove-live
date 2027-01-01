@@ -1,9 +1,23 @@
 namespace cove
 
-fn files(s:State,p:Paint,mut v:ui.View<Msg>,room:f32) {
+fn column_name(s:State,key:u32,title:str) -> str {
+    if s.nav.hint.is_empty() || value(s.nav.hint)!=key { return title.clone() }
+    if s.nav.value==1 { "${title}  (desc)" } else { "${title}  (asc)" }
+}
+fn files(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
     // Blood maps the primary shortcut modifier to Control on Linux.
     let ctrl=ui.Mods { cmd:true }
     v.key(.Enter,ui.Mods {},.Act(100,s.selected))
+    v.key(.Char {ch:'t'},ctrl,.Act(112,0))
+    v.key(.Char {ch:'l'},ctrl,.Act(116,0))
+    v.key(.Tab,ctrl,.Act(115,0))
+    v.key(.Tab,ui.Mods {cmd:true,shift:true},.Act(117,0))
+    v.key(.Enter,ctrl,.Act(118,s.selected))
+    v.key(.Up,ctrl,.Act(12,0))
+    v.key(.Left,ctrl,.Act(10,0))
+    v.key(.Right,ctrl,.Act(11,0))
+    v.key(.Char {ch:'1'},ctrl,.Act(14,0))
+    v.key(.Char {ch:'2'},ctrl,.Act(13,0))
     v.key(.Space,ui.Mods {},.Act(26,s.selected))
     v.key(.F { n:2 },ui.Mods {},.Act(20,s.selected))
     v.key(.F { n:5 },ui.Mods {},.Act(60,0))
@@ -17,29 +31,33 @@ fn files(s:State,p:Paint,mut v:ui.View<Msg>,room:f32) {
     v.key(.Down,ui.Mods {},.Act(106,s.selected))
     v.key(.Up,ui.Mods {},.Act(107,s.selected))
     let header=v.style(ui.Style { bg:.Some(ui.Color.clear()),pad:ui.Insets.xy(0.0,0.0), color:.Some(p.muted),font:ui.Font.sized(12.0,ui.FACE_MEDIUM),hover_color:.Some(p.tint) })
+    let detailed=room>=630.0
     let head=fill(mut v,p.paper,0.0)
     v.row("crumb",ui.Box { h:.Fixed(34.0),align:.Center,gap:8.0,pad:ui.Insets.xy(18.0,0.0),style:head }) { mut v =>
         for i in 0..s.rows.len() {
             let r=s.rows[i]
-            if r.kind=="path" { v.button_styled("p${i}",r.title,header,.Act(105,r.id)) }
+            if r.kind=="path" { v.button_styled("p${i}",fit(mut v,r.title,(room-94.0)/3.0,12.0),header,.Act(105,r.id)) }
         }
+        v.space()
+        if s.page==6 { line(mut v,"readonly","Read only",p.muted,12.0,true) }
+        else { v.button_styled("location","Go to Folder…",header,.Act(116,0)) }
     }
     if !s.grid {
         v.row("columns",ui.Box { h:.Fixed(31.0),align:.Center,pad:ui.Insets.xy(20.0,0.0),style:head }) { mut v =>
-            v.button_styled("name","Name",header,.Act(102,0))
+            v.button_styled("name",column_name(s,0,"Name"),header,.Act(102,0))
             v.space()
             v.row("date",ui.Box { w:.Fixed(155.0) }) { mut v =>
-                v.button_styled("date","Date Modified",header,.Act(102,1))
+                v.button_styled("date",column_name(s,1,"Date Modified"),header,.Act(102,1))
             }
             v.row("size",ui.Box { w:.Fixed(96.0) }) { mut v =>
-                v.button_styled("size","Size",header,.Act(102,2))
+                v.button_styled("size",column_name(s,2,"Size"),header,.Act(102,2))
             }
-            v.row("type",ui.Box { w:.Fixed(94.0) }) { mut v =>
-                v.button_styled("kind","Kind",header,.Act(102,3))
+            if detailed { v.row("type",ui.Box { w:.Fixed(94.0) }) { mut v =>
+                v.button_styled("kind",column_name(s,3,"Kind"),header,.Act(102,3)) }
             }
         }
     }
-    v.scroll("items${s.page}.${s.query}",ui.Box { h:.Fill,style:head,pad:ui.Insets.xy(10.0,5.0) }) { mut v =>
+    v.scroll("items${s.nav.id}.${s.nav.title}.${s.query}",ui.Box { h:.Fill,style:head,pad:ui.Insets.xy(10.0,5.0) }) { mut v =>
         if s.grid {
             let cols=std.num.max<u64>(3,((room-30.0)/126.0).to_u64())
             let width=(room-38.0)/cols.to_f32()
@@ -79,18 +97,18 @@ fn files(s:State,p:Paint,mut v:ui.View<Msg>,room:f32) {
                 v.on_right_click(.Act(101,r.id))
                 image(mut v,s,"badge",r.icon,23.0,23.0)
                 v.spacer("gap",.Fixed(9.0),.Fixed(1.0))
-                line(mut v,"name",fit(mut v,r.title,room-446.0,13.0),if active { p.white } else { p.ink },13.0,false)
+                line(mut v,"name",fit(mut v,r.title,if detailed {room-431.0} else {room-337.0},13.0),if active { p.white } else { p.ink },13.0,false)
                 v.space()
                 v.text_box("date",r.hint,.Fixed(155.0),.Hug,dim)
                 v.text_box("size",r.extra,.Fixed(96.0),.Hug,dim)
-                v.text_box("kind",r.tail,.Fixed(94.0),.Hug,dim)
+                if detailed { v.text_box("kind",r.tail,.Fixed(94.0),.Hug,dim) }
             }
         }
     }
     pager(s,p,mut v)
 }
 
-fn pager(s:State,p:Paint,mut v:ui.View<Msg>) {
+fn pager(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
     for i in 0..s.rows.len() {
         let r=s.rows[i]
         if r.kind!="pager" { continue }
@@ -98,6 +116,38 @@ fn pager(s:State,p:Paint,mut v:ui.View<Msg>) {
             if r.id>1 { chip(mut v,p,"previous","Previous",false,.Act(103,0)) }
             line(mut v,"page",r.title,p.muted,12.0,false)
             if r.id<r.value { chip(mut v,p,"next","Next",false,.Act(104,0)) }
+        }
+    }
+}
+
+fn tabs(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
+    let n=std.num.max<u32>(1,s.nav.icon)
+    let cell=(room-56.0)/n.to_f32()
+    v.row("tabs",ui.Box {h:.Fixed(37.0),gap:2.0,pad:ui.Insets.xy(6.0,3.0),align:.Center,style:fill(mut v,p.rail,0.0)}) { mut v =>
+        for i in 0..s.rows.len() {
+            let r=s.rows[i]
+            if r.kind!="tab" { continue }
+            let active=r.value==1
+            let bg=if active { p.paper } else { ui.Color.clear() }
+            let close=if n>1 { 26.0 } else { 0.0 }
+            let st=v.style(ui.Style {bg:.Some(bg),hover_bg:.Some(if active {bg} else {p.shade}),radius:7.0})
+            v.row_ix(i,ui.Box {w:.Fixed(cell-2.0),h:.Fill,style:st,align:.Center}) { mut v =>
+                v.row("switch",ui.Box {w:.Fixed(cell-close-3.0),h:.Fill,align:.Center,justify:.Center,gap:6.0}) { mut v =>
+                    v.on_click(.Act(113,r.id))
+                    v.describe_label(r.hint)
+                    if cell>128.0 { image(mut v,s,"folder",20,17.0,17.0) }
+                    let space=cell-close-if cell>128.0 {41.0} else {12.0}
+                    line(mut v,"text",fit(mut v,r.title,space,12.5),if active {p.ink} else {p.muted},12.5,active)
+                }
+                if n>1 {
+                    v.button_styled("close","×",v.style(ui.Style {color:.Some(p.muted),hover_bg:.Some(p.line),radius:5.0,pad:ui.Insets.xy(5.0,1.0)}),.Act(114,r.id))
+                    v.describe_label("Close ${r.title}")
+                }
+            }
+        }
+        if n<6 {
+            v.button_styled("add","+",v.style(ui.Style {color:.Some(p.ink),font:ui.Font.sized(20.0,ui.FACE_REGULAR),hover_bg:.Some(p.line),radius:6.0,pad:ui.Insets.xy(9.0,0.0)}),.Act(112,0))
+            v.describe_label("New tab")
         }
     }
 }

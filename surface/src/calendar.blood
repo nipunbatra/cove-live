@@ -63,7 +63,7 @@ fn marked(s:State,date:u32) -> bool {
     }
     false
 }
-fn month_grid(s:State,p:Paint,mut v:ui.View<Msg>,date:u32,mini:bool,w:f32,h:f32) {
+fn month_grid(s:State,p:coveui.Palette,mut v:ui.View<Msg>,date:u32,mini:bool,w:f32,h:f32) {
     let y=date/10000
     let m=date/100%100
     let start=month_start(y,m)
@@ -105,7 +105,7 @@ fn month_grid(s:State,p:Paint,mut v:ui.View<Msg>,date:u32,mini:bool,w:f32,h:f32)
         }
     }
 }
-fn calendar(s:State,p:Paint,mut v:ui.View<Msg>) {
+fn calendar(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
     shortcut(mut v)
     v.key(.Left,ui.Mods {cmd:true},.Act(4,0))
     v.key(.Right,ui.Mods {cmd:true},.Act(5,0))

@@ -1,0 +1,75 @@
+namespace coveui
+
+// Cove UI has no dependencies on the Linux services or the desktop's message type.
+pub struct Palette {
+    paper:ui.Color, bg:ui.Color, rail:ui.Color, ink:ui.Color, muted:ui.Color, line:ui.Color
+    tint:ui.Color, white:ui.Color, shade:ui.Color, strong:bool
+}
+pub fn ink(n:u32) -> ui.Color { ui.Color.from_rgb(n,1.0) }
+pub fn accent(n:u32) -> ui.Color {
+    let colors:[u32;7]=[0x086cd9,0x9151bd,0xd33779,0xcc4134,0xc86112,0x18834a,0x626c7c]
+    ink(colors[n.to_u64()%7])
+}
+@derive(Copy) pub struct Appearance { dark:bool=false, accent:u32=0, strong:bool=false }
+pub fn palette(theme:Appearance) -> Palette {
+    let dark=theme.dark
+    let index=theme.accent
+    let strong=theme.strong
+    let white=ink(0xffffff)
+    let text=if dark { ink(0xf6f7fc) } else { ink(0x1c2432) }
+    Palette {
+        paper:if dark {ink(0x30333c)} else {white},
+        bg:if dark {ink(0x21232b)} else {ink(0xf6f7fa)},
+        rail:if dark {ink(0x282c36)} else {ink(0xe8edf5)},
+        ink:text,white,tint:accent(index),strong,
+        muted:if strong { text } else if dark {ink(0xb7bfce)} else {ink(0x606a79)},
+        line:text.with_alpha(if strong {0.60} else {0.15}),
+        shade:text.with_alpha(if strong {0.12} else {0.05})
+    }
+}
+pub fn button(p:Palette,primary:bool) -> ui.Style {
+    ui.Style {
+        font:ui.Font.sized(12.5,ui.FACE_SEMIBOLD),
+        color:.Some(if primary {p.white} else {p.ink}),radius:7.5,
+        bg:.Some(if primary {p.tint} else {p.paper}),hover_bg:.Some(if primary {p.tint.with_alpha(0.85)} else {p.shade}),
+        border:.Some(if primary { p.tint } else { p.line }),border_w:if p.strong {1.5} else {0.8},
+        hover_border:.Some(p.tint),pressed_border:.Some(p.tint),pressed_bg:.Some(p.tint),pressed_color:.Some(p.white),
+        pad:ui.Insets.xy(12.0,5.5)
+    }
+}
+pub fn field(p:Palette,size:f32) -> ui.Style {
+    ui.Style { font:ui.Font.sized(size,ui.FACE_REGULAR),bg:.Some(p.paper),
+        color:.Some(p.ink),radius:9.0,border:.Some(p.line),border_w:if p.strong {2.0} else {1.3},
+        pressed_border:.Some(p.tint),hover_border:.Some(p.tint.with_alpha(0.65)),
+        caret_ink:.Some(p.tint),pad:ui.Insets.xy(12.0,0.0) }
+}
+pub fn selection(p:Palette,selected:bool) -> ui.Style {
+    let bg=if selected {p.tint.with_alpha(if p.strong {0.27} else {0.13})} else {ui.Color.clear()}
+    ui.Style { radius:9.0,bg:.Some(bg),hover_bg:.Some(if selected {bg} else {p.shade}),
+        border:.Some(if selected && p.strong {p.tint} else {ui.Color.clear()}),
+        pressed_border:.Some(p.tint),border_w:1.3 }
+}
+pub fn chip<M>(mut v:ui.View<M>,p:Palette,key:str,text:str,primary:bool,move msg:M) {
+    v.button_styled(key,text,v.style(button(p,primary)),move msg)
+}
+pub fn label<M>(mut v:ui.View<M>,key:str,text:str,c:ui.Color,pt:f32,bold:bool) {
+    let face=if bold {ui.FACE_SEMIBOLD} else {ui.FACE_REGULAR}
+    v.text(key,text,v.style(ui.Style {color:.Some(c),font:ui.Font.sized(pt,face)}))
+}
+pub fn clipped<M>(mut v:ui.View<M>,text:str,max:f32,pt:f32) -> str {
+    let f=ui.Font.sized(pt,ui.FACE_REGULAR)
+    if v.measure_text(text,f)<=max { return text.clone() }
+    let n=std.num.min<u64>(text.len(),(std.num.max<f32>(0.0,max)*3.0/pt).to_u64()+4)
+    while n>0 {
+        n-=1
+        if text.byte(n)>=128 && text.byte(n)<192 { continue }
+        if v.measure_text(text[..n],f)<=max-pt { return "${text[..n]}…" }
+    }
+    ""
+}
+pub fn scale(level:u32) -> u64 { 1000+std.num.min<u64>(level.to_u64(),2)*100 }
+pub fn next(current:u32,count:u32,forward:bool) -> u32 {
+    if count==0 { return 0 }
+    let n=count.to_u64()
+    ((current.to_u64()+if forward {1} else {n-1})%n).to_u32()
+}

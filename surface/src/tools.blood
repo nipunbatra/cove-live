@@ -71,7 +71,7 @@ fn term_event(w:ui.Window,mut s:State,e:ui.engine.HostEvent) -> bool needs {ui.W
     }
     true
 }
-fn previewer(s:State,p:Paint,mut v:ui.View<Msg>) {
+fn previewer(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
     shortcut(mut v)
     v.key(.Left,ui.Mods {},.Act(191,0))
     v.key(.Right,ui.Mods {},.Act(192,0))

@@ -51,7 +51,7 @@ const workspace = (()=>{
  actions.vmInstall=()=>native('install')
  actions.vmApp=(_,el)=>native('openApp',{id:el.dataset.vmapp})
  actions.vmProjects=()=>go('')
- actions.vmHelp=()=>dialogBox('<div class="about">'+art('cove')+'<h2>Cove Live 0.4</h2><p>Debian Linux · ARM64 · Cove 1.6</p><p>'+esc(status())+'</p><p>Use Projects in Files for real Linux files. Open a script in Studio, save it with Control + S and choose Run. Confirm in Linux Terminal.</p><p>F9 opens Linux Apps. Control + Option + T opens a new terminal. Option + Tab switches Linux windows. Control + Option + Left or Right tiles them. Up toggles zoom and Down minimizes.</p><p>Cove documents and the original Code and Cove Shell apps use browser storage. Use the copy actions to move text between them.</p>'+cmd('quitDialog','Done','class="btn primary"')+'</div>')
+ actions.vmHelp=()=>dialogBox('<div class="about">'+art('cove')+'<h2>Cove Live 0.8</h2><p>Debian Linux · ARM64 · Cove 1.6</p><p>'+esc(status())+'</p><p>Use Projects in Files for real Linux files. Open a script in Studio, save it with Control + S and choose Run. Confirm in Linux Terminal.</p><p>F9 opens Linux Apps. Control + Option + T opens a new terminal. Option + Tab switches Linux windows. Control + Option + Left or Right tiles them. Up toggles zoom and Down minimizes.</p><p>Cove documents and the original Code and Cove Shell apps use browser storage. Use the copy actions to move text between them.</p>'+cmd('quitDialog','Done','class="btn primary"')+'</div>')
  actions.vmUp=()=>go(parent(folder))
  actions.vmRefresh=()=>{refreshInfo();fetchFolder()}
  actions.vmCrumb=n=>go(folder.split('/').slice(0,+n).join('/'))

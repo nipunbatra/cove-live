@@ -29,11 +29,11 @@ with sync_playwright() as tools:
             elif href.startswith('https://'):
                 assert href.startswith('https://github.com/nipunbatra/cove-live'),href
             else: assert (site.parent/href).is_file(),href
-        for name in ('Cove-Live-arm64.iso','Cove-VM-0.5.zip','SHA256SUMS','CoveData.qcow2','CoveData.vdi','packages.tsv'):
-            assert page.locator(f'a[href="https://github.com/nipunbatra/cove-live/releases/download/v0.5.0/{name}"]').count()>0,name
+        for name in ('Cove-Live-arm64.iso','Cove-VM-0.8.zip','SHA256SUMS','CoveData.qcow2','CoveData.vdi','packages.tsv'):
+            assert page.locator(f'a[href="https://github.com/nipunbatra/cove-live/releases/download/v0.8.0/{name}"]').count()>0,name
         if 'COVE_SITE_SHOTS' in os.environ:
             page.screenshot(path=str(Path(os.environ['COVE_SITE_SHOTS'])/f'site-{width}.png'))
-        assert page.locator('#thumbs button').count()==10
+        assert page.locator('#thumbs button').count()==12
         for i,button in enumerate(page.locator('#thumbs button').all()):
             button.click()
             expect(button).to_have_attribute('aria-pressed','true')
@@ -42,6 +42,8 @@ with sync_playwright() as tools:
             assert page.locator('#current').evaluate('image => image.naturalWidth===1440')
             original=page.locator('#original').get_attribute('href')
             assert (site.parent/original).is_file(),original
+            assert original.removesuffix('.png').split('/')[-1]+'.webp' == page.locator('#current').get_attribute('src').split('/')[-1]
+            expect(page.locator('#position')).to_have_text(f'{i+1:02d} / 12')
         page.locator('#next').click()
         expect(page.locator('#caption')).to_have_text('Desktop')
         page.locator('#expand').click()
@@ -55,7 +57,7 @@ with sync_playwright() as tools:
         page.locator('[data-slide=workflow]').click()
         expect(page.locator('#description')).to_have_text('Text Editor & Terminal')
         page.locator('#close').click()
-        for key,title in [('native','Desktop'),('monitor','Activity Monitor')]:
+        for key,title in [('native','Desktop'),('gallery','Cove UI Gallery'),('files','Files')]:
             page.locator(f'[data-slide={key}]').click()
             expect(page.locator('#description')).to_have_text(title)
             page.keyboard.press('Escape')

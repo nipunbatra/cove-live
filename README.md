@@ -1,14 +1,14 @@
-# Cove Live 0.5 for Apple silicon
+# Cove Live 0.8 for Apple silicon
 
-[Desktop tour](https://nipunbatra.github.io/cove-live/) · [Changelog](CHANGELOG.md) · [Desktop audit](docs/AUDIT.md) · [Verification](tests/README.md) · [CoveKit](surface/README.md)
+[Desktop tour](https://nipunbatra.github.io/cove-live/) · [Changelog](CHANGELOG.md) · [Desktop audit](docs/AUDIT.md) · [Verification](tests/README.md) · [Cove UI](surface/blood-ui/) · [Architecture](surface/README.md)
 
-Cove Live boots Debian ARM64 into a native Blood desktop. Click a date on the desktop to plan the day, press F9 to calculate, or open Activity Monitor to see what is using the VM. Calendar, Calculator and Activity Monitor join Files, Settings, Software, Terminal, Preview and Text Editor as native Blood apps. Openbox manages window placement. The classic Firefox-hosted workspace remains available from the Cove menu.
+Cove Live boots Debian ARM64 into a native Blood desktop. Keep several folders open in Files, search across your home folder and organize windows on four desks. Try the shared controls in Cove UI Gallery. Firefox, LibreOffice and Thunderbird run alongside native Blood apps. Openbox manages window placement. The classic Firefox-hosted workspace remains available from the Cove menu.
 
-![Calendar and Calculator in the running VM](docs/images/native.png)
+![Six windows in Workspace Overview](docs/images/native.png)
 
-## Download Cove Live 0.5
+## Download Cove Live 0.8
 
-[Mac launcher ZIP](https://github.com/nipunbatra/cove-live/releases/download/v0.5.0/Cove-VM-0.5.zip) · [ARM64 ISO, 1.06 GB](https://github.com/nipunbatra/cove-live/releases/download/v0.5.0/Cove-Live-arm64.iso) · [SHA-256 checksums](https://github.com/nipunbatra/cove-live/releases/download/v0.5.0/SHA256SUMS) · [All release files](https://github.com/nipunbatra/cove-live/releases/tag/v0.5.0)
+[Mac launcher ZIP](https://github.com/nipunbatra/cove-live/releases/download/v0.8.0/Cove-VM-0.8.zip) · [ARM64 ISO, 1.06 GB](https://github.com/nipunbatra/cove-live/releases/download/v0.8.0/Cove-Live-arm64.iso) · [SHA-256 checksums](https://github.com/nipunbatra/cove-live/releases/download/v0.8.0/SHA256SUMS) · [All release files](https://github.com/nipunbatra/cove-live/releases/tag/v0.8.0)
 
 Download **both** the ISO and the launcher for Apple silicon. The launcher ZIP contains the Mac app and a blank disk seed. Keep the ISO filename unchanged. The GitHub source archives contain the build project. For the browser-based desktop, see [Cove OS](https://github.com/nipunbatra/cove-os).
 
@@ -16,8 +16,8 @@ To verify the two downloads before extraction, run `python3 tests/downloads.py ~
 
 ## First boot
 
-1. Extract **Cove-VM-0.5.zip**. Keep **Cove VM.app** alongside **Cove-Live-arm64.iso**.
-2. Open **Cove VM.app** on an Apple silicon Mac with macOS 14 or later. The app has an ad hoc signature and no Apple notarization. If you prefer a local build, download [CoveData.tar.gz](https://github.com/nipunbatra/cove-live/releases/download/v0.5.0/CoveData.tar.gz) into the repository root and run `sh mac/build.sh` with Command Line Tools installed.
+1. Extract **Cove-VM-0.8.zip**. Keep **Cove VM.app** alongside **Cove-Live-arm64.iso**.
+2. Open **Cove VM.app** on an Apple silicon Mac with macOS 14 or later. The app has an ad hoc signature and no Apple notarization. If you prefer a local build, download [CoveData.tar.gz](https://github.com/nipunbatra/cove-live/releases/download/v0.8.0/CoveData.tar.gz) into the repository root and run `sh mac/build.sh` with Command Line Tools installed.
 3. Let the default entry boot. Click in the guest, open Terminal and run `cove-status`. Check for **Persistent session** before doing work. The VM uses 4 GiB RAM, up to four virtual CPUs, NAT networking and a sparse 12 GiB disk.
 4. Save your work, then choose **Cove VM → Shut Down Cove** on the Mac or **Cove → Power Off…** in Linux. Wait for the window to close. Run only one instance per data disk.
 
@@ -29,6 +29,14 @@ Open Files from the Dock. Select **readings.csv** and press Space to inspect the
 
 ![Python source and output on the Cove desktop](docs/images/workflow.png)
 
+## Three things to try in 0.8
+
+1. **Files**. Open Projects, press Ctrl+T, then Ctrl+L and enter `~/Downloads`. Ctrl+Tab cycles forward and Ctrl+Shift+Tab cycles backward. Ctrl+Return opens a selected folder in a tab. Ctrl+W closes the current tab or the final window. Up to six tabs share a clipboard. Each keeps its own history, page, view, sort and query until you close the window. Use Ctrl+Left, Right or Up to go back, forward or up. Ctrl+1 selects icons and Ctrl+2 selects the list.
+2. **Search**. Press F9 or Ctrl+Space. Try `text:solar`, `file:ext:csv`, `app:gallery`, `setting:contrast` or `event:review`. Select a result with the arrows and press Return. Right-click a file to open its containing folder. Global search scans visible files in Home, skipping symlinks. It checks up to 12,000 entries, collects up to 3,000 matches and displays up to 40 file hits. Text matching reads files up to 256 KiB. Search a shared Mac folder directly from Files.
+3. **Workspaces**. Press F8 or click Desk in the menu bar. Click a preview to activate the window. Select a window, choose another desk and click Move Here. Left and Right inspect desks and Return opens the chosen desk. Ctrl+Alt+1 through 4 switches directly. Add Shift to send the focused window. The overview lists up to 32 windows, with snapshots for up to nine visible windows on the current desk and icons elsewhere.
+
+![Cove Files with three tabs](docs/images/files.png)
+
 ## Everyday controls
 
 | Action | How |
@@ -37,7 +45,7 @@ Open Files from the Dock. Select **readings.csv** and press Space to inspect the
 | Plan a day | Click the clock, click a date in Today or press Ctrl+Alt+Y. Type an event and press Return. Click the entry to edit it or click × and confirm to delete. Ctrl+Left and Ctrl+Right change months. |
 | Calculate | Press F9, type `23 * 5` and press Return. Ctrl+Alt+K opens Calculator. Use Ctrl+C to copy, Escape to clear and Ctrl+W to close. |
 | Check resources | Ctrl+Alt+M. Click a column to sort, search for a PID or process name, or pause the graphs. |
-| Adjust sound and appearance | Click the sliders beside the clock. Dark Mode applies to newly opened windows. |
+| Adjust sound and appearance | Click the sliders beside the clock. Appearance updates open Cove windows. Settings offers 100%, 110% and 120% interface sizes, increased contrast and reduced motion. Panels keep their own sizing. |
 | Switch windows | Alt+Tab. Click a Dock icon to launch, raise or minimize. Right-click for window choices. |
 | Use two apps | Ctrl+Alt+Left or Right tiles. Up toggles maximize. Down minimizes. Double-click a title bar to maximize or restore. |
 | Open Files, Settings or Terminal | Ctrl+Alt+E, Ctrl+Alt+S or Ctrl+Alt+T. Terminal Here starts in the current folder. |
@@ -79,9 +87,9 @@ Use `python -m pip install` in the activated environment for extra libraries. Pa
 
 ## Storage, backups and other VMs
 
-The launcher uses [Apple Virtualization](https://developer.apple.com/documentation/virtualization/running-linux-in-a-virtual-machine) and creates `~/Library/Application Support/Cove Live 0.5/CoveData.raw`. All 0.5 launchers for this Mac user share that path. Run one at a time. Disks from versions 0.1 through 0.4 stay separate. No migration runs. Use **Show Virtual Disk** and back up the directory while fully shut down.
+The launcher uses [Apple Virtualization](https://developer.apple.com/documentation/virtualization/running-linux-in-a-virtual-machine) and creates `~/Library/Application Support/Cove Live 0.8/CoveData.raw`. All 0.8 launchers for this Mac user share that path. Run one at a time. Disks from versions 0.1 through 0.5 stay separate. No migration runs. Use **Show Virtual Disk** and back up the directory while fully shut down.
 
-[Debian persistence](https://manpages.debian.org/trixie/live-boot-doc/persistence.conf.5.en.html) stores changes on top of the ISO. **Temporary session** ignores that disk. Without a matching data disk, changes disappear at shutdown. Download the blank disk templates from [Releases](https://github.com/nipunbatra/cove-live/releases/tag/v0.5.0).
+[Debian persistence](https://manpages.debian.org/trixie/live-boot-doc/persistence.conf.5.en.html) stores changes on top of the ISO. **Temporary session** ignores that disk. Without a matching data disk, changes disappear at shutdown. Download the blank disk templates from [Releases](https://github.com/nipunbatra/cove-live/releases/tag/v0.8.0).
 
 Use an ARM64 Linux UEFI VM with 4 GiB RAM and 2–4 CPUs. Attach the ISO first as optical media and leave it connected. The persistence templates have a filesystem but no bootloader. Give each VM a separate writable copy. Do not attach personal drives.
 
@@ -94,9 +102,9 @@ Use an ARM64 Linux UEFI VM with 4 GiB RAM and 2–4 CPUs. Attach the ISO first a
 
 ## Build and extend
 
-[Blood UI sources](surface/src/) implement the native windows, layouts, keyboard controls, text buffer, undo and redo, and image rendering. [Guest adapters](guest/native/) provide the PTY and terminal emulation, filesystem, desktop entry lookup, PDF decoding, notification service and window operations. A small C bridge connects each window to a private local socket. Picom composites the windows. The Mac VM launcher uses Swift. The [classic workspace](source/) retains its HTML interface and separate [Blood WebAssembly utilities](utilities/README.md).
+[Cove UI](surface/blood-ui/) and the [desktop sources](surface/src/) implement the native windows, layouts, keyboard controls, text buffer, undo and redo, and image rendering. [Guest adapters](guest/native/) provide the PTY and terminal emulation, filesystem, desktop entry lookup, PDF decoding, notification service and window operations. A small C bridge connects each window to a private local socket. Picom composites the windows. The Mac VM launcher uses Swift. The [classic workspace](source/) retains its HTML interface and separate [Blood WebAssembly utilities](utilities/README.md).
 
-The repository includes the compiled Linux runtime under `guest/native` and the classic WebAssembly utilities. To rebuild them, follow the [CoveKit instructions](surface/README.md). Use `sh utilities/build.sh` for the classic WebAssembly library. Build the VM and a new ISO on Apple silicon with Docker, the macOS SDK and Command Line Tools.
+The repository includes the compiled Linux runtime under `guest/native` and the classic WebAssembly utilities. To rebuild them, follow the [native build instructions](surface/README.md). Use `sh utilities/build.sh` for the classic WebAssembly library. Build the VM and a new ISO on Apple silicon with Docker, the macOS SDK and Command Line Tools.
 
 ```sh
 ./build.sh dist
