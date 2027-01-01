@@ -1,6 +1,8 @@
 const shots = [
-  ["native","Desktop","Cove Files and Preview in dark mode with the Dock below"],
+  ["native","Desktop","Calendar and Calculator open side by side on the Pacific desktop"],
   ["desktop","Today & Dock","Cove desktop with the Dock, menu bar and Today widget"],
+  ["controls","Control Center","Control Center with volume, dark appearance and app shortcuts"],
+  ["monitor","Activity Monitor","Live CPU and memory graphs with processes sorted by CPU use"],
   ["launcher","Applications","Searchable grid of installed Linux applications"],
   ["files","Files","The Projects folder in Cove Files"],
   ["workflow","Text Editor & Terminal","Python source alongside the output in Bash"],

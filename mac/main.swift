@@ -16,11 +16,11 @@ final class Launcher: NSObject, NSApplicationDelegate, @preconcurrency VZVirtual
     var done = false
     var shareLabel: NSMenuItem!
     var stopSharing: NSMenuItem!
-    private let title = "Cove Live 0.4  ·  Linux workspace"
+    private let title = "Cove Live 0.5  ·  Linux workspace"
     var storage: URL {
         if testMode { return URL(fileURLWithPath: CommandLine.arguments[2], isDirectory: true) }
         return files.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Cove Live 0.4", isDirectory: true)
+            .appendingPathComponent("Cove Live 0.5", isDirectory: true)
     }
     func applicationDidFinishLaunching(_ notification: Notification) {
         do {

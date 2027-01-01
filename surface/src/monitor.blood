@@ -1,0 +1,116 @@
+namespace cove
+
+struct Meter {
+    cpu:[u32;36]=[0u32;36], memory:[u32;36]=[0u32;36]
+    field:u32=1, ascending:bool=false, paused:bool=false, filter:str=""
+}
+fn ratio(part:u32,total:u32) -> u32 {
+    if total==0 { return 0 }
+    std.num.min<u64>(100,part.to_u64()*100/total.to_u64()).to_u32()
+}
+fn advance(mut m:Meter,card:Row) {
+    for i in 0..35 {
+        m.cpu[i]=m.cpu[i+1]
+        m.memory[i]=m.memory[i+1]
+    }
+    m.cpu[35]=ratio(card.id,card.icon)
+    m.memory[35]=ratio(value(card.title),value(card.hint))
+}
+fn process_order(s:State) -> Vec<u64> {
+    let order=Vec.with_capacity<u64>(s.rows.len())
+    let lower=std.text.ascii_lower_str(s.meter.filter.trim())
+    for i in 0..s.rows.len() {
+        let r=s.rows[i]
+        if !lower.is_empty() && !std.text.ascii_lower_str(r.title).contains(lower) && !"${r.id}".contains(lower) { continue }
+        let score=match s.meter.field {
+            1 => r.value
+            2 => value(r.extra)
+            3 => r.icon
+            _ => r.id
+        }
+        let rank=if s.meter.ascending {score} else {4294967295u32-score}
+        order.push(rank.to_u64()*65536+i)
+    }
+    order.sort()
+    move order
+}
+fn graph(mut v:ui.View<Msg>,p:Paint,key:str,name:str,sub:str,series:[u32;36],tone:ui.Color,w:f32) {
+    let dx=(w-32.0)/36.0
+    v.col(key,ui.Box {w:.Fixed(w),h:.Fixed(122.0),gap:9.0,pad:ui.Insets.xy(15.0,12.0),style:fill(mut v,p.paper,13.0)}) { mut v =>
+        v.row("stats",ui.Box {h:.Fixed(24.0),align:.Center,gap:10.0}) { mut v =>
+            line(mut v,"name",name,p.ink,16.0,true)
+            v.space()
+            line(mut v,"metric","${series[35]}%",tone,20.0,true)
+        }
+        v.row("chart",ui.Box {h:.Fixed(38.0),align:.End}) { mut v =>
+            for i in 0..36 {
+                v.col_ix(i,ui.Box {w:.Fixed(dx),h:.Fill,justify:.End,style:fill(mut v,tone.with_alpha(0.07),0.0)}) { mut v =>
+                    v.rect("bar",ui.Box {w:.Fixed(dx-1.5),h:.Fixed(1.0+series[i].to_f32()*0.37),style:fill(mut v,tone,1.5)})
+                }
+            }
+        }
+        line(mut v,"detail",sub,p.muted,12.0,false)
+    }
+}
+fn memory_text(kib:u32) -> str {
+    let tenth=kib.to_u64()*10/1024
+    "${tenth/10}.${tenth%10} MiB"
+}
+fn sort_field(mut v:ui.View<Msg>,s:State,p:Paint,k:u32,title:str,w:f32) {
+    let active=s.meter.field==k
+    let arrow=if !active {""} else if s.meter.ascending {"  (asc)" } else {"  (desc)"}
+    v.row("col${k}",ui.Box {w:.Fixed(w),h:.Fill,align:.Center}) { mut v =>
+        v.on_click(.Act(k,0))
+        line(mut v,"field","${title}${arrow}",if active {p.tint} else {p.muted},12.0,true)
+    }
+}
+fn monitor(s:State,p:Paint,mut v:ui.View<Msg>) {
+    shortcut(mut v)
+    let width=v.width()-40.0
+    let order=process_order(s)
+    let card=s.card
+    let paused=s.meter.paused
+    let n=order.len()
+    v.col("monitor",ui.Box {h:.Fill,pad:ui.Insets.xy(20.0,16.0),gap:9.0,style:fill(mut v,p.bg,0.0)}) { mut v =>
+        v.row("toolbar",ui.Box {h:.Fixed(44.0),align:.Center,gap:12.0}) { mut v =>
+            line(mut v,"title","Processes",p.ink,20.0,true)
+            line(mut v,"count","${n} of ${card.extra}",p.muted,12.0,false)
+            v.space()
+            chip(mut v,p,"pause",if paused {"Resume"} else {"Pause"},paused,.Act(5,0))
+            v.col("find",ui.Box {w:.Fixed(225.0)}) { mut v =>
+                search_field(mut v,p,s.meter.filter,"Search name or PID")
+            }
+        }
+        v.row("history",ui.Box {h:.Fixed(122.0),gap:14.0}) { mut v =>
+            graph(mut v,p,"cpu","CPU","${card.value} cores   ·   36 samples",s.meter.cpu,rgb(0x2488ec),(width-14.0)/2.0)
+            graph(mut v,p,"ram","Memory","${card.title} of ${card.hint} MiB in use",s.meter.memory,rgb(0x11ac86),(width-14.0)/2.0)
+        }
+        v.row("labels",ui.Box {h:.Fixed(30.0),align:.Center,pad:ui.Insets.xy(12.0,0.0)}) { mut v =>
+            line(mut v,"name","Process Name",p.muted,12.0,true)
+            v.space()
+            sort_field(mut v,s,p,2,"CPU",92.0)
+            sort_field(mut v,s,p,1,"Memory",126.0)
+            sort_field(mut v,s,p,3,"Threads",96.0)
+            sort_field(mut v,s,p,4,"PID",76.0)
+        }
+        v.scroll("list",ui.Box {h:.Fill}) { mut v =>
+            for j in 0..n {
+                let r=s.rows[order[j]%65536]
+                let ticks=std.num.max<u64>(1,card.icon.to_u64())
+                let usage=value(r.extra).to_u64()*1000/ticks
+                v.row_ix(j,ui.Box {h:.Fixed(31.0),pad:ui.Insets.xy(12.0,0.0),align:.Center,style:fill(mut v,if j%2==0 {p.paper} else {p.bg},6.0)}) { mut v =>
+                    line(mut v,"name",fit(mut v,r.title,width-430.0,13.0),p.ink,13.0,false)
+                    v.space()
+                    let cells:[str;4]=["${usage/10}.${usage%10}% ",memory_text(r.value),"${r.icon}","${r.id}"]
+                    let sizes:[f32;4]=[92.0,126.0,96.0,76.0]
+                    for i in 0..4 {
+                        v.row_ix(i,ui.Box {w:.Fixed(sizes[i]),h:.Fill,align:.Center}) { mut v =>
+                            line(mut v,"value",cells[i],p.ink,12.5,false)
+                        }
+                    }
+                }
+            }
+        }
+        line(mut v,"status",if paused {"Sampling paused"} else {"Updated every second   ·   CPU shows a share of all cores"},p.muted,12.0,false)
+    }
+}

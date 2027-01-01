@@ -1,5 +1,17 @@
 # Cove Live
 
+## 0.5 · 1 January 2027
+
+[Tour the desktop](https://nipunbatra.github.io/cove-live/) · [Desktop audit](docs/AUDIT.md) · [Verification](tests/README.md)
+
+- **Calendar** shares its Blood month grid with Today. Pick any date, save a local event, edit its title or confirm deletion. The menu-bar clock opens the full month.
+- **Calculator** supports the keyboard, copy, percentages and immediate arithmetic. Type `23 * 5` in Applications and press Return to continue with the result.
+- **Activity Monitor** plots CPU and memory, filters by name or PID, and sorts by CPU, resident memory, thread count and PID. Pause freezes the readings.
+- **Control Center** puts sound, mute, Do Not Disturb, dark appearance and app shortcuts behind the sliders beside the clock.
+- **Desktop** opens on the Pacific wallpaper with a translucent menu bar and Dock, a separate Trash section, a calendar icon that follows the guest date, compact buttons and quieter Files selection colors. Galculator keeps its Linux name.
+- **Verification** adds 40 Blood checks, 26 adapter tests and a guest smoke script for the three new windows. The website gallery uses screenshots from the running ISO.
+- **Storage** uses a separate 0.5 disk. Keep the previous VM to access older work. There is no automatic migration.
+
 ## 0.4 · 31 December 2026
 
 [Desktop tour](https://nipunbatra.github.io/cove-live/) · [Release guide](README.md) · [Test report](tests/README.md)

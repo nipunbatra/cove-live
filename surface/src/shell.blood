@@ -5,17 +5,22 @@ fn shortcut(mut v:ui.View<Msg>) {
     v.key(.Char { ch:'w' },ui.Mods { cmd:true },.Quit)
 }
 fn dock(s:State,p:Paint,mut v:ui.View<Msg>) {
-    let glass=v.style(ui.Style { bg:.Some(if s.dark { rgb(0x272931) } else { rgb(0xe6e9ef) }),radius:20.0,
+    let glass=v.style(ui.Style { bg:.Some(if s.dark { rgb(0x272931) } else { rgb(0xdde8f5) }),radius:12.0,
         border:.Some(p.white.with_alpha(0.48)),border_w:0.9 })
     let size=s.card.id.to_f32()
     let n=std.num.max<u64>(1,s.rows.len())
-    let cell=(v.width()-20.0)/n.to_f32()
+    let cell=(v.width()-29.0)/n.to_f32()
     v.row("dock",ui.Box { h:.Fill,pad:ui.Insets.xy(10.0,0.0),align:.Center,style:glass }) { mut v =>
         for i in 0..s.rows.len() {
             let r=s.rows[i]
+            if i+1==s.rows.len() {
+                v.spacer("before",.Fixed(4.0),.Fixed(1.0))
+                v.rect("rule",ui.Box {w:.Fixed(1.0),h:.Fixed(size-5.0),style:fill(mut v,p.ink.with_alpha(0.24),0.0)})
+                v.spacer("after",.Fixed(4.0),.Fixed(1.0))
+            }
             let k="app${i}"
             let hover=v.hover_within(ui.key("dock").child(k))
-            let side=if hover && s.card.value==1 { size+5.0 } else { size }
+            let side=if hover && s.card.value==1 { size+6.0 } else { size }
             let st=v.style(ui.Style { radius:14.0,hover_bg:.Some(p.white.with_alpha(0.27)) })
             v.col(k,ui.Box {w:.Fixed(cell),h:.Fill,align:.Center,justify:.Center,gap:3.0,style:st}) { mut v =>
                 v.on_click(.Act(100,r.id))
@@ -32,7 +37,7 @@ fn dock(s:State,p:Paint,mut v:ui.View<Msg>) {
 }
 fn menubar(s:State,mut v:ui.View<Msg>) {
     let white=rgb(0xffffff)
-    v.row("bar",ui.Box { h:.Fill,pad:ui.Insets.xy(12.0,0.0),align:.Center,gap:1.0,style:fill(mut v,rgb(0x172235),0.0) }) { mut v =>
+    v.row("bar",ui.Box { h:.Fill,pad:ui.Insets.xy(12.0,0.0),align:.Center,gap:1.0,style:fill(mut v,rgb(0x10213a),0.0) }) { mut v =>
         for i in 0..s.rows.len() {
             let r=s.rows[i]
             if r.kind=="space" { v.space(); continue }
@@ -62,18 +67,28 @@ fn popup(s:State,p:Paint,mut v:ui.View<Msg>) {
 }
 fn widget(s:State,mut v:ui.View<Msg>) {
     let white=rgb(0xffffff)
-    v.col("widget",ui.Box { h:.Fill,pad:ui.Insets.xy(17.0,14.0),gap:6.0,style:fill(mut v,rgb(0x222e43),16.0) }) { mut v =>
-        if !s.heading.is_empty() {
-        line(mut v,"day",s.heading,rgb(0x99d9ff),13.0,true)
-        line(mut v,"time",s.card.title,white,32.0,true)
+    let size=v.width()-32.0
+    v.col("widget",ui.Box { h:.Fill,pad:ui.Insets.xy(16.0,14.0),gap:4.0,style:fill(mut v,rgb(0x182944),0.0) }) { mut v =>
+        if !s.heading.is_empty() && s.card.id>=10000101 {
+            v.row("clock",ui.Box {h:.Fixed(49.0),align:.Center}) { mut v =>
+                v.on_click(.Act(100,3))
+                line(mut v,"time",s.card.title,white,29.0,true)
+                v.space()
+                line(mut v,"day",s.heading,rgb(0xb3dcff),13.0,true)
+            }
+            month_grid(s,paint(true,0),mut v,s.card.id,true,size,21.0)
         }
-        for i in 0..s.rows.len() {
-            let r=s.rows[i]
-            let st=v.style(ui.Style {hover_bg:.Some(white.with_alpha(0.15)),radius:8.0})
-            v.row_ix(i,ui.Box { h:.Fixed(38.0),align:.Center,gap:9.0,style:st }) { mut v =>
-                v.on_click(.Act(100,r.id))
-                image(mut v,s,"file",r.icon,30.0,30.0)
-                line(mut v,"label",r.title,white,13.0,false)
+        if !s.rows.is_empty() {
+            v.row("places",ui.Box {h:.Fixed(42.0),gap:6.0,align:.Center}) { mut v =>
+                for i in 0..s.rows.len() {
+                    let r=s.rows[i]
+                    let st=v.style(ui.Style {bg:.Some(white.with_alpha(0.08)),hover_bg:.Some(white.with_alpha(0.19)),radius:9.0})
+                    v.row_ix(i,ui.Box { w:.Fixed((size-6.0)/2.0),h:.Fixed(37.0),align:.Center,justify:.Center,gap:6.0,style:st }) { mut v =>
+                        v.on_click(.Act(100,r.id))
+                        image(mut v,s,"file",r.icon,20.0,20.0)
+                        line(mut v,"label",r.title,white,12.0,false)
+                    }
+                }
             }
         }
     }
@@ -86,19 +101,27 @@ fn search_field(mut v:ui.View<Msg>,p:Paint,q:str,hint:str) {
 fn launcher(s:State,p:Paint,mut v:ui.View<Msg>) {
     shortcut(mut v)
     v.key(.Enter,ui.Mods {},.Confirm)
+    let answer=quick_math(s.query)
     let count=std.num.max<u64>(4,((v.width()-45.0)/119.0).to_u64())
     let cell=(v.width()-58.0)/count.to_f32()
     v.col("launch",ui.Box {h:.Fill,gap:14.0,pad:ui.Insets.xy(24.0,18.0),style:fill(mut v,p.bg,0.0)}) { mut v =>
-        search_field(mut v,p,s.query,"Search applications")
+        search_field(mut v,p,s.query,"Search applications or calculate, e.g. 23 * 5")
         v.row("summary",ui.Box {align:.Center,gap:8.0,h:.Fixed(30.0)}) { mut v =>
-            line(mut v,"head",s.heading,p.ink,17.0,true)
+            line(mut v,"head",if answer.is_empty() {s.heading} else {"Calculator"},p.ink,17.0,true)
             v.space()
             chip(mut v,p,"all","All",s.page==1,.Act(1,0))
             chip(mut v,p,"pinned","In Dock",s.page==2,.Act(2,0))
             chip(mut v,p,"install","Get Software",false,.Act(3,0))
         }
         v.scroll("list${s.page}${s.query}",ui.Box {h:.Fill,gap:6.0}) { mut v =>
-            if s.rows.is_empty() { line(mut v,"empty","No matching applications",p.muted,14.0,false) }
+            if !answer.is_empty() {
+                v.row("answer",ui.Box {h:.Fixed(78.0),align:.Center,pad:ui.Insets.xy(20.0,0.0),style:fill(mut v,p.paper,12.0)}) { mut v =>
+                    v.on_click(.Act(102,0))
+                    line(mut v,"result",answer,p.tint,29.0,true)
+                    v.space()
+                    line(mut v,"open","Open in Calculator",p.muted,14.0,false)
+                }
+            } else if s.rows.is_empty() { line(mut v,"empty","No matching applications",p.muted,14.0,false) }
             for j in 0..((s.rows.len()+count-1)/count) {
                 v.row_ix(j,ui.Box { h:.Fixed(103.0) }) { mut v =>
                     for i in 0..count {
@@ -123,7 +146,7 @@ fn launcher(s:State,p:Paint,mut v:ui.View<Msg>) {
                 }
             }
         }
-        line(mut v,"status",s.status,p.muted,12.5,false)
+        line(mut v,"status",if answer.is_empty() {s.status} else {"Press Return to continue in Calculator."},p.muted,12.5,false)
     }
 }
 fn notices(s:State,p:Paint,mut v:ui.View<Msg>) {
@@ -157,5 +180,59 @@ fn notices(s:State,p:Paint,mut v:ui.View<Msg>) {
             }
         }
         if !toast { line(mut v,"note",s.status,p.muted,12.5,false) }
+    }
+}
+
+fn controls(s:State,p:Paint,mut v:ui.View<Msg>) {
+    let quiet=s.card.value==1
+    let mute=s.card.icon==1
+    let volume=s.card.id
+    let keys:[str;4]=["Settings","Activity","Calculator","Calendar"]
+    v.col("controls",ui.Box {h:.Fill,pad:ui.Insets.all(16.0),gap:12.0,style:fill(mut v,p.rail,14.0)}) { mut v =>
+        v.row("header",ui.Box {h:.Fixed(28.0),align:.Center}) { mut v =>
+            line(mut v,"title","Control Center",p.ink,17.0,true)
+            v.space()
+            chip(mut v,p,"close","×",false,.Act(0,0))
+        }
+        v.row("switches",ui.Box {h:.Fixed(55.0),gap:10.0}) { mut v =>
+            for i in 0..2 {
+                let on=if i==0 {s.dark} else {quiet}
+                v.row_ix(i,ui.Box {w:.Fixed(149.0),h:.Fill,gap:9.0,align:.Center,justify:.Center,style:fill(mut v,p.paper,12.0)}) { mut v =>
+                    v.on_click(if i==0 { .Act(30,if on {0} else {1}) } else { .Act(71,0) })
+                    v.rect("state",ui.Box {w:.Fixed(12.0),h:.Fixed(12.0),style:fill(mut v,if on {p.tint} else {p.line},6.0)})
+                    line(mut v,"label",if i==0 {"Dark Mode"} else {"Do Not Disturb"},p.ink,13.0,true)
+                }
+            }
+        }
+        v.col("sound",ui.Box {h:.Fixed(82.0),gap:9.0,pad:ui.Insets.xy(14.0,11.0),style:fill(mut v,p.paper,12.0)}) { mut v =>
+            if s.card.icon==2 {
+                line(mut v,"offline","No audio output detected",p.muted,13.0,false)
+            } else {
+                v.row("volume",ui.Box {h:.Fixed(27.0),align:.Center}) { mut v =>
+                    line(mut v,"text","Sound    ${volume}%",p.ink,14.0,true)
+                    v.space()
+                    chip(mut v,p,"quiet",if mute {"Unmute"} else {"Mute"},mute,.Act(43,if mute {0} else {1}))
+                }
+                v.row("level",ui.Box {h:.Fixed(19.0),gap:2.0}) { mut v =>
+                    for j in 0..20 {
+                        let level=(j.to_u32()+1)*5
+                        let tone=if level<=volume && !mute { p.tint } else { p.line }
+                        v.row_ix(j,ui.Box {w:.Fixed(12.0),h:.Fill,style:fill(mut v,tone,3.0)}) { mut v =>
+                            v.on_click(.Act(42,level))
+                        }
+                    }
+                }
+            }
+        }
+        v.row("shortcuts",ui.Box {h:.Fixed(72.0),gap:4.0}) { mut v =>
+            for i in 0..4 {
+                v.col_ix(i,ui.Box {w:.Fixed(74.0),h:.Fill,gap:6.0,align:.Center,justify:.Center}) { mut v =>
+                    v.on_click(.Act(100,i.to_u32()))
+                    image(mut v,s,"icon",16+i.to_u32(),38.0,38.0)
+                    line(mut v,"label",keys[i],p.ink,11.5,false)
+                }
+            }
+        }
+        if !s.status.is_empty() { line(mut v,"feedback",s.status,p.muted,12.0,false) }
     }
 }

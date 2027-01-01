@@ -20,6 +20,8 @@ struct State {
     card:Row=Row {}
     done:bool=false
     changed:bool=true
+    meter:Meter=Meter {}
+    calc:Calc=Calc {}
     doc:Document=Document {}
     cropped:u64=0, pan:u64=50
     images:[ui.ImageId; 64]=[ui.ImageId.none();64]
@@ -93,6 +95,7 @@ fn request(mut s:State, id:u32, arg:u32, input:str) needs { Channel } {
     if text=="!" { s.done=true; return }
     s.changed=true
     receive(mut s,text)
+    if s.app==16 { advance(mut s.meter,s.card) }
 }
 
 

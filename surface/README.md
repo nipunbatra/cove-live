@@ -1,4 +1,4 @@
-# CoveKit 0.4
+# CoveKit 0.5
 
 Cove uses [Blood UI](https://github.com/anomalyco/blood/tree/v0.0.27/pkg/ui) on Linux. One ARM64 program is hard-linked under each app name so Openbox sees distinct window classes. It draws through wgpu-native and Mesa. The native windows run without a GTK or browser rendering layer. GIO and GdkPixbuf still support Linux desktop discovery and icon loading.
 
@@ -8,7 +8,8 @@ Cove uses [Blood UI](https://github.com/anomalyco/blood/tree/v0.0.27/pkg/ui) on 
 2. [main.blood](src/main.blood) decodes the window and theme. Files, Settings and Software use the shared [window components](src/window.blood) and [CoveKit library](../native/src/). Other apps use the [desktop event loop](src/desktop.blood). A panel sets its X11 role before it becomes visible so it can leave focus in the active application.
 3. [shell.blood](src/shell.blood) draws the Dock, menus, launcher, Today, banners and history. The [panel adapter](../guest/native/panels.py) reads X11 state and dispatches actions. [alerts.py](../guest/native/alerts.py) implements the desktop notification service and stores recent entries in SQLite.
 4. [editor.blood](src/editor.blood) owns selection, caret movement, history and rendering. [tools.blood](src/tools.blood) handles terminal key input, terminal screen layout and Preview controls. [services.py](../guest/native/services.py) adapts file I/O, Bash, pyte, Pillow and Poppler to these windows.
-5. [channel.c](channel.c) carries bounded packets. The application reads images as chunks of at most 65,536 bytes and uploads the pixels as a native texture. A no-change response avoids invalidating the scene on an idle tick.
+5. [calendar.blood](src/calendar.blood) shares its Gregorian grid with Today. [calculator.blood](src/calculator.blood) supplies keyboard and button arithmetic plus the launcher parser. [monitor.blood](src/monitor.blood) maintains sample histories and ranks and filters processes. [instruments.py](../guest/native/instruments.py) supplies the local date, SQLite storage and Linux counters. Control Center shares the settings and notification services.
+6. [channel.c](channel.c) carries bounded packets. The application reads images as chunks of at most 65,536 bytes and uploads the pixels as a native texture. A no-change response avoids invalidating the scene on an idle tick.
 
 The earlier web interface remains an optional application. It uses its existing loopback service and WebAssembly. The Mac launcher uses Swift and Apple Virtualization.
 

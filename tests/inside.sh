@@ -13,7 +13,7 @@ import sys, os
 sys.path.insert(0,'/opt/cove')
 import activity, catalog
 apps = catalog.scan()
-for key in ('cove-software','cove-terminal','cove-editor','cove-preview','cove-launcher','cove-notifications','cove-files','cove-settings','libreoffice-writer','libreoffice-calc','libreoffice-impress','firefox-esr','thunderbird','geany','mpv'):
+for key in ('cove-calendar','cove-monitor','cove-calc','cove-software','cove-terminal','cove-editor','cove-preview','cove-launcher','cove-notifications','cove-files','cove-settings','libreoffice-writer','libreoffice-calc','libreoffice-impress','firefox-esr','thunderbird','geany','mpv'):
     assert apps[key+'.desktop']['icon'], key
 counters = activity.sample()
 assert 0 <= counters['busy'] <= counters['ticks']

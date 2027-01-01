@@ -290,5 +290,16 @@ def start(name,args):
     if name=='terminal': return Terminal(args)
     if name=='editor': return Editor(args)
     if name=='preview': return Preview(args)
+    if name=='calc':
+        calc=Service(15,'Calculator',348,484)
+        if args: calc.query=args[0][:40]
+        return calc
+    if name in ('calendar','monitor'):
+        from instruments import Calendar,Monitor
+        if name=='monitor': return Monitor()
+        calendar=Calendar()
+        if args and len(args[0])==8 and args[0].isascii() and args[0].isdigit():
+            calendar.action(1,int(args[0]),'')
+        return calendar
     from panels import Panel
     return Panel(name,args)

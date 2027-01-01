@@ -1,0 +1,167 @@
+namespace cove
+
+struct Calc {
+    display:str="0", label:str="", first:f64=0.0, op:u32=0
+    fresh:bool=false, copy:bool=false
+}
+fn number(x:f64) -> str {
+    let mag=if x<0.0 { -x } else { x }
+    if !(mag<1000000000000.0) { return "Error" }
+    let whole=mag.to_u64()
+    let fraction=((mag-whole.to_f64())*100000000.0+0.5).to_u64()
+    let sign=if x<0.0 && (whole>0 || fraction>0) { "-" } else { "" }
+    if fraction==100000000 { return "${sign}${whole+1}" }
+    if fraction==0 { return "${sign}${whole}" }
+    let digits="${100000000+fraction}"
+    let end=digits.len()
+    while end>1 && digits.byte(end-1)==48 { end-=1 }
+    "${sign}${whole}.${digits[1..end]}"
+}
+fn op_text(code:u32) -> str {
+    match code { 43 => "+", 45 => "–", 42 => "×", 47 => "÷", _ => "" }
+}
+fn apply_calc(mut c:Calc,key:u32) {
+    if key=='c' { c.display="0"; c.first=0.0; c.op=0; c.label=""; c.fresh=false; return }
+    if (key>='0' && key<='9') || key=='.' {
+        if c.fresh { c.display="0"; c.fresh=false; if c.op==0 { c.label="" } }
+        let a=c.display
+        if a.len()>=12 { return }
+        if key=='.' {
+            if !a.contains(".") { c.display="${a}." }
+        } else {
+            let digit=key-48
+            c.display=if a=="0" { "${digit}" } else if a=="-0" { "-${digit}" } else { "${a}${digit}" }
+        }
+        return
+    }
+    if c.display=="Error" { return }
+    if key==8 {
+        if !c.fresh {
+            let n=c.display.len()
+            c.display=if n<2 || (n==2 && c.display.starts_with("-")) { "0" } else { c.display[..n-1].clone() }
+        }
+        return
+    }
+    let b=std.num.parse_f64(c.display) ?? 0.0
+    if key=='s' {
+        if c.fresh && c.op!=0 { c.display="-0" }
+        else if c.display.starts_with("-") { c.display=c.display[1..].clone() }
+        else { c.display="-${c.display}" }
+        c.fresh=false
+        return
+    }
+    if key=='%' {
+        let base=if c.op=='+' || c.op=='-' { c.first } else { 1.0 }
+        c.display=number(base*b/100.0)
+        if c.display=="Error" { c.op=0; c.fresh=true }
+        return
+    }
+    let next=op_text(key)
+    if next.is_empty() && key!='=' { return }
+    if c.op!=0 && (!c.fresh || key=='=') {
+        let a=c.first
+        c.label="${number(a)} ${op_text(c.op)} ${c.display} ="
+        if c.op=='/' && b==0.0 {
+            c.display="Error"
+            c.label="Cannot divide by zero"
+        } else {
+            let answer=match c.op { 43 => a+b, 45 => a-b, 42 => a*b, _ => a/b }
+            c.display=number(answer)
+        }
+        c.op=0
+    }
+    c.fresh=true
+    if !next.is_empty() && c.display!="Error" {
+        c.op=key
+        c.first=std.num.parse_f64(c.display) ?? 0.0
+        c.label="${c.display} ${next}"
+    }
+}
+fn calc_event(w:ui.Window,mut s:State,e:ui.engine.HostEvent) -> bool needs {ui.WindowHost} {
+    let .Some(ev)=w.event_input(e,0.0,0.0) else { return false }
+    if ev is .Key {key,mods} {
+        match key {
+            .Char { ch } => {
+                if mods.cmd && ch=='c' { s.calc.copy=true }
+                else if mods.cmd { return false }
+                else { apply_calc(mut s.calc,ch) }
+            }
+            .Enter => apply_calc(mut s.calc,'=')
+            .Backspace => apply_calc(mut s.calc,8)
+            .Delete | .Escape => apply_calc(mut s.calc,'c')
+            _ => return false
+        }
+        s.changed=true
+        return true
+    }
+    false
+}
+const KEYS:[u32;20]=[99,115,37,47,55,56,57,42,52,53,54,45,49,50,51,43,8,48,46,61]
+const LEGENDS:[str;20]=["AC","±","%","÷","7","8","9","×","4","5","6","–","1","2","3","+","Del","0",".","="]
+fn calculator(s:State,mut v:ui.View<Msg>) {
+    shortcut(mut v)
+    let cell=(v.width()-60.0)/4.0
+    let h=(v.height()-175.0)/5.0
+    let white=rgb(0xffffff)
+    let hot=rgb(0xff9f18)
+    v.col("math",ui.Box {h:.Fill,pad:ui.Insets.all(18.0),gap:8.0,style:fill(mut v,rgb(0x1c1d21),0.0)}) { mut v =>
+        v.row("tape",ui.Box {h:.Fixed(27.0),align:.Center}) { mut v =>
+            v.on_click(.Act(1,0))
+            line(mut v,"copy","Copy",rgb(0x9dc6ff),13.0,true)
+            v.space()
+            line(mut v,"last",fit(mut v,s.calc.label,cell*4.0-35.0,14.0),rgb(0xc3c6ce),14.0,false)
+        }
+        v.row("display",ui.Box {h:.Fixed(63.0),align:.Center}) { mut v =>
+            v.space()
+            let pt=if s.calc.display.len()>13 {22.0} else if s.calc.display.len()>8 {32.0} else {49.0}
+            line(mut v,"value",s.calc.display,white,pt,false)
+        }
+        for i in 0..5 {
+            v.row_ix(i,ui.Box {h:.Fixed(h),gap:8.0}) { mut v =>
+                for j in 0..4 {
+                    let k=i*4+j
+                    let op=KEYS[k]
+                    let chosen=op==s.calc.op && s.calc.fresh
+                    let tone=if chosen { white } else if j==3 { hot } else if i==0 { rgb(0x666870) } else { rgb(0x37383d) }
+                    let st=v.style(ui.Style {bg:.Some(tone),radius:h/2.0,hover_bg:.Some(if j==3 {rgb(0xffb74e)} else {rgb(0x83858c)})})
+                    v.row_ix(j,ui.Box {w:.Fixed(cell),h:.Fill,align:.Center,justify:.Center,style:st}) { mut v =>
+                        v.on_click(.Act(2,op))
+                        v.describe_label(LEGENDS[k])
+                        line(mut v,"digit",LEGENDS[k],if chosen { hot } else { white },if k==0 || k==16 {19.0} else {24.0},false)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Only one binary operator. The launcher never executes a query as a script.
+fn compute(mut c:Calc,q:str) {
+    for i in 0..q.len() { apply_calc(mut c,q.byte(i).to_u32()) }
+    apply_calc(mut c,'=')
+}
+fn quick_math(q:str) -> str {
+    if q.len()>40 { return "" }
+    let op=false
+    let digits:u32=0
+    let point=false
+    let space=false
+    for i in 0..q.len() {
+        let ch=q.byte(i).to_u32()
+        if ch==32 { space=true; continue }
+        if !op_text(ch).is_empty() && digits>0 && !op {
+            op=true
+            point=false
+            digits=0
+        } else if ch>='0' && ch<='9' {
+            if digits>=10 || (digits>0 && space) { return "" }
+            digits+=1
+        } else if ch=='.' && !point && digits>0 && !space { point=true }
+        else { return "" }
+        space=false
+    }
+    if !op || digits==0 { return "" }
+    let c=Calc {}
+    compute(mut c,q)
+    c.display.clone()
+}

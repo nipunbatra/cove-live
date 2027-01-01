@@ -18,6 +18,8 @@ with sync_playwright() as tools:
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         assert page.evaluate('[...document.images].every(x => x.naturalWidth>0)')
         assert page.evaluate('[...document.querySelectorAll("#thumbs img")].every(x => x.naturalWidth===240)')
+        if width<620:
+            assert page.locator('#thumbs button').first.bounding_box()['height']>=24
         initial=set(requests)
         assert not any(name.endswith('.png') for name in initial),initial
         assert sum(name.endswith('.webp') and '-thumb.' not in name for name in initial)==1,initial
@@ -27,11 +29,11 @@ with sync_playwright() as tools:
             elif href.startswith('https://'):
                 assert href.startswith('https://github.com/nipunbatra/cove-live'),href
             else: assert (site.parent/href).is_file(),href
-        for name in ('Cove-Live-arm64.iso','Cove-VM-0.4.zip','SHA256SUMS','CoveData.qcow2','CoveData.vdi','packages.tsv'):
-            assert page.locator(f'a[href="https://github.com/nipunbatra/cove-live/releases/download/v0.4.0/{name}"]').count()>0,name
+        for name in ('Cove-Live-arm64.iso','Cove-VM-0.5.zip','SHA256SUMS','CoveData.qcow2','CoveData.vdi','packages.tsv'):
+            assert page.locator(f'a[href="https://github.com/nipunbatra/cove-live/releases/download/v0.5.0/{name}"]').count()>0,name
         if 'COVE_SITE_SHOTS' in os.environ:
             page.screenshot(path=str(Path(os.environ['COVE_SITE_SHOTS'])/f'site-{width}.png'))
-        assert page.locator('#thumbs button').count()==8
+        assert page.locator('#thumbs button').count()==10
         for i,button in enumerate(page.locator('#thumbs button').all()):
             button.click()
             expect(button).to_have_attribute('aria-pressed','true')
@@ -53,6 +55,10 @@ with sync_playwright() as tools:
         page.locator('[data-slide=workflow]').click()
         expect(page.locator('#description')).to_have_text('Text Editor & Terminal')
         page.locator('#close').click()
+        for key,title in [('native','Desktop'),('monitor','Activity Monitor')]:
+            page.locator(f'[data-slide={key}]').click()
+            expect(page.locator('#description')).to_have_text(title)
+            page.keyboard.press('Escape')
         page.locator('summary').first.click()
         expect(page.locator('details[open]')).to_have_count(1)
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')

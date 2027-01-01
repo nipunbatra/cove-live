@@ -139,7 +139,7 @@ test "scroll follows the caret in a compact editor" {
     follow(mut d,ui.Size {w:520.0,h:210.0})
     assert d.first==0
 }
-priv fn test_surface(id:u32,width:f32,height:f32,header:str,body:str) {
+priv fn assert_surface(id:u32,width:f32,height:f32,header:str,body:str) {
     let s=State { rows:Vec.with_capacity<Row>(12) }
     receive(mut s,"window\t${id}\t0\tTitle\t\t1\t${header}\tReady\ntheme\t1\t3\n${body}")
     let scene=ui.Scene.open<Msg>(512,width,height)
@@ -147,15 +147,15 @@ priv fn test_surface(id:u32,width:f32,height:f32,header:str,body:str) {
     let _=scene.step_with(s,mut shell,ui.OutlineText {},surface)
     assert shell.presented==1 && shell.quads>0
 }
-test "dock with active and closed apps" { test_surface(4,156.0,80.0,"","options4\t52\napp\t0\t16\tFiles\t\t1\napp\t1\t17\tTerminal") }
-test "menu bar with space and clock" { test_surface(5,1024.0,33.0,"","button\t2\t0\tTerminal\nspace\nbutton\t8\t0\t12:00") }
-test "empty launcher with focused search" { test_surface(6,650.0,460.0,"Applications","") }
-test "launcher with generic icon" { test_surface(6,650.0,460.0,"Applications","app\t1\t0\tTerminal\t\t1\t\tT") }
-test "individual notification banner" { test_surface(11,390.0,94.0,"","alert\t5\t16\tTitle\tBody\t0\tTerminal") }
-test "empty quiet notification center" { test_surface(7,450.0,480.0,"","options4\t0\t0\t\t\t1") }
-test "terminal with cursor between runs" { test_surface(8,720.0,420.0,"bash","tty\t1\t1\tbefore\tafter\t1\tC") }
-test "text preview" { test_surface(9,740.0,405.0,"readings.csv","line\t0\t0\tname,value") }
-test "preview while image uploads" { test_surface(9,740.0,405.0,"page.pdf","options4\t800\t1160") }
-test "compact editor toolbar" { test_surface(10,520.0,310.0,"file.txt","") }
-test "window menu commands" { test_surface(12,272.0,76.0,"","action\t0\t0\tLeft\naction\t1\t0\tRight") }
-test "today widget" { test_surface(13,224.0,189.0,"Friday","options4\t0\t0\t10:55\nlink\t1\t16\tProjects") }
+test "dock with active and closed apps" { assert_surface(4,156.0,80.0,"","options4\t52\napp\t0\t16\tFiles\t\t1\napp\t1\t17\tTerminal") }
+test "menu bar with space and clock" { assert_surface(5,1024.0,33.0,"","button\t2\t0\tTerminal\nspace\nbutton\t8\t0\t12:00") }
+test "empty launcher with focused search" { assert_surface(6,650.0,460.0,"Applications","") }
+test "launcher with generic icon" { assert_surface(6,650.0,460.0,"Applications","app\t1\t0\tTerminal\t\t1\t\tT") }
+test "individual notification banner" { assert_surface(11,390.0,94.0,"","alert\t5\t16\tTitle\tBody\t0\tTerminal") }
+test "empty quiet notification center" { assert_surface(7,450.0,480.0,"","options4\t0\t0\t\t\t1") }
+test "terminal with cursor between runs" { assert_surface(8,720.0,420.0,"bash","tty\t1\t1\tbefore\tafter\t1\tC") }
+test "text preview" { assert_surface(9,740.0,405.0,"readings.csv","line\t0\t0\tname,value") }
+test "preview while image uploads" { assert_surface(9,740.0,405.0,"page.pdf","options4\t800\t1160") }
+test "compact editor toolbar" { assert_surface(10,520.0,310.0,"file.txt","") }
+test "window menu commands" { assert_surface(12,272.0,76.0,"","action\t0\t0\tLeft\naction\t1\t0\tRight") }
+test "today widget" { assert_surface(13,224.0,189.0,"Friday","options4\t0\t0\t10:55\nlink\t1\t16\tProjects") }

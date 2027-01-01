@@ -8,7 +8,7 @@ subprocess.run(["shasum", "-a", "256", "-c", "SHA256SUMS"], check=True)
 subprocess.run(["codesign", "--verify", "--strict", "--deep", "Cove VM.app"], check=True)
 contents = Path("Cove VM.app/Contents")
 info = plistlib.loads((contents/"Info.plist").read_bytes())
-assert info["CFBundleIdentifier"]=="local.cove.live.v4"
+assert info["CFBundleIdentifier"]=="local.cove.live.v5"
 assert os.access(contents/"MacOS"/info["CFBundleExecutable"], os.X_OK)
 assert (contents/"Resources/CoveData.tar.gz").read_bytes()==Path("CoveData.tar.gz").read_bytes()
 with tarfile.open("CoveData.tar.gz") as seed:

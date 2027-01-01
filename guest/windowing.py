@@ -13,7 +13,7 @@ def configure(tree, ns):
     for edge, value in [('top','33'), ('bottom','90')]:
         tree.find(f"{{{ns}}}margins/{{{ns}}}"+edge).text=value
     rules=tree.find(f"{{{ns}}}applications")
-    for name in ('bar','dock','menu','toast','widget'):
+    for name in ('bar','dock','menu','toast','controls','widget'):
         panel=ET.SubElement(rules,'application',{'class':'Cove-'+name})
         for field,value in [('decor','no'),('focus','no'),('skip_pager','yes'),('skip_taskbar','yes'),
                             ('layer','below' if name=='widget' else 'above'),('desktop','all')]:
@@ -22,7 +22,7 @@ def configure(tree, ns):
             anchor=ET.SubElement(panel,'position',force='yes')
             ET.SubElement(anchor,'x').text='28'
             ET.SubElement(anchor,'y').text='28'
-    for name in ('files','settings','software','launcher','notifications','terminal','editor','preview'):
+    for name in ('files','settings','software','launcher','notifications','terminal','editor','preview','calendar','calc','monitor'):
         rule=ET.SubElement(rules,'application',{'class':'Cove-'+name})
         pos=ET.SubElement(rule,'position',force='yes')
         for axis in 'xy': ET.SubElement(pos,axis).text='center'

@@ -1,0 +1,151 @@
+namespace cove
+
+test "centuries follow the Gregorian rule" {
+    assert month_days(1900,2)==28 && month_days(2000,2)==29
+    assert month_days(2024,2)==29 && month_days(2100,2)==28
+}
+test "weekday starts Monday" { assert month_start(2024,1)==0 && month_start(2027,1)==4 }
+test "month lengths agree with weekday shifts across 400 years" {
+    for y in 1800..2200 {
+        for m in 1..13 {
+            let year=y.to_u32()
+            let month=m.to_u32()
+            let stamp=shift_month(year*10000+month*100+1,true)
+            assert month_start(stamp/10000,stamp/100%100)==(month_start(year,month)+month_days(year,month))%7
+        }
+    }
+}
+test "month selection clamps on leap years" { assert shift_month(20240331,false)==20240229 }
+test "clamp on common years" { assert shift_month(20270131,true)==20270228 }
+test "navigate across new year" {
+    assert shift_month(20260103,false)==20251203
+    assert shift_month(20251203,true)==20260103
+}
+test "calendar respects supported century boundaries" {
+    assert shift_month(10000101,false)==10000101
+    assert shift_month(99991231,true)==99991231
+}
+test "selected events do not mark unrelated dates" {
+    let s=State { rows:Vec.new<Row>() }
+    receive(mut s,"event\t1\ndot\t20260401")
+    assert marked(s,20260401) && !marked(s,1) && !marked(s,20260402)
+}
+test "calendar renders six weeks in a small window" {
+    assert_surface(14,770.0,430.0,"","options4\t20260831\t0\t\t\t20260831\ndot\t20260831\nevent\t1\t0\tDesign review")
+}
+test "calendar renders empty leap day" { assert_surface(14,876.0,532.0,"","options4\t20270211\t0\t\t\t20240229") }
+test "calendar widget with shortcuts" { assert_surface(13,268.0,301.0,"Friday","options4\t20270101\t0\t11:59\nlink\t1\t16\tProjects\nlink\t2\t17\tDownloads") }
+test "calculator renders keyboard" { assert_surface(15,320.0,430.0,"","") }
+test "arithmetic on simple launcher queries" {
+    assert quick_math("23 * 5")=="115"
+    assert quick_math("15 + 2")=="17"
+    assert quick_math("12-20")=="-8"
+    assert quick_math("12/8")=="1.5"
+}
+test "fractional numbers remove binary noise" { assert quick_math("0.1+0.2")=="0.3" }
+test "recurring decimal rounds" { assert quick_math("2/3")=="0.66666667" }
+test "very small decimals preserve zeroes" { assert number(0.00000001)=="0.00000001" }
+test "whole number rounding carries across decimal" { assert number(1.999999999)=="2" }
+test "very large result does not trap" { assert quick_math("9999999999*9999999999")=="Error" }
+test "malformed launcher queries are ignored" {
+    assert quick_math("1+2*3")=="" && quick_math("2+")==""
+    assert quick_math("2..0/1")=="" && quick_math("1 2+3")==""
+    assert quick_math("3+1;id")=="" && quick_math("Calc")=="" && quick_math("")==""
+}
+test "divide by zero recovers on new input" {
+    let c=Calc {}
+    compute(mut c,"2/0")
+    assert c.display=="Error"
+    apply_calc(mut c,'5')
+    assert c.display=="5" && c.op==0
+}
+test "chained operations follow keypad order" {
+    let c=Calc {}
+    compute(mut c,"1+3*2")
+    assert c.display=="8"
+}
+test "replace pending operation" {
+    let c=Calc {}
+    compute(mut c,"20-/5")
+    assert c.display=="4"
+}
+test "keypad decimal and sign" {
+    let c=Calc {}
+    compute(mut c,".5s*2")
+    assert c.display=="-1"
+}
+test "negative second operand" {
+    let c=Calc {}
+    compute(mut c,"4*s3")
+    assert c.display=="-12"
+}
+test "retail discount" {
+    let c=Calc {}
+    compute(mut c,"240-25%")
+    assert c.display=="180"
+}
+test "fractional multiplier" {
+    let c=Calc {}
+    compute(mut c,"80*25%")
+    assert c.display=="20"
+}
+test "reset removes pending operations" {
+    let c=Calc {}
+    compute(mut c,"12+c4")
+    assert c.display=="4" && c.op==0
+}
+test "backspace stops at zero" {
+    let c=Calc {}
+    apply_calc(mut c,'5')
+    apply_calc(mut c,8)
+    apply_calc(mut c,8)
+    assert c.display=="0"
+}
+test "CPU percentages are bounded for zero and maximum inputs" {
+    assert ratio(12,0)==0 && ratio(4,2)==100 && ratio(0,5)==0
+    assert ratio(4294967295,4294967295)==100
+}
+test "memory format in binary units" { assert memory_text(1536)=="1.5 MiB" }
+test "history shifts in sync and expires" {
+    let m=Meter {}
+    advance(mut m,Row {id:1,icon:4,title:"4",hint:"5"})
+    assert m.cpu[35]==25 && m.memory[35]==80
+    for _i in 0..35 { advance(mut m,Row {}) }
+    assert m.cpu[0]==25 && m.memory[0]==80
+    advance(mut m,Row {})
+    assert m.cpu[0]==0 && m.memory[0]==0
+}
+priv fn samples() -> State {
+    let s=State { rows:Vec.new<Row>() }
+    receive(mut s,"proc\t23\t2\tEditor\t\t256\t9\nproc\t14\t3\tFiles\t\t300\t2")
+    move s
+}
+test "memory descending by default" { let s=samples(); assert process_order(s)[0]%65536==1 }
+test "CPU sorting uses ticks" {
+    let s=samples()
+    s.meter.field=2
+    assert process_order(s)[0]%65536==0
+    s.meter.ascending=true
+    assert process_order(s)[0]%65536==1
+}
+test "sort by process ID and thread count" {
+    let s=samples()
+    s.meter.field=4
+    assert process_order(s)[0]%65536==0
+    s.meter.field=3
+    assert process_order(s)[0]%65536==1
+}
+test "search names or PIDs" {
+    let s=samples()
+    s.meter.filter="  FILEs "
+    assert process_order(s).len()==1
+    s.meter.filter="23"
+    assert process_order(s)[0]%65536==0
+    s.meter.filter="missing"
+    assert process_order(s).is_empty()
+}
+test "monitor renders narrow process list" { assert_surface(16,650.0,385.0,"","options4\t2\t5\t11\t22\t3\t1\nproc\t5\t1\tTerminal\t\t1024\t1") }
+test "monitor allows initial empty sample" { assert_surface(16,818.0,544.0,"","") }
+test "control center without audio" { assert_surface(17,340.0,321.0,"","options4\t0\t2") }
+test "control center quiet muted" { assert_surface(17,340.0,321.0,"","options4\t35\t1\t\t\t1") }
+test "control center maximum volume" { assert_surface(17,340.0,321.0,"","options4\t100\t0") }

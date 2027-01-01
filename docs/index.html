@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore Cove Live 0.4, a Debian desktop built with Blood for ARM64 virtual machines. Tour the native apps and try the live ISO.">
+  <meta name="description" content="Explore Cove Live 0.5, a Debian desktop built with Blood for ARM64 virtual machines. Tour the native apps and try the live ISO.">
   <link rel="canonical" href="https://nipunbatra.github.io/cove-live/">
-  <meta property="og:title" content="Cove Live 0.4 — Linux for Apple silicon">
+  <meta property="og:title" content="Cove Live 0.5 — Linux for Apple silicon">
   <meta property="og:description" content="Explore a native Blood desktop. Boot an ARM64 Debian ISO in the Mac launcher or an ARM64 UEFI virtual machine.">
   <meta property="og:image" content="https://nipunbatra.github.io/cove-live/images/native.png">
   <meta property="og:url" content="https://nipunbatra.github.io/cove-live/">
   <meta property="og:type" content="website">
   <link rel="icon" href="images/cove.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="site.css?v=2">
+  <link rel="stylesheet" href="site.css?v=5">
   <title>Cove Live — Linux for Apple silicon</title>
 </head>
 <body>
@@ -22,16 +22,16 @@
   <main>
     <section class="hero bound">
       <div class="intro">
-        <p class="over">ARM64 Linux &nbsp; / &nbsp; Version 0.4</p>
+        <p class="over">ARM64 Linux &nbsp; / &nbsp; Version 0.5</p>
         <h1>Cove Live</h1>
-        <p class="lead">A Linux desktop for your Mac. Open a project, edit a script and run it in a real terminal, all inside one virtual machine.</p>
-        <a class="solid big" download href="https://github.com/nipunbatra/cove-live/releases/download/v0.4.0/Cove-Live-arm64.iso">Download ISO <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a>
+        <p class="lead">A Linux desktop for your Mac. Plan your day, write code and see what’s running, all in one virtual machine.</p>
+        <a class="solid big" download href="https://github.com/nipunbatra/cove-live/releases/download/v0.5.0/Cove-Live-arm64.iso">Download ISO <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a>
         <small>1.06 GB &nbsp; · &nbsp; <a href="#download">Get the Mac launcher</a></small>
       </div>
       <figure id="tour" aria-label="Desktop screenshots" aria-roledescription="carousel">
-        <button class="shot" id="expand" aria-label="Enlarge screenshot"><img id="current" fetchpriority="high" src="images/gallery/native.webp" width="1440" height="900" alt="Cove Files and Preview in dark mode with the Dock below"><span aria-hidden="true">↗</span></button>
+        <button class="shot" id="expand" aria-label="Enlarge screenshot"><img id="current" fetchpriority="high" src="images/gallery/native.webp" width="1440" height="900" alt="Calendar and Calculator open side by side on the Pacific desktop"><span aria-hidden="true">↗</span></button>
         <figcaption>
-          <div class="labels" aria-live="polite"><span id="position">01 / 08</span><strong id="caption">Desktop</strong></div>
+          <div class="labels" aria-live="polite"><span id="position">01 / 10</span><strong id="caption">Desktop</strong></div>
           <div class="arrows"><button id="prev" aria-label="Previous screenshot">←</button><button id="next" aria-label="Next screenshot">→</button></div>
         </figcaption>
         <div id="thumbs" aria-label="Choose a screenshot"></div>
@@ -39,33 +39,33 @@
     </section>
     <section class="release" id="release">
       <div class="bound split">
-        <div><p class="over">What’s new in 0.4</p><h2>Native apps,<br>built with Blood.</h2>
-          <p>The desktop now starts directly in Linux. Cove’s own windows use Blood UI, with Openbox managing them alongside Firefox, LibreOffice and Thunderbird.</p>
-          <a class="detail" href="https://github.com/nipunbatra/cove-live/blob/v0.4.0/CHANGELOG.md">Read the changelog ↗</a>
+        <div><p class="over">What’s new in 0.5</p><h2>Native apps,<br>built with Blood.</h2>
+          <p>Three new Blood apps share the desktop with Firefox, LibreOffice and Thunderbird. Press F9, type <code>23 * 5</code> and press Return to keep working in Calculator.</p>
+          <a class="detail" href="https://github.com/nipunbatra/cove-live/blob/v0.5.0/CHANGELOG.md">Read the changelog ↗</a><br><a class="detail" href="https://github.com/nipunbatra/cove-live/blob/v0.5.0/docs/AUDIT.md">Compare the desktops ↗</a>
         </div>
         <div class="features">
-          <article><img src="images/launcher.svg" width="53" height="53" alt=""><div><h3>Find your apps</h3><p>Press F9, type an app name and hit Return. Right-click a result to keep it in the Dock.</p><button data-slide="launcher">See Applications →</button></div></article>
+          <article><img src="images/calendar.svg" width="53" height="53" alt=""><div><h3>Plan your day</h3><p>Pick a date in Today and type your first event. Calendar stores your agenda on the guest disk.</p><button data-slide="native">See Calendar and Calculator →</button></div></article>
           <article><img src="images/terminal.svg" width="53" height="53" alt=""><div><h3>Write and run Python</h3><p>Open totals.py in Text Editor and choose Run. Confirm in Terminal to calculate the energy balance from a CSV.</p><button data-slide="workflow">See the workspace →</button></div></article>
-          <article><img src="images/preview.svg" width="53" height="53" alt=""><div><h3>Look inside a file</h3><p>Select a file in Files and press Space. Browse nearby photos, turn PDF pages or check a text file.</p><button data-slide="preview">See Preview →</button></div></article>
+          <article><img src="images/monitor.svg" width="53" height="53" alt=""><div><h3>Check what’s running</h3><p>Watch CPU and memory use in Activity Monitor. Find a process by name or pause the graphs for a closer look.</p><button data-slide="monitor">See Activity Monitor →</button></div></article>
         </div>
       </div>
     </section>
     <section id="download" class="bound split">
       <div><p class="over">Get started</p><h2>Try Cove Live.</h2><p>This is a development build with automatic login, passwordless sudo and an unencrypted guest disk. Keep sensitive data out of the VM.</p>
-        <a class="detail" href="https://github.com/nipunbatra/cove-live/releases/download/v0.4.0/SHA256SUMS">Verify the ISO checksum ↗</a>
+        <a class="detail" href="https://github.com/nipunbatra/cove-live/releases/download/v0.5.0/SHA256SUMS">Verify the ISO checksum ↗</a>
       </div>
       <div>
         <h3>On an Apple silicon Mac</h3>
-        <p>Use macOS 14 or later. Extract the launcher and keep <b>Cove VM.app</b> next to <b>Cove-Live-arm64.iso</b>. Open the app to create a separate 12 GiB virtual disk. The launcher is locally signed and has no Apple notarization.</p>
-        <div class="links"><a class="solid" download href="https://github.com/nipunbatra/cove-live/releases/download/v0.4.0/Cove-VM-0.4.zip">Mac launcher ↓</a><a class="outline" download href="https://github.com/nipunbatra/cove-live/releases/download/v0.4.0/Cove-Live-arm64.iso">ARM64 ISO ↓</a></div>
-        <p class="all"><a class="detail" href="https://github.com/nipunbatra/cove-live/releases/tag/v0.4.0">View all release files ↗</a></p>
-        <details><summary>Using QEMU or another ARM64 VM</summary><p>Choose ARM64 UEFI, 4 GiB RAM and 2–4 CPUs. Attach the ISO as a virtual CD. A live session is temporary. For persistence, attach a private writable copy of the <a download href="https://github.com/nipunbatra/cove-live/releases/download/v0.4.0/CoveData.qcow2">QCOW2</a> or <a download href="https://github.com/nipunbatra/cove-live/releases/download/v0.4.0/CoveData.vdi">VDI</a> data disk.</p></details>
-        <details><summary>How do I keep my files?</summary><p>Run <code>cove-status</code> in Terminal and check for “Persistent session”. Shut down from the Cove menu before backing up the disk. The <a href="https://github.com/nipunbatra/cove-live/blob/v0.4.0/README.md">release guide</a> explains storage and read-only Mac sharing.</p></details>
+        <p>Use macOS 14 or later. Extract the launcher and keep <b>Cove VM.app</b> next to <b>Cove-Live-arm64.iso</b>. Open the app to create a separate 12 GiB virtual disk. Earlier disks stay separate and files do not migrate automatically. The launcher is locally signed and has no Apple notarization.</p>
+        <div class="links"><a class="solid" download href="https://github.com/nipunbatra/cove-live/releases/download/v0.5.0/Cove-VM-0.5.zip">Mac launcher ↓</a><a class="outline" download href="https://github.com/nipunbatra/cove-live/releases/download/v0.5.0/Cove-Live-arm64.iso">ARM64 ISO ↓</a></div>
+        <p class="all"><a class="detail" href="https://github.com/nipunbatra/cove-live/releases/tag/v0.5.0">View all release files ↗</a></p>
+        <details><summary>Using QEMU or another ARM64 VM</summary><p>Choose ARM64 UEFI, 4 GiB RAM and 2–4 CPUs. Attach the ISO as a virtual CD. A live session is temporary. For persistence, attach a private writable copy of the <a download href="https://github.com/nipunbatra/cove-live/releases/download/v0.5.0/CoveData.qcow2">QCOW2</a> or <a download href="https://github.com/nipunbatra/cove-live/releases/download/v0.5.0/CoveData.vdi">VDI</a> data disk.</p></details>
+        <details><summary>How do I keep my files?</summary><p>Run <code>cove-status</code> in Terminal and check for “Persistent session”. Shut down from the Cove menu before backing up the disk. The <a href="https://github.com/nipunbatra/cove-live/blob/v0.5.0/README.md">release guide</a> explains storage and read-only Mac sharing.</p></details>
       </div>
     </section>
   </main>
-  <footer class="bound"><a class="logo" href="#top"><img src="images/cove.svg" width="29" height="29" alt="">Cove Live</a><a href="https://github.com/nipunbatra/cove-live">GitHub ↗</a><a href="https://github.com/nipunbatra/cove-live/blob/v0.4.0/tests/README.md">Test report ↗</a><a href="https://github.com/nipunbatra/cove-live/releases/download/v0.4.0/packages.tsv">Packages ↗</a></footer>
+  <footer class="bound"><a class="logo" href="#top"><img src="images/cove.svg" width="29" height="29" alt="">Cove Live</a><a href="https://github.com/nipunbatra/cove-live">GitHub ↗</a><a href="https://github.com/nipunbatra/cove-live/blob/v0.5.0/tests/README.md">Test report ↗</a><a href="https://github.com/nipunbatra/cove-live/releases/download/v0.5.0/packages.tsv">Packages ↗</a></footer>
   <dialog id="lightbox" aria-label="Screenshot viewer"><img id="large" alt=""><div><strong id="description"></strong><a id="original" href="images/native.png" download aria-label="Download original screenshot" title="Download original PNG">PNG ↓</a><button id="back" aria-label="Previous image">←</button><button id="forward" aria-label="Next image">→</button><button id="close" aria-label="Close viewer">×</button></div></dialog>
-  <script src="tour.js?v=2"></script>
+  <script src="tour.js?v=5"></script>
 </body>
 </html>

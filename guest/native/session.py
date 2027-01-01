@@ -119,7 +119,7 @@ def serve(service,port):
             elif msg=='source': result=service.source
             elif msg.startswith('asset\t'):
                 k=int(msg.split('\t')[1])
-                result=icon(service.icons.get(k,''),k)
+                result=icon(service.icons.get(k,''),k,service.app==1)
             else:
                 act,arg,s=msg.split('\t',2)
                 result=service.respond(int(act),int(arg),s)
@@ -150,7 +150,7 @@ def main():
             env=dict(os.environ,COVE_SESSION_FD=str(child.fileno()),LD_LIBRARY_PATH=str(HERE),LP_NUM_THREADS='2'))
         service.pid_ui=proc.pid
         child.close()
-        if name in ('bar','dock','widget','menu','toast'):
+        if name in ('bar','dock','widget','menu','toast','controls'):
             import signal
             def finish(*_):
                 if proc.poll() is None: proc.terminate()

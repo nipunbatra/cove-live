@@ -52,7 +52,7 @@ priv fn storage_controls() -> str {
     "${group("Storage")}${meter}${group("Manage files")}${dirs}${bin}"
 }
 priv fn about_controls() -> str {
-    let logo=control("about",48,"Cove Live 0.4","CoveKit 0.4   ·   Blood   ·   Native UI")
+    let logo=control("about",48,"Cove Live 0.5","CoveKit 0.5   ·   Blood   ·   Native UI")
     let info=control("system",49,"System","")
     let packages=control("link",50,"Cove Software","Browse and install Debian packages")
     "${logo}${group("Virtual machine")}${info}${packages}"

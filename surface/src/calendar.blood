@@ -1,0 +1,165 @@
+namespace cove
+
+const MONTHS:[str;12]=["January","February","March","April","May","June","July","August","September","October","November","December"]
+const DAYS:[str;7]=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]
+
+// Civil dates use YYYYMMDD on the wire. No timezone shifts when changing months.
+fn month_days(y:u32,m:u32) -> u32 {
+    match m {
+        2 => if y%4==0 && (y%100!=0 || y%400==0) { 29 } else { 28 }
+        4 | 6 | 9 | 11 => 30
+        _ => 31
+    }
+}
+fn month_start(y:u32,m:u32) -> u32 {
+    let years=y-1
+    let n=years*365+years/4-years/100+years/400
+    for i in 1..m.to_u64() { n+=month_days(y,i.to_u32()) }
+    n%7
+}
+fn shift_month(date:u32,forward:bool) -> u32 {
+    let index=date/10000*12+date/100%100
+    if (index==12001 && !forward) || (index==120000 && forward) { return date }
+    let next=if forward { index } else { index-2 }
+    let y=next/12
+    let m=next%12+1
+    y*10000+m*100+std.num.min<u32>(date%100,month_days(y,m))
+}
+fn calendar_action(mut s:State,id:u32,arg:u32) needs { Channel } {
+    let day=s.card.value
+    if id==7 {
+        for i in 0..s.rows.len() {
+            if s.rows[i].kind=="event" && s.rows[i].id==arg {
+                s.draft=s.rows[i].title.clone()
+                s.armed=0
+                s.revision=arg.to_u64()
+            }
+        }
+    } else if id==8 { s.revision=0; s.armed=0; s.draft=""; s.status="" }
+    else if id==2 {
+        let title=s.draft.trim()
+        request(mut s,2,s.revision.to_u32(),title)
+        if s.status.is_empty() { s.draft=""; s.revision=0; s.armed=0 }
+    } else if id==3 {
+        if s.armed==arg {
+            request(mut s,3,arg,"")
+            s.armed=0
+            if s.revision==arg.to_u64() { s.revision=0; s.draft="" }
+        } else { s.armed=arg }
+    } else {
+        let date=match id {
+            4 | 5 => shift_month(day,id==5)
+            6 => s.card.id
+            _ => arg
+        }
+        s.armed=0
+        if s.revision>0 { s.revision=0; s.draft="" }
+        request(mut s,1,date,"")
+    }
+}
+fn marked(s:State,date:u32) -> bool {
+    for i in 0..s.rows.len() {
+        if s.rows[i].kind=="dot" && s.rows[i].id==date { return true }
+    }
+    false
+}
+fn month_grid(s:State,p:Paint,mut v:ui.View<Msg>,date:u32,mini:bool,w:f32,h:f32) {
+    let y=date/10000
+    let m=date/100%100
+    let start=month_start(y,m)
+    let limit=month_days(y,m)+start
+    let cell=w/7.0
+    let side=if mini { 20.0 } else { 34.0 }
+    let bright=rgb(0xff504c)
+    v.row("days",ui.Box {h:.Fixed(if mini {20.0} else {30.0})}) { mut v =>
+        for i in 0..7 {
+            v.row_ix(i,ui.Box {w:.Fixed(cell),h:.Fill,align:.Center,justify:.Center}) { mut v =>
+                let d=DAYS[i]
+                line(mut v,"label",if mini {d[..1]} else {d[..3]},if mini {rgb(0xb9cced)} else {p.muted},if mini {10.0} else {12.0},true)
+            }
+        }
+    }
+    for week in 0..6 {
+        v.row_ix(week,ui.Box {h:.Fixed(h)}) { mut v =>
+            for col in 0..7 {
+                let index=(week*7+col).to_u32()
+                if index<start || index>=limit { v.spacer("blank${col}",.Fixed(cell),.Fixed(h)); continue }
+                let day=index+1-start
+                let stamp=date-date%100+day
+                let today=stamp==s.card.id
+                let selected=date==stamp && !mini
+                let bg=if today { bright } else if selected { p.tint } else { ui.Color.clear() }
+                let fg=if mini || selected || today { p.white } else if col>=5 { p.muted } else { p.ink }
+                let st=v.style(ui.Style { hover_bg:.Some(p.tint.with_alpha(0.12)),radius:9.0 })
+                v.col_ix(col,ui.Box {w:.Fixed(cell),h:.Fill,align:.Center,justify:.Center,style:st,gap:2.0}) { mut v =>
+                    v.on_click(if mini { .Act(100,stamp) } else { .Act(1,stamp) })
+                    v.row("number",ui.Box {w:.Fixed(side),h:.Fixed(side),align:.Center,justify:.Center,style:fill(mut v,bg,side/2.0)}) { mut v =>
+                        line(mut v,"n","${day}",fg,if mini {11.0} else {16.0},selected || today)
+                    }
+                    if !mini {
+                        let dot=if marked(s,stamp) { p.tint } else { ui.Color.clear() }
+                        v.rect("dot",ui.Box {w:.Fixed(5.0),h:.Fixed(5.0),style:fill(mut v,dot,3.0)})
+                    }
+                }
+            }
+        }
+    }
+}
+fn calendar(s:State,p:Paint,mut v:ui.View<Msg>) {
+    shortcut(mut v)
+    v.key(.Left,ui.Mods {cmd:true},.Act(4,0))
+    v.key(.Right,ui.Mods {cmd:true},.Act(5,0))
+    v.key(.Enter,ui.Mods {},.Confirm)
+    let date=s.card.value
+    let y=date/10000
+    let m=date/100%100
+    let day=date%100
+    let month=MONTHS[(m-1).to_u64()]
+    let weekday=DAYS[((month_start(y,m)+day-1)%7).to_u64()]
+    let width=v.width()-330.0
+    let height=(v.height()-145.0)/6.0
+    v.row("calendar",ui.Box {h:.Fill,style:fill(mut v,p.paper,0.0)}) { mut v =>
+        v.col("dates",ui.Box {w:.Fill,h:.Fill,pad:ui.Insets.all(24.0)}) { mut v =>
+            v.row("toolbar",ui.Box {h:.Fixed(40.0),align:.Center,gap:6.0}) { mut v =>
+                line(mut v,"month",month,p.ink,24.0,true)
+                line(mut v,"year","${y}",p.muted,24.0,false)
+                v.space()
+                chip(mut v,p,"prev","‹",false,.Act(4,0))
+                chip(mut v,p,"today","Today",false,.Act(6,0))
+                chip(mut v,p,"next","›",false,.Act(5,0))
+            }
+            v.spacer("gap",.Fill,.Fixed(16.0))
+            month_grid(s,p,mut v,date,false,width,height)
+        }
+        v.col("agenda",ui.Box {w:.Fixed(282.0),h:.Fill,pad:ui.Insets.xy(18.0,28.0),gap:10.0,style:fill(mut v,p.bg,0.0)}) { mut v =>
+            line(mut v,"weekday",weekday,rgb(0xf0514b),15.0,true)
+            line(mut v,"date","${day} ${month}",p.ink,25.0,true)
+            search_field(mut v,p,s.draft,"Event, e.g. 10:30 Standup")
+            v.row("save",ui.Box {h:.Fixed(32.0),align:.Center}) { mut v =>
+                if s.revision>0 || s.armed!=0 { chip(mut v,p,"cancel","Cancel",false,.Act(8,0)) }
+                else { line(mut v,"where","On this device",p.muted,12.0,false) }
+                v.space()
+                chip(mut v,p,"add",if s.revision>0 {"Save Changes"} else {"Add Event"},true,.Act(2,0))
+            }
+            if !s.status.is_empty() { line(mut v,"error",s.status,rgb(0xdd453f),12.0,false) }
+            v.scroll("events${date}",ui.Box {h:.Fill,gap:6.0}) { mut v =>
+                if !marked(s,date) { line(mut v,"none","No events for this day",p.muted,13.0,false) }
+                for i in 0..s.rows.len() {
+                    let r=s.rows[i]
+                    if r.kind!="event" { continue }
+                    let asking=s.armed==r.id
+                    v.row_ix(i,ui.Box {h:.Fixed(47.0),align:.Center,gap:8.0,pad:ui.Insets.xy(8.0,0.0),style:fill(mut v,p.paper,9.0)}) { mut v =>
+                        v.rect("accent",ui.Box {w:.Fixed(3.0),h:.Fixed(25.0),style:fill(mut v,p.tint,2.0)})
+                        let room=if asking {115.0} else {161.0}
+                        v.row("edit",ui.Box {w:.Fixed(room),h:.Fill,align:.Center}) { mut v =>
+                            v.on_click(.Act(7,r.id))
+                            line(mut v,"event",fit(mut v,r.title,room,13.0),p.ink,13.0,false)
+                        }
+                        v.space()
+                        chip(mut v,p,"remove",if asking {"Delete?"} else {"×"},asking,.Act(3,r.id))
+                    }
+                }
+            }
+        }
+    }
+}

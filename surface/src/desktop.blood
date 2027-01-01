@@ -1,8 +1,8 @@
 namespace cove
 
 // Use the explicit event loop for PTY output, desktop updates and preview pages.
-fn passive(id:u32) -> bool { id==4 || id==5 || id==11 || id==12 }
-fn refreshable(id:u32) -> bool { id==4 || id==5 || id==7 || id==8 || id==11 || id==12 || id==13 }
+fn passive(id:u32) -> bool { id==4 || id==5 || id==11 || id==12 || id==17 }
+fn refreshable(id:u32) -> bool { id==4 || id==5 || id==7 || id==8 || id==11 || id==12 || id==13 || id==14 || id==16 || id==17 }
 fn read_packet(label:str) -> str needs { Channel } {
     let buf=[0u8;65536]
     let n=Channel.exchange(std.bytes.of_str(label).view_of(),mut buf).to_u64()
@@ -39,9 +39,22 @@ fn picture(mut w:ui.Window,mut s:State,room:f32) needs { ui.WindowHost, Channel 
     } else { s.images[63]=w.upload_image(pixels.view_of(),width,height) }
 }
 fn click(mut s:State,move msg:Msg,move cmds:ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { Channel } {
+    if s.app>=14 { s.changed=true }
     match move msg {
         .Act(id,arg) => {
             if s.app==10 { edit_action(mut s,id,arg) }
+            else if s.app==14 { calendar_action(mut s,id,arg) }
+            else if s.app==15 {
+                if id==1 { s.calc.copy=true } else { apply_calc(mut s.calc,arg) }
+            }
+            else if s.app==16 {
+                if id==5 { s.meter.paused=!s.meter.paused }
+                else {
+                    s.meter.ascending=s.meter.field==id && !s.meter.ascending
+                    s.meter.field=id
+                }
+            }
+            else if s.app==6 && id==102 { request(mut s,102,0,"") }
             else if id==196 || id==197 {
                 s.pan=if id==196 { std.num.max<u64>(10,s.pan)-10 } else { std.num.min<u64>(100,s.pan+10) }
                 s.changed=true
@@ -51,10 +64,12 @@ fn click(mut s:State,move msg:Msg,move cmds:ui.Cmds<Msg>) -> ui.Cmds<Msg> needs 
         }
         .Search(q) => {
             if s.app==10 { s.doc.name=move q }
+            else if s.app==14 { s.draft=move q }
+            else if s.app==16 { s.meter.filter=move q }
             else { request(mut s,91,0,q) }
         }
         .Edit(q) => s.query=move q
-        .Confirm => if s.app==10 { edit_action(mut s,210,0) } else { request(mut s,100,0,"") }
+        .Confirm => if s.app==6 && !quick_math(s.query).is_empty() { request(mut s,102,0,"") } else if s.app==14 { calendar_action(mut s,2,0) } else if s.app==10 { edit_action(mut s,210,0) } else { request(mut s,100,0,"") }
         .Quit | .Cancel => s.done=true
         _ => {}
     }
@@ -72,6 +87,10 @@ fn surface(s:State,mut v:ui.View<Msg>) {
         10 => editor(s,p,mut v)
         12 => popup(s,p,mut v)
         13 => widget(s,mut v)
+        14 => calendar(s,p,mut v)
+        15 => calculator(s,mut v)
+        16 => monitor(s,p,mut v)
+        17 => controls(s,p,mut v)
         _ => {}
     }
 }
@@ -84,7 +103,7 @@ fn desktop(mut s:State) -> u8 needs { ui.WindowHost,Channel } {
     let width=s.layout.id.to_f32()
     let height=s.layout.icon.to_f32()
     let panel=passive(s.app)
-    let mode:ui.SurfaceMode=if panel { .FloatingPanel { start_hidden:true } } else { .Standard { min_w_pt:if s.app==13 { width } else if s.app==7 { 420.0 } else { 520.0 },min_h_pt:if s.app==13 { height } else { 300.0 } } }
+    let mode:ui.SurfaceMode=if panel { .FloatingPanel { start_hidden:true } } else { .Standard { min_w_pt:if s.app==14 { 770.0 } else if s.app==15 { 320.0 } else if s.app==16 { 650.0 } else if s.app==13 { width } else if s.app==7 { 420.0 } else { 520.0 },min_h_pt:if s.app==14 || s.app==15 { 430.0 } else if s.app==16 { 385.0 } else if s.app==13 { height } else { 300.0 } } }
     let w=ui.Window.open(width,height,s.title,if s.dark { .Dark } else { .Light },mode)
     if !w.is_open() { return 2 }
     defer w.close()
@@ -94,8 +113,9 @@ fn desktop(mut s:State) -> u8 needs { ui.WindowHost,Channel } {
         s.doc.saved=s.doc.text.clone()
         s.doc.name=s.heading.clone()
     }
+    if s.app==15 && !quick_math(s.query).is_empty() { compute(mut s.calc,s.query) }
     if s.app==9 { picture(mut w,mut s,width-32.0) }
-    if s.app!=8 && s.app!=9 && s.app!=10 {
+    if s.app<8 || s.app==17 || (s.app>=11 && s.app<=13) {
         for i in 1..64 { s.images[i]=load(mut w,i) }
     }
     let scene=ui.Scene.open<Msg>(384,width,height)
@@ -110,7 +130,11 @@ fn desktop(mut s:State) -> u8 needs { ui.WindowHost,Channel } {
     let viewing=width
     let py=s.layout.hint.clone()
     while !s.done {
-        if refreshable(s.app) && !first {
+        if s.calc.copy {
+            let _=w.clipboard_write(s.calc.display)
+            s.calc.copy=false
+        }
+        if refreshable(s.app) && !first && !s.meter.paused {
             if s.app==8 {
                 let vp=scene.vp()
                 let c=(std.num.max<f32>(240.0,vp.w-36.0)/9.1).to_u32()
@@ -156,6 +180,7 @@ fn desktop(mut s:State) -> u8 needs { ui.WindowHost,Channel } {
         for i in 0..n {
             let e=ev[i]
             if e.kind==10 { s.done=true; break }
+            if s.app==15 && calc_event(w,mut s,e) { continue }
             if s.app==8 && term_event(w,mut s,e) { continue }
             if s.app==10 && edit_event(w,mut s,e,scene.focused(),scene.vp()) { continue }
             if !w.route_event_with(e,mut scene,mut s,surface,|mut st,move m,move sink| click(mut st,move m,move sink)) { s.done=true; break }

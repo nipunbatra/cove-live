@@ -24,7 +24,7 @@ def supervise():
     while True:
         prefs=read_settings()
         pins=CONFIG/'dock.json'
-        state=(prefs,pins.stat().st_mtime_ns if pins.exists() else 0)
+        state=(prefs,pins.stat().st_mtime_ns if pins.exists() else 0,time.strftime("%Y%m%d"))
         if previous!=state:
             if not previous or previous[0][32]!=prefs[32]: wallpaper(prefs[32])
             if previous:

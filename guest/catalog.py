@@ -13,7 +13,7 @@ LABELS = {
     'firefox-esr':'Firefox', 'org.xfce.mousepad':'Mousepad','pcmanfm':'Linux Files',
     'org.gnome.Evince':'Document Viewer','evince':'Document Viewer','mpv':'mpv',
     'ristretto':'Ristretto','org.xfce.ristretto':'Ristretto','thunderbird':'Thunderbird',
-    'xarchiver':'Xarchiver','galculator':'Calculator','org.xfce.taskmanager':'Task Manager',
+    'xarchiver':'Xarchiver','galculator':'Galculator','org.xfce.taskmanager':'Task Manager',
     'pavucontrol':'Volume Control','org.pulseaudio.pavucontrol':'Volume Control',
     'libreoffice-draw':'Draw','libreoffice-writer':'Writer','libreoffice-impress':'Impress','libreoffice-calc':'Calc'
 }

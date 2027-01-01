@@ -48,9 +48,9 @@ fn image(mut v:ui.View<Msg>,s:State,key:str,i:u32,width:f32,height:f32) {
 }
 fn chip(mut v:ui.View<Msg>,p:Paint,key:str,text:str,active:bool,move msg:Msg) {
     let c=if active { p.white } else { p.ink }
-    let bg=if active { p.tint } else { p.tint.with_alpha(0.1) }
+    let bg=if active { p.tint } else { p.shade }
     v.button_styled(key,text,v.style(ui.Style {
-        font:ui.Font.sized(12.5,ui.FACE_SEMIBOLD),color:.Some(c),radius:13.0,
+        font:ui.Font.sized(12.5,ui.FACE_SEMIBOLD),color:.Some(c),radius:7.0,
         bg:.Some(bg),hover_bg:.Some(p.tint.with_alpha(0.85)),hover_color:.Some(p.white),
         pad:ui.Insets.xy(13.0,6.0)
     }),move msg)
@@ -72,16 +72,16 @@ fn rail(s:State,p:Paint,mut v:ui.View<Msg>,width:f32) {
             if r.kind=="nav" {
                 let active=r.id==s.page
                 let st=v.style(ui.Style {
-                    bg:.Some(if active { p.tint } else { ui.Color.clear() }),
-                    hover_bg:.Some(if active { p.tint } else { p.shade }),radius:8.0
+                    bg:.Some(if active { if s.app==1 { p.ink.with_alpha(0.1) } else { p.tint } } else { ui.Color.clear() }),
+                    hover_bg:.Some(if active { if s.app==1 { p.ink.with_alpha(0.1) } else { p.tint } } else { p.shade }),radius:8.0
                 })
                 v.row_ix(i,ui.Box { h:.Fixed(33.0),pad:ui.Insets.xy(10.0,0.0),align:.Center,gap:9.0,style:st }) { mut v =>
                     v.on_click(.Act(r.id,0))
-                    let tint=if s.app==1 { p.tint } else { rgb(COLORS[(i+3)%7]) }
+                    let tint=if s.app==1 { ui.Color.clear() } else { rgb(COLORS[(i+3)%7]) }
                     v.row("swatch",ui.Box { w:.Fixed(22.0),h:.Fixed(22.0),align:.Center,justify:.Center,style:fill(mut v,tint,6.0) }) { mut v =>
-                        image(mut v,s,"icon",r.icon,15.0,15.0)
+                        image(mut v,s,"icon",r.icon,17.0,17.0)
                     }
-                    line(mut v,"caption",r.title,if active { p.white } else { p.ink },13.0,active)
+                    line(mut v,"caption",r.title,if active && s.app!=1 { p.white } else { p.ink },13.0,active)
                 }
             }
         }

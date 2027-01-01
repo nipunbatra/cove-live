@@ -45,7 +45,7 @@ def serve():
         @dbus.service.method(BUS,in_signature='',out_signature='as')
         def GetCapabilities(self): return ['body']
         @dbus.service.method(BUS,in_signature='',out_signature='ssss')
-        def GetServerInformation(self): return ('Cove Notifications','Cove','0.4','1.2')
+        def GetServerInformation(self): return ('Cove Notifications','Cove','0.5','1.2')
         @dbus.service.method(BUS,in_signature='susssasa{sv}i',out_signature='u')
         def Notify(self,app,replace,icon,title,body,actions,hints,ms):
             num=store.add(app,title,body,replace,ms)

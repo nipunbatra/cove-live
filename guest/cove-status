@@ -1,5 +1,5 @@
 #!/bin/sh
-echo "Cove Live 0.4 · Debian $(cat /etc/debian_version) · $(uname -m)"
+echo "Cove Live 0.5 · Debian $(cat /etc/debian_version) · $(uname -m)"
 if findmnt -rn -o LABEL | grep -qx cove_data && findmnt -rn -t overlay -o OPTIONS / | grep -q 'upperdir=.*/persistence/'; then
     echo 'Persistent session · installed tools and files stay on the virtual disk.'
 else

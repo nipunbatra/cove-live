@@ -13,12 +13,15 @@ chmod 0440 /etc/sudoers.d/cove-live
 visudo -c
 install -m 0755 /opt/cove/cove-* /usr/local/bin/
 chmod 0755 /opt/cove/native/cove
-for app in bar dock menu widget toast; do
+for app in bar dock menu widget toast controls; do
     install -m 0755 /opt/cove/cove-native "/usr/local/bin/cove-$app"
     ln /opt/cove/native/cove "/opt/cove/native/cove-$app"
 done
-for app in files settings software terminal editor preview launcher notifications; do
+for app in files settings software terminal editor preview launcher notifications calendar calc monitor; do
     case "$app" in
+        calendar) title=Calendar; icon=calendar; group=Office ;;
+        calc) title=Calculator; icon=calc; group=Utility ;;
+        monitor) title="Activity Monitor"; icon=monitor; group=System ;;
         terminal) title=Terminal; icon=terminal; group=System ;;
         preview) title=Preview; icon=preview; group=Graphics ;;
         launcher) title=Applications; icon=launcher; group=System ;;
@@ -91,7 +94,7 @@ mkdir -p /etc/firefox/policies /usr/lib/firefox-esr/distribution
 echo '{"policies":{"DisableTelemetry":true,"DisableFirefoxStudies":true,"DontCheckDefaultBrowser":true,"OverrideFirstRunPage":"","OverridePostUpdatePage":"","DisablePocket":true,"NoDefaultBookmarks":true}}' > /etc/firefox/policies/policies.json
 cp /etc/firefox/policies/policies.json /usr/lib/firefox-esr/distribution/policies.json
 echo 'LANG=C.UTF-8' >/etc/default/locale
-echo 'Cove Live 0.4  |  Debian GNU/Linux ARM64' > /etc/issue
+echo 'Cove Live 0.5  |  Debian GNU/Linux ARM64' > /etc/issue
 echo 'Cove Live  |  F9 for Linux tools, Ctrl+Alt+T for a shell' > /etc/motd
 # Include drivers that the build container may not use itself.
 # Debian live-boot expects this file to exist even when no data drive
