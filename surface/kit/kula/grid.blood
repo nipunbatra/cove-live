@@ -1,0 +1,139 @@
+namespace kula
+
+/// Item counts and indices use u32. Products and row arithmetic use u64.
+/// Cell height is constant. No per-item arrays or advance measurement pass.
+@derive(Copy, Show, Eq)
+pub struct Grid {
+    count: u32
+    columns: u32
+    width: f32
+    height: f32
+    gap: f32
+    stride: f32
+    cell: f32
+}
+
+@derive(Copy, Show, Eq)
+pub struct Cursor {
+    selected: u32 = 0
+    // The first item of the anchor row survives a change of column count.
+    anchor: u32 = 0
+    within: f32 = 0.0
+    follow: bool = true
+}
+
+@derive(Copy, Show, Eq)
+pub struct Frame {
+    first: u32
+    end: u32
+    start_row: u64
+    end_row: u64
+    top: f32
+    offset: f64
+    selected: Option<u32>
+}
+
+@derive(Copy, Show, Eq)
+pub enum Event {
+    Pick(u32)
+    Left
+    Right
+    Up
+    Down
+    Home
+    End
+    PageUp
+    PageDown
+    Wheel(f32)
+    Seek(f32)
+}
+
+fn finite(x:f32, low:f32, high:f32) -> f32 {
+    if !std.f32.is_finite(x) || x < low {low} else if x > high {high} else {x}
+}
+
+fn bound(x:f64, limit:f64) -> f64 {
+    if x < 0.0 {0.0} else if x > limit {limit} else {x}
+}
+
+pub fn grid(count:u32, width:f32, height:f32, min_cell:f32, row_height:f32, gap:f32) -> Grid {
+    let w=finite(width,1.0,65536.0)
+    let h=finite(height,0.0,65536.0)
+    let stride=finite(row_height,1.0,65536.0)
+    let g=finite(gap,0.0,std.num.min<f32>(128.0,stride-1.0))
+    let target=finite(min_cell,1.0,65536.0)
+    let n=std.num.max<u32>(1,std.num.min<u32>(64,((w+g)/(target+g)).to_u32()))
+    Grid { count, columns:n,width:w,height:h,gap:g,stride,
+        cell:(w+g)/n.to_f32()-g }
+}
+
+pub fn Grid.rows(g:Grid) -> u64 {
+    (g.count.to_u64()+g.columns.to_u64()-1)/g.columns.to_u64()
+}
+
+pub fn Grid.limit(g:Grid) -> f64 {
+    std.num.max<f64>(0.0,g.rows().to_f64()*g.stride.to_f64()-g.height.to_f64())
+}
+
+pub fn Grid.row_start(g:Grid,row:u64) -> u32 {
+    if row >= g.rows() {return g.count}
+    (row*g.columns.to_u64()).to_u32()
+}
+
+/// end and end_row are both exclusive. A partial first or last row stays mounted.
+pub fn Grid.frame(g:Grid,c:Cursor) -> Frame {
+    let step=g.stride.to_f64()
+    let height=g.height.to_f64()
+    let anchor=(c.anchor/g.columns).to_f64()*step
+    let y=bound(anchor+finite(c.within,0.0,g.stride).to_f64(),g.limit())
+    let index=std.num.min<u32>(c.selected,g.count.saturating_sub(1))
+    if c.follow && g.count>0 && height>0.0 {
+        let row=(index/g.columns).to_f64()*step
+        if row<y || height<step { y=row }
+        else if row+step>y+height { y=row+step-height }
+    }
+    let start=(y/step).to_u64()
+    let last=((y+height)/step).to_u64()
+    if last.to_f64()*step<y+height { last+=1 }
+    last=if height==0.0 {start} else {std.num.min<u64>(g.rows(), last)}
+    Frame { first:g.row_start(start),end:g.row_start(last),start_row:start,end_row:last,
+        top:(start.to_f64()*step-y).to_f32(),offset:y,
+        selected:if g.count>0 {.Some(index)} else {.None} }
+}
+
+/// All adapters use the same bounds, including during wheel momentum and resize.
+pub fn Grid.update(g:Grid,c:Cursor,event:Event) -> Cursor {
+    let f=g.frame(c)
+    let i=f.selected ?? return Cursor {}
+    let page=std.num.max<u32>(1,(g.height/g.stride).to_u32())*g.columns
+    let y=f.offset
+    let follow=true
+    let next=match event {
+        .Pick(n) => if n>=g.count {return c} else {n}
+        .Left => i.saturating_sub(1)
+        .Right => i+1
+        .Up => if i>=g.columns {i-g.columns} else {i}
+        .Down => if i/g.columns+1>=g.rows().to_u32() {i} else {i.saturating_add(g.columns)}
+        .Home => 0
+        .End => g.count-1
+        .PageUp => i.saturating_sub(page)
+        .PageDown => i.saturating_add(page)
+        .Wheel(d) => {
+            if !std.f32.is_finite(d) || d==0.0 {return c}
+            follow=false
+            y=bound(y+d.to_f64(),g.limit())
+            i
+        }
+        .Seek(ratio) => {
+            if !std.f32.is_finite(ratio) {return c}
+            follow=false
+            y=g.limit()*finite(ratio,0.0,1.0).to_f64()
+            i
+        }
+    }
+    let row=(y/g.stride.to_f64()).to_u64()
+    let out=Cursor {selected:std.num.min<u32>(next,g.count-1),anchor:g.row_start(row),
+        within:(y-row.to_f64()*g.stride.to_f64()).to_f32(),follow}
+    let shown=g.frame(out)
+    Cursor {anchor:shown.first,within:-shown.top,..out}
+}

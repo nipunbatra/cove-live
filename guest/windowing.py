@@ -29,6 +29,10 @@ def configure(tree, ns):
         pos=ET.SubElement(rule,'position',force='yes')
         for axis in 'xy': ET.SubElement(pos,axis).text='center'
     keyboard=tree.find(f"{{{ns}}}keyboard")
+    for old in list(keyboard):
+        if old.get('key','').lower()=='c-a-o': keyboard.remove(old)
+    reader=ET.SubElement(keyboard,'keybind',key='C-A-o')
+    ET.SubElement(ET.SubElement(reader,'action',name='Execute'),'command').text='python3 -B /opt/cove/native/access.py'
     desktops=tree.find(f"{{{ns}}}desktops")
     desktops.find(f"{{{ns}}}number").text="4"
     for index in range(1,5):

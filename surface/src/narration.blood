@@ -37,6 +37,7 @@ fn announcement(s:State) -> str {
         let r=s.rows[s.cursor.to_u64()]
         return "${r.title}. ${r.extra}. ${r.hint}"
     }
+    if s.app==1 && s.mark.size()>1 {return "${s.mark.size()} items selected in ${s.heading}"}
     if s.app==1 {
         for i in 0..s.rows.len() {
             let r=s.rows[i]

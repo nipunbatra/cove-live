@@ -1,6 +1,6 @@
 """Guest filesystem operations for Cove Files, running as the desktop user."""
 from pathlib import Path
-import locations
+import locations, file_clipboard
 import os,ctypes as C,stat,time,shutil,uuid,datetime,json,threading
 from core import HOME,PROJECTS,BIN,SHARE,STUDIO,lib,fold,text_call,atomic,read_settings
 from session import Session,size,row,spawn,page_rows
@@ -155,6 +155,8 @@ class Files(Session):
         self.prev=[]
         self.next=[]
         self.clip=None
+        self.chooser=None
+        self.notice=""
         self.entries=[]
         self.sort=0
         self.reverse=False
@@ -168,7 +170,7 @@ class Files(Session):
         self.saved=locations.searches()
         locations.restore(self)
     def snapshot(self):
-        # The window owns the clipboard and only the active tab may own a scan.
+        # Selection stays within a page. The login session owns the clipboard.
         return dict(path=self.path,prev=self.prev.copy(),next=self.next.copy(),query=self.query,
                     grid=self.grid,hidden=self.hidden,sort=self.sort,reverse=self.reverse,number=self.number)
     def switch(self,index,close=False):
@@ -257,6 +259,10 @@ class Files(Session):
             self.entries,self.limited=self.pending[1]
             self.pending=None
             self.busy=False
+        order=(self.sort,self.reverse,self.prefs[41],bool(self.query))
+        if getattr(self,'ordered',None) is self.entries and self.order==order: return
+        self.order=order
+        self.ordered=self.entries
         self.entries.sort(key=lambda e:(fold(e[1]),e[2].st_mtime,e[2].st_size,e[3])[self.sort],reverse=self.reverse)
         if self.prefs[41]: self.entries.sort(key=lambda e:e[3]!='folder')
         if self.query: self.entries.sort(key=lambda e:-e[5])
@@ -277,18 +283,22 @@ class Files(Session):
                        str(int(bool(self.prev))),str(int(bool(self.next)))))
         out+=[row('path',i,title=('Mac folder' if p==SHARE else 'Home' if p==HOME else p.name[:23])+'  ›') for i,p in enumerate(self.crumbs)]
         if self.page==7: out.append(row('path',0,title='Trash'))
-        items=[]
-        for i,(_,name,st,kind,badge,_) in enumerate(self.entries):
+        def format_file(index,entry):
+            _,name,st,kind,badge,_=entry
             stamp=datetime.datetime.fromtimestamp(st.st_mtime).strftime('%d %b %Y, %H:%M')
-            items.append(row('file',i+1,badge,name,stamp,0,'—' if kind=='folder' else size(st.st_size),kind.title()))
-        total=len(items)
-        if not items: items.append(row('note',title='Searching…' if self.busy else 'No results' if self.query else 'This folder is empty.'))
-        out.extend(page_rows(items,self.number))
+            return row('file',index,badge,name,stamp,0,'—' if kind=='folder' else size(st.st_size),kind.title())
+        total=len(self.entries)
+        if not total: out.append(row('note',title='Searching…' if self.busy else 'No results' if self.query else 'This folder is empty.'))
+        else: out.extend(page_rows(self.entries,self.number,render=format_file))
         self.status=f'{total} item'+('s' if total!=1 else '')+('   ·   Result limit reached' if self.limited else '')
         if self.page==6: self.status+='   ·   Read only'
         elif self.page!=7: self.status+=f'   ·   {size(shutil.disk_usage(HOME).free)} available'
         if self.hidden: self.status+='   ·   Hidden files visible'
-        if self.clip: self.status+='   ·   Copied '+self.clip.name
+        if self.clip:
+            self.status+=f'   ·   {len(self.clip)} copied'
+        if self.notice:
+            out.append(row('notice',title=self.notice))
+            self.notice=""
         return out
     def refresh(self):
         self.selected=0
@@ -314,16 +324,44 @@ class Files(Session):
             for n in self.nodes:
                 if n.kind=='action' and (self.page<6 or (self.page==6 and n.id in (26,27,29)) or (self.page==7 and n.id==25)): self.dialog.append(row('action',n.id,title=n.title,hint=n.hint))
         if self.page<6:
-            for cmd,title in [(15,'New Folder…'),(108,'New File…'),(16,'Terminal Here')]+([(24,'Paste')] if self.clip else []):
+            for cmd,title in [(15,'New Folder…'),(108,'New File…'),(16,'Terminal Here')]+([(24,'Paste')] if self.clip or file_clipboard.available() else []):
                 self.dialog.append(row('action',cmd,title=title))
         self.dialog.append(row('action',116,title='Go to Folder…',hint='Ctrl+L'))
         self.dialog.append(row('action',112,title='New Tab',hint='Ctrl+T'))
         self.dialog.append(row('action',23,title='Hide Hidden Files' if self.hidden else 'Show Hidden Files',hint='Ctrl+H'))
         self.dialog.append(row('action',60,title='Refresh',hint='F5'))
+    def respond(self,cmd,num,text):
+        if cmd in (124,125,126,127):
+            import chooser
+            try:
+                old = self.chooser if self.dialog else None
+                self.clear()
+                self.chooser=None
+                if cmd==126:
+                    if not old: raise ValueError('This picker has closed.')
+                    old.pick(num)
+                    if self.dialog: self.chooser=old
+                elif cmd==127:
+                    self.chooser=chooser.Chooser(self)
+                else:
+                    selection=chooser.selection(self,text)
+                    if cmd==124:
+                        self.clip=file_clipboard.store(selection)
+                        self.notice=f'Copied {len(selection)} files to the clipboard'
+                    else: self.chooser=chooser.Chooser(self,selection,num)
+            except (OSError,ValueError,IndexError,RuntimeError) as error:
+                self.sheet('Couldn’t complete the action',str(error))
+            return self.frame()
+        if cmd not in (0,90): self.chooser=None
+        return super().respond(cmd,num,text)
+
     def action(self,cmd,n):
         if cmd==90: return
         if cmd==119:
             locations.toggle(self.path,self.query)
+            return
+        if cmd==132:
+            spawn('cove-files','--folder',str(self.path if self.page<6 else PROJECTS))
             return
         if cmd==120:
             if 0<=n<len(self.saved):
@@ -338,6 +376,11 @@ class Files(Session):
             self.sheet('Files shortcuts','Keyboard navigation',[
                 'Ctrl+T    New tab                      Ctrl+W    Close tab',
                 'Ctrl+Tab    Next tab                Ctrl+Shift+Tab    Previous tab',
+                'Ctrl+K    Commands              Ctrl+O    Open a file',
+                'Shift+click    Range               Ctrl+click    Toggle item',
+                'Ctrl+Shift+N    New Files window',
+                'Ctrl+A    Select page               Ctrl+Shift+C    Copy to folder',
+                'Drag files to a folder and choose Copy Here to confirm.',
                 'Ctrl+L    Go to folder              Ctrl+Return    Folder in new tab',
                 'Ctrl+Left / Right / Up    Back, forward or enclosing folder',
                 'Ctrl+1 / 2    Icons or list         Space    Quick Look',
@@ -347,6 +390,9 @@ class Files(Session):
                 'Ctrl+C / V    Copy or paste      Delete    Move to Trash',
                 'Ctrl+Shift+P    Toggle the inspector in a wide window',
                 'Ctrl+Shift+R    Speak the selection or stop speaking',
+                'Ctrl+K    Commands                  Ctrl+O    Open a file',
+                'Ctrl+A    Select this page          Shift+click    Range',
+                'Ctrl+click    Toggle                   Ctrl+Shift+C    Copy to folder',
                 'F5    Refresh                          Escape    Dismiss'])
             return
         if cmd==116:
@@ -402,9 +448,10 @@ class Files(Session):
             if self.page>=6 or not allowed(self.path): raise ValueError('Read-only location.')
             if cmd==16: spawn('cove-terminal','--here',cwd=self.path)
             elif cmd==24:
-                if not self.clip: raise ValueError('Copy a file first.')
-                copy_regular(self.clip,self.path/self.clip.name)
-                self.refresh()
+                from chooser import copy_batch
+                sources=file_clipboard.load(self.clip)
+                if not sources: raise ValueError('Copy a file first.')
+                copy_batch(self,sources,self.path,self.path.lstat())
             else: self.sheet('New folder' if cmd==15 else 'New file',self.heading,action='Create',confirm=lambda name:self.make(name,cmd==15),edit='')
             return
         if not n or n>len(self.entries): return
@@ -426,7 +473,9 @@ class Files(Session):
         elif cmd==28: self.edit(p)
         elif cmd==27:
             if kind=='folder': raise ValueError('Copy individual files here. Linux Files supports folder copies.')
-            self.clip=p
+            from chooser import checked
+            self.clip=file_clipboard.store([(checked(p,st,False),st)])
+            self.notice='Copied '+p.name
         elif cmd==21:
             copy_regular(p,p.with_name(duplicate_name(p))); self.refresh()
         elif cmd==20:

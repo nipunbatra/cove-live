@@ -20,6 +20,9 @@ with sync_playwright() as tools:
         assert page.evaluate('[...document.querySelectorAll("#thumbs img")].every(x => x.naturalWidth===240)')
         if width<620:
             assert page.locator('#thumbs button').first.bounding_box()['height']>=24
+        assert page.locator('#current').get_attribute("src").endswith("selection.webp")
+        assert 'Ctrl+K' in page.locator('main').inner_text()
+        assert 'Ctrl+Alt+O' in page.locator('main').inner_text()
         initial=set(requests)
         assert not any(name.endswith('.png') for name in initial),initial
         assert sum(name.endswith('.webp') and '-thumb.' not in name for name in initial)==1,initial
@@ -29,11 +32,11 @@ with sync_playwright() as tools:
             elif href.startswith('https://'):
                 assert href.startswith('https://github.com/nipunbatra/cove-live'),href
             else: assert (site.parent/href).is_file(),href
-        for name in ('Cove-Live-arm64.iso','Cove-VM-0.14.zip','SHA256SUMS','CoveData.qcow2','CoveData.vdi','packages.tsv'):
-            assert page.locator(f'a[href="https://github.com/nipunbatra/cove-live/releases/download/v0.14.0/{name}"]').count()>0,name
+        for name in ('Cove-Live-arm64.iso','Cove-VM-0.17.zip','SHA256SUMS','CoveData.qcow2','CoveData.vdi','packages.tsv'):
+            assert page.locator(f'a[href="https://github.com/nipunbatra/cove-live/releases/download/v0.17.0/{name}"]').count()>0,name
         if 'COVE_SITE_SHOTS' in os.environ:
             page.screenshot(path=str(Path(os.environ['COVE_SITE_SHOTS'])/f'site-{width}.png'))
-        assert page.locator('#thumbs button').count()==15
+        assert page.locator('#thumbs button').count()==20
         for i,button in enumerate(page.locator('#thumbs button').all()):
             button.click()
             assert page.locator('#thumbs [aria-pressed=true]').count()==1
@@ -48,14 +51,14 @@ with sync_playwright() as tools:
             original=page.locator('#original').get_attribute('href')
             assert (site.parent/original).is_file(),original
             assert original.removesuffix('.png').split('/')[-1]+'.webp' == page.locator('#current').get_attribute('src').split('/')[-1]
-            expect(page.locator('#position')).to_have_text(f'{i+1:02d} / 15')
+            expect(page.locator('#position')).to_have_text(f'{i+1:02d} / 20')
         page.locator('#next').click()
-        expect(page.locator('#caption')).to_have_text('Files inspector')
+        expect(page.locator('#caption')).to_have_text('Group selection')
         page.locator('#next').focus()
         page.keyboard.press('ArrowLeft')
         expect(page.locator('#caption')).to_have_text('Notifications')
         page.keyboard.press('ArrowRight')
-        expect(page.locator('#caption')).to_have_text('Files inspector')
+        expect(page.locator('#caption')).to_have_text('Group selection')
         page.locator('#expand').click()
         expect(page.locator('dialog')).to_be_visible()
         page.keyboard.press('ArrowLeft')
@@ -65,14 +68,14 @@ with sync_playwright() as tools:
         expect(page.locator('#original')).to_have_attribute('href','images/calendar.png')
         page.keyboard.press('ArrowRight')
         page.locator('#forward').click()
-        expect(page.locator('#description')).to_have_text('Files inspector')
+        expect(page.locator('#description')).to_have_text('Group selection')
         page.keyboard.press('Escape')
         expect(page.locator('dialog')).not_to_be_visible()
         expect(page.locator('#expand')).to_be_focused()
         page.locator('[data-slide=workflow]').click()
         expect(page.locator('#description')).to_have_text('Text Editor & Terminal')
         page.locator('#close').click()
-        for key,title in [('overview','Workspace Overview'),('gallery','Cove UI Gallery'),('files','Files')]:
+        for key,title in [('overview','Workspace Overview'),('commands','Command palette'),('picker','Copy to folder')]:
             page.locator(f'[data-slide={key}]').click()
             expect(page.locator('#description')).to_have_text(title)
             page.keyboard.press('Escape')

@@ -1,4 +1,6 @@
-# Native desktop and Cove UI 0.14
+# Native desktop and Cove UI 0.17
+
+Files, Settings and Software use [Kula and Tantu UI 0.5.0](../TANTU.md). Its three workspace packages are in [kit/](kit/).
 
 Cove uses [Blood UI](https://github.com/anomalyco/blood/tree/v0.0.27/pkg/ui) on Linux. One ARM64 program is hard-linked under each app name so Openbox sees distinct window classes. It draws through wgpu-native and Mesa. The native windows run without a GTK or browser rendering layer. GIO and GdkPixbuf still support Linux desktop discovery and icon loading.
 
@@ -7,6 +9,8 @@ Cove uses [Blood UI](https://github.com/anomalyco/blood/tree/v0.0.27/pkg/ui) on 
 | Member | Role |
 | --- | --- |
 | [coveui](blood-ui/) | Shared library with its own manifest, public controls, palette and component tests |
+| [kula, kula.desktop and tantu](kit/) | Selection, collection layout, searchable commands, pickers and sheets |
+| [listlab](listlab/) | Standalone virtual list for the Linux timing probe |
 | [gallery](gallery/main.blood) | Standalone native app that exercises the library without desktop services |
 | [cove](src/) | Desktop, panels and application windows, with access to Linux services |
 
@@ -21,6 +25,7 @@ The [Cove UI guide](blood-ui/README.md) shows how to run a focused test or build
 
 - [chrome.blood](blood-ui/chrome.blood) defines reusable controls. [window.blood](src/window.blood) lays out the toolbar and sidebar. [frame.py](../guest/native/frame.py) resolves the window by the PID of its Blood client, then applies drag, resize, minimize and maximize requests through X11 and Openbox.
 - [inspector.blood](src/inspector.blood) draws the selected item and counts entries on the current page. [locations.py](../guest/native/locations.py) stores validated home-relative tab and search records. [path_index.py](../guest/native/path_index.py) builds the optional name cache on demand. The existing Blood matcher scores the resulting candidates.
+- [access.blood](src/access.blood) builds an opt-in semantic tree for Files. [access.c](access.c) is the separate Linux ATK process. It never draws the controls.
 - [narration.blood](src/narration.blood) selects the announcement for a window. The guest sends that text through stdin to one eSpeak NG process per speaking window. This explicit shortcut works independently of accessibility metadata.
 
 ## Where a click goes
@@ -46,7 +51,7 @@ From the project root on Apple silicon, with Blood and Zig on PATH, run the foll
 sh native/build.sh
 ```
 
-For the window executable use an ARM64 Debian 13 development environment. Install the development packages in [linux-dev-packages](linux-dev-packages). Unpack the official Linux compiler to /opt/blood. For [wgpu-native v29.0.1.1](https://github.com/gfx-rs/wgpu-native/releases/tag/v29.0.1.1), install the archive's include and lib trees under /usr/local and run ldconfig. The guest ships the runtime library and [notices](../guest/native/licenses/).
+For the window executable and ATK bridge use an ARM64 Debian 13 development environment. Install the development packages in [linux-dev-packages](linux-dev-packages). Unpack the official Linux compiler to /opt/blood. For [wgpu-native v29.0.1.1](https://github.com/gfx-rs/wgpu-native/releases/tag/v29.0.1.1), install the archive's include and lib trees under /usr/local and run ldconfig. The guest ships the runtime library and [notices](../guest/native/licenses/).
 
 | Archive | SHA-256 |
 | --- | --- |

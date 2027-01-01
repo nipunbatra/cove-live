@@ -13,6 +13,10 @@ fn breakdown(s:State) -> [u32;5] {
 }
 
 fn inspector(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
+    if s.mark.size()>1 {
+        multiple_info(s,p,mut v)
+        return
+    }
     let item=Row {icon:20,title:s.heading.clone(),tail:"Folder"}
     for i in 0..s.rows.len() {
         let r=s.rows[i]
@@ -67,5 +71,46 @@ fn inspector(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
                 chip(mut v,p,"info","Get Info",false,.Act(29,item.id))
             }
         }
+    }
+}
+
+fn multiple_info(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
+    let n=s.mark.size()
+    let folders:u32=0
+    let first=Vec.new<u64>()
+    for i in 0..s.rows.len() {
+        let r=s.rows[i]
+        if r.kind!="file" || !file_marked(s,r.id) {continue}
+        if r.icon==20 {folders+=1}
+        if first.len()<4 {first.push(i)}
+    }
+    v.rect("seam",ui.Box {h:.Fill,w:.Fixed(1.0),style:fill(mut v,p.line,0.0)})
+    v.scroll("group",ui.Box {w:.Fixed(225.0),h:.Fill,pad:ui.Insets.xy(19.0,20.0),gap:11.0,style:fill(mut v,p.paper,0.0)}) {mut v =>
+        v.row("icons",ui.Box {h:.Fixed(86.0),gap:4.0,align:.Center,justify:.Center}) {mut v =>
+            for i in 0..std.num.min<u64>(first.len(),3) {
+                image(mut v,s,"icon${i}",s.rows[first[i]].icon,55.0,55.0)
+            }
+        }
+        line(mut v,"count","${n} items selected",p.ink,16.0,true)
+        v.describe_heading()
+        v.describe_live_polite()
+        line(mut v,"kinds","Files  ${n-folders}     Folders  ${folders}",p.muted,12.5,false)
+        v.rect("sep",ui.Box {w:.Fill,h:.Fixed(1.0),style:fill(mut v,p.line,0.0)})
+        for i in 0..first.len() {
+            let r=s.rows[first[i]]
+            v.row_ix(i,ui.Box {h:.Fixed(23.0),align:.Center,gap:7.0}) {mut v =>
+                image(mut v,s,"icon",r.icon,19.0,19.0)
+                line(mut v,"name",fit(mut v,r.title,151.0,13.0),p.ink,13.0,false)
+            }
+        }
+        if n>4 {line(mut v,"more","and ${n-4} more",p.muted,12.5,false)}
+        v.rect("sep2",ui.Box {w:.Fill,h:.Fixed(1.0),style:fill(mut v,p.line,0.0)})
+        if folders==0 && s.page!=7 {
+            v.row("copy",ui.Box {gap:7.0,h:.Fixed(34.0),align:.Center}) {mut v =>
+                chip(mut v,p,"to","Copy to…",true,.Act(125,0))
+                chip(mut v,p,"copy","Copy",false,.Act(27,0))
+            }
+        } else {line(mut v,"note","Select files only to copy.",p.muted,12.5,false)}
+        chip(mut v,p,"clear","Clear Selection",false,.Cancel)
     }
 }

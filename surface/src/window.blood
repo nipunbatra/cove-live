@@ -135,8 +135,10 @@ fn bar(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
                 glyph(s,p,mut v,"term","Open Terminal here",36,false)
             }
             glyph(s,p,mut v,"more","More actions",37,false)
+            if room>780.0 {tantu.command_button(mut v,file_theme(s),.Commands(.Open))}
             if s.nav.icon<=1 && room>520.0 { glyph(s,p,mut v,"tab","New tab",39,false) }
         }
+        if s.app!=1 && room>570.0 {tantu.command_button(mut v,file_theme(s),.Commands(.Open))}
         if s.app==3 { v.button_styled("sync","Refresh",st,.Act(60,0)) }
         let field=v.style(coveui.field(p,13.0))
         v.field("search",if room<570.0 {"Search"} else {s.placeholder},s.query,ui.FieldSpec {w:.Fixed(if room<490.0 {101.0} else if room<570.0 {126.0} else {176.0}),h:.Fixed(30.0),style:field},|move text| Msg.Search(move text))
@@ -146,6 +148,18 @@ fn bar(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
 }
 fn draw(s:State,mut v:ui.View<Msg>) {
     let p=coveui.palette(coveui.Appearance {dark:s.dark,accent:s.accent,strong:s.contrast})
+    let t=file_theme(s)
+    tantu.window(mut v,t,s.commands,file_commands(s),|move e| Msg.Commands(move e)) {mut v =>
+        content(s,p,mut v)
+        if s.modal && s.app==1 {file_dialog(s,t,mut v)}
+        else if !s.notice.is_empty() && !s.commands.open {
+            let message=fit(mut v,s.notice,v.width()-120.0,13.0)
+            tantu.notice(mut v,t,"status",message,.HideNotice(s.toast_id))
+        }
+    }
+}
+
+fn content(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
     let width=if v.width()<656.0 {138.0} else if v.width()<810.0 { 154.0 } else { 192.0 }
     let room=v.width()-width-1.0
     v.key(.Char { ch:'w' },ui.Mods { cmd:true },.Quit)
@@ -158,7 +172,7 @@ fn draw(s:State,mut v:ui.View<Msg>) {
         rail(s,p,mut v,width)
         v.rect("border",ui.Box { w:.Fixed(1.0),h:.Fill,style:fill(mut v,p.line,0.0) })
         v.col("main",ui.Box { h:.Fill }) { mut v =>
-            if s.modal { sheet(s,p,mut v,room) }
+            if s.modal && s.app!=1 { sheet(s,p,mut v,room) }
             else {
                 bar(s,p,mut v,room)
                 if s.app==1 && s.nav.icon>1 { tabs(s,p,mut v,room) }
@@ -166,7 +180,7 @@ fn draw(s:State,mut v:ui.View<Msg>) {
             }
             v.row("foot",ui.Box { h:.Fixed(32.0),pad:ui.Insets.xy(10.0,0.0),align:.Center }) { mut v =>
                 v.space()
-                line(mut v,"status",fit(mut v,s.status,room-64.0,12.0),p.muted,12.0,false)
+                line(mut v,"status",fit(mut v,if s.app==1 {selection_title(s)} else {s.status.clone()},room-64.0,12.0),p.muted,12.0,false)
                 v.describe_live_polite()
                 v.space()
                 resize_grip(mut v,p)

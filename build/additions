@@ -8,3 +8,4 @@ libvulkan1 mesa-vulkan-drivers libxcb-randr0 libxkbcommon0 libwayland-client0
 picom
 python3-xlib python3-pyte python3-dbus python3-pil poppler-utils libnotify-bin xwallpaper
 espeak-ng
+orca python3-pyatspi speech-dispatcher-espeak-ng

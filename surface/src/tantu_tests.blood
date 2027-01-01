@@ -1,0 +1,312 @@
+namespace cove
+
+fn sample_page() -> State {
+    let s=State {rows:Vec.new<Row>(),app:1}
+    receive(mut s,"window\t1\t0\tFiles\tSearch\t1\tProjects\t4 items\ntheme\t0\t0\t\t\t0\t52\nnav\t1\t1\tProjects\nfile\t51\t20\tArchive\nfile\t52\t9\tCode.py\nfile\t53\t10\tPrice.csv\nfile\t54\t8\tCharter.md\npager\t2\t0\t2 of 2")
+    s
+}
+
+test "Files uses page-local indices" {
+    let s=sample_page()
+    assert first_id(s)==51 && displayed(s)==4 && selected_ids(s)=="52"
+}
+test "ignore a stale page id" {
+    let s=sample_page()
+    choose(mut s,1,false,false)
+    choose(mut s,55,false,false)
+    assert s.selected==52 && s.mark.size()==0
+}
+test "shift starts at current service selection" {
+    let s=sample_page()
+    choose(mut s,54,true,false)
+    assert selected_ids(s)=="52,53,54" && s.selected==54
+}
+test "shift back shrinks the same range" {
+    let s=sample_page()
+    choose(mut s,54,true,false)
+    choose(mut s,53,true,false)
+    assert selected_ids(s)=="52,53"
+}
+test "toggle handles last deselection" {
+    let s=sample_page()
+    choose(mut s,52,false,true)
+    assert selected_ids(s)=="" && s.selected==0
+}
+test "discontinuous selection serializes in display order" {
+    let s=sample_page()
+    choose(mut s,54,false,false)
+    choose(mut s,52,false,true)
+    assert selected_ids(s)=="52,54" && selection_title(s).contains("2 selected")
+}
+test "one click leaves the group" {
+    let s=sample_page()
+    choose(mut s,54,true,false)
+    choose(mut s,53,false,false)
+    assert selected_ids(s)=="53" && selection_title(s)=="4 items"
+}
+test "a folder accepts list drag coordinates" {
+    let s=sample_page()
+    assert destination(s,52,1,200.0,34.0,10.0,-19.0)==51
+}
+test "a folder accepts icon drag coordinates" {
+    let s=sample_page()
+    assert destination(s,54,2,100.0,110.0,-60.0,-30.0)==51
+}
+test "a regular file cannot receive a drag" {
+    let s=sample_page()
+    assert destination(s,52,1,200.0,34.0,10.0,53.0)==0
+}
+test "selected folders are excluded as targets" {
+    let s=sample_page()
+    choose(mut s,51,false,true)
+    assert destination(s,52,1,200.0,34.0,10.0,-19.0)==0
+}
+test "shared and trash views reject drops" {
+    let s=sample_page()
+    s.page=6
+    assert destination(s,52,1,200.0,34.0,10.0,-19.0)==0
+    s.page=7
+    assert destination(s,52,1,200.0,34.0,10.0,-19.0)==0
+}
+test "new snapshot clears selection and drag" {
+    let s=sample_page()
+    choose(mut s,54,true,false)
+    s.dragging=53
+    receive(mut s,"theme\t0\t0\t\t\t0\t0\nfile\t1\t9\tSample")
+    assert s.mark.size()==0 && s.dragging==0 && selected_ids(s)==""
+}
+test "sheet retains background files only once" {
+    let s=sample_page()
+    choose(mut s,54,true,false)
+    receive(mut s,"dialog\t0\t0\tCopy\tHome\t0\tCopy Here\nchoice\t0\t20\tProjects")
+    s.picker_query="stale"
+    receive(mut s,"dialog\t0\t0\tCopy\tProjects\t0\tCopy Here\nchoice\t1\t20\tHome")
+    assert s.modal && displayed(s)==4 && s.picker_query.is_empty() && selected_ids(s)=="52,53,54"
+    preview(s,760.0,430.0)
+}
+test "command palette adjusts to multi-selection" {
+    let s=sample_page()
+    assert file_commands(s).is_empty()
+    s.commands.open=true
+    let single=file_commands(s).len()
+    choose(mut s,54,true,false)
+    assert single==file_commands(s).len()+2
+    preview(s,980.0,604.0)
+}
+test "menu and command palette do not stack" {
+    let s=sample_page()
+    s.commands.open=true
+    receive(mut s,"dialog\t0\t0\tActions\naction\t22\t0\tMove to Trash")
+    assert !s.commands.open && file_commands(s).is_empty()
+    preview(s,720.0,448.0)
+}
+test "notice text survives frame decoding" {
+    let s=sample_page()
+    receive(mut s,"notice\t0\t0\tCopied 2 items")
+    assert s.notice=="Copied 2 items"
+    preview(s,792.0,500.0)
+}
+test "dark grid and inspector with nonadjacent items" {
+    let s=sample_page()
+    s.grid=true
+    s.dark=true
+    s.inspector=true
+    choose(mut s,54,false,true)
+    assert selected_ids(s)=="52,54" && file_theme(s).dark
+    preview(s,1140.0,664.0)
+}
+test "empty picker filter in compact window" {
+    let s=sample_page()
+    receive(mut s,"dialog\t0\t0\tOpen\tProjects\nchoice\t0\t9\tdemo.py")
+    s.picker_query="absent"
+    assert s.modal && s.picking && !s.editing
+    preview(s,720.0,400.0)
+}
+
+test "semantic tree carries one focused selection" {
+    let s=sample_page()
+    let labels=file_access(s,false)
+    assert labels.contains("\nf11Code.py") && labels.contains("\nf00Archive")
+}
+test "range is selected while focus advances" {
+    let s=sample_page()
+    choose(mut s,54,true,false)
+    let labels=file_access(s,false)
+    assert labels.contains("\nf01Code.py") && labels.contains("\nf01Price.csv") && labels.contains("\nf11Charter.md")
+}
+test "search keeps selection without claiming two cursors" {
+    let s=sample_page()
+    let labels=file_access(s,true)
+    assert labels.contains("\ns10Search in Projects") && labels.contains("\nf01Code.py") && !labels.contains("\nf11")
+}
+test "closed documents and typed search text are private" {
+    let s=sample_page()
+    s.query="unsubmitted secret"
+    assert !file_access(s,true).contains("secret")
+}
+test "modal semantics exclude obscured files" {
+    let s=sample_page()
+    receive(mut s,"dialog\t0\t0\tActions\naction\t22\t0\tMove to Trash")
+    let labels=file_access(s,false)
+    assert labels.contains("\nd10Actions") && labels.contains("\nb00Move to Trash") && !labels.contains("Code.py")
+}
+test "picker announces only visible matches" {
+    let s=sample_page()
+    receive(mut s,"dialog\t0\t0\tOpen\tProjects\nchoice\t0\t9\tone.py\nchoice\t1\t8\ttwo.txt")
+    s.picker_query=".py"
+    let labels=file_access(s,false)
+    assert labels.contains("\ns10Filter") && labels.contains("one.py") && !labels.contains("two.txt")
+}
+test "palette hides the document" {
+    let s=sample_page()
+    s.commands.open=true
+    let labels=file_access(s,true)
+    assert labels.contains("New Files window") && !labels.contains("Price.csv")
+}
+test "no matching command returns focus to the input" {
+    let s=sample_page()
+    s.commands.open=true
+    s.commands.query="unmatched-872"
+    assert file_access(s,false).contains("\ns10Find a command")
+}
+test "software has refresh without appearance commands" {
+    let s=sample_page()
+    s.app=3
+    s.commands.open=true
+    let labels=file_access(s,false)
+    assert labels.contains("Refresh") && !labels.contains("appearance") && !labels.contains("New Files")
+    preview(s,804.0,484.0)
+}
+test "dark settings offers light appearance" {
+    let s=sample_page()
+    s.app=2
+    s.dark=true
+    s.commands.open=true
+    let labels=file_access(s,false)
+    assert labels.contains("Use light appearance") && labels.contains("Increase contrast")
+    preview(s,858.0,468.0)
+}
+test "contrast can be restored through settings" {
+    let s=sample_page()
+    s.app=2
+    s.contrast=true
+    s.commands.open=true
+    let labels=file_access(s,false)
+    assert labels.contains("Use standard contrast") && labels.contains("Use dark appearance")
+    preview(s,676.0,426.0)
+}
+test "read only folder palette hides mutation" {
+    let s=sample_page()
+    s.page=6
+    s.commands.open=true
+    let labels=file_access(s,false)
+    assert !labels.contains("New folder") && !labels.contains("Rename") && labels.contains("Copy to folder")
+}
+test "a group cannot be renamed as one" {
+    let s=sample_page()
+    choose(mut s,53,true,false)
+    s.commands.open=true
+    let labels=file_access(s,false)
+    assert !labels.contains("Rename") && !labels.contains("Get Info") && labels.contains("Copy to folder")
+}
+test "control characters cannot introduce a new semantic node" {
+    let s=sample_page()
+    s.heading="Ordinary\nf11Injected"
+    assert !file_access(s,false).contains("\nf11Injected")
+}
+
+test "a long folder title remains available to the reader" {
+    let s=sample_page()
+    s.heading="Forschungsdaten und Projektdokumentation für den Jahresabschluss"
+    preview(s,600.0,400.0)
+    assert file_access(s,true).contains(s.heading)
+}
+test "a Turkish saved location keeps the original file name" {
+    let s=sample_page()
+    receive(mut s,"nav\t1\t1\tİndirilenler\nfile\t1\t9\tİstanbul-çalışmaları.py")
+    preview(s,600.0,400.0)
+    assert file_access(s,false).contains("İstanbul-çalışmaları.py")
+}
+test "CJK picker filters on a complete character sequence" {
+    let s=sample_page()
+    receive(mut s,"dialog\t0\t0\t開く\t資料\nchoice\t0\t9\t東京の気温.csv\nchoice\t1\t8\t地図.png")
+    s.picker_query="気温"
+    preview(s,640.0,420.0)
+    let data=file_access(s,false)
+    assert data.contains("東京の気温.csv") && !data.contains("地図.png")
+}
+test "oversized multibyte headings are bounded on code point boundaries" {
+    let s=sample_page()
+    let x="हवा"
+    for _i in 0..7 {x.push("${x}")}
+    s.heading=x.clone()
+    let data=file_access(s,false)
+    assert data.len()<1500 && data.contains("हवा") && data.contains("Price.csv")
+}
+test "wide translated settings headings keep navigation commands" {
+    let s=sample_page()
+    s.app=2
+    receive(mut s,"nav\t1\t1\tErscheinungsbild und Bedienungshilfen\nnav\t2\t2\tSchreibtisch und Dock")
+    s.commands.open=true
+    preview(s,640.0,420.0)
+    assert file_access(s,false).contains("Bedienungshilfen")
+}
+test "compact high contrast software can still find categories" {
+    let s=sample_page()
+    s.app=3
+    receive(mut s,"nav\t2\t2\tApplications de création et de modélisation")
+    s.contrast=true
+    s.commands.open=true
+    preview(s,640.0,420.0)
+    assert file_access(s,false).contains("modélisation")
+}
+test "two selections survive a compact grid to wide list transition" {
+    let s=sample_page()
+    choose(mut s,54,false,true)
+    s.grid=true
+    preview(s,600.0,390.0)
+    s.grid=false
+    preview(s,1200.0,700.0)
+    assert selected_ids(s)=="52,54"
+}
+test "all accent indices preserve active and selected state" {
+    let s=sample_page()
+    for i in 0..7 {
+        s.accent=i.to_u32()
+        s.dark=i%2==1
+        preview(s,940.0,540.0)
+        assert file_access(s,false).contains("\nf11Code.py")
+    }
+}
+test "clipboard command is hidden in trash" {
+    let s=sample_page()
+    s.page=7
+    s.commands.open=true
+    let names=file_access(s,false)
+    assert !names.contains("Copy to folder") && !names.contains("New folder")
+}
+test "filtered sheet count excludes hidden background rows" {
+    let s=sample_page()
+    receive(mut s,"dialog\t0\t0\tCopy\tDownloads\t0\tCopy Here\nchoice\t0\t20\tHome")
+    s.picker_query="zzz"
+    let data=file_access(s,true)
+    assert !data.contains("\nf") && data.contains("Copy Here")
+}
+test "selected folder includes an accessible selected state" {
+    let s=sample_page()
+    choose(mut s,51,false,false)
+    assert file_access(s,false).contains("\nf11Archive")
+}
+test "page boundary does not revive stale group selection" {
+    let s=sample_page()
+    choose(mut s,54,true,false)
+    receive(mut s,"theme\t0\t0\t\t\t0\t101\nfile\t101\t9\tNew.py\npager\t3\t0\t3 of 3")
+    assert selected_ids(s)=="101" && file_access(s,false).contains("\nf11New.py")
+}
+test "active command reports only the selected match" {
+    let s=sample_page()
+    s.commands.open=true
+    s.commands.query="refresh"
+    let data=file_access(s,false)
+    assert data.contains("\nf11Refresh") && !data.contains("New Files window")
+}

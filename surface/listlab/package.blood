@@ -1,0 +1,11 @@
+Package {
+    name: "listlab"
+    version: "0.17.0"
+    entry: "listlab.main"
+    caps: [.Env, .Stdio]
+    deps: [
+        Dep {name:"kula"}
+        Dep {name:"kula.desktop"}
+        Dep {name:"ui",source:.Blood,allow_ffi:true,allow_callbacks:["blood_ui_live_relayout_cb"]}
+    ]
+}

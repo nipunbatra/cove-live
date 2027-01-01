@@ -1,4 +1,4 @@
-# Cove UI 0.14
+# Cove UI 0.17
 
 A Blood component library for native Cove apps. [Source](lib.blood) · [Component tests](components_tests.blood) · [Interactive gallery](../gallery/main.blood) · [Workspace](../workspace.blood)
 

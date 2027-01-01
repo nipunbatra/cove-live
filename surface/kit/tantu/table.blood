@@ -1,0 +1,67 @@
+namespace tantu
+
+@derive(Copy,Eq) pub enum Order {None,Ascending,Descending}
+
+/// Title buttons use the same widths as the cells directly beneath them.
+pub fn column<M>(mut v:ui.View<M>,t:kula.desktop.Theme,key:str,title:str,width:ui.Sizing,
+    order:Order,move action:M) {
+    let sorted=order!=.None
+    let descending=order==.Descending
+    let st=v.style(ui.Style {hover_bg:.Some(t.hover),pressed_border:.Some(t.accent),
+        border:.Some(ui.Color.clear()),border_w:1.2,radius:5.0})
+    v.row(key,ui.Box {w:width,h:.Fixed(26.0),gap:5.0,align:.Center,style:st}) {mut v =>
+        v.on_click(move action)
+        let direction=if !sorted {""} else if descending {", descending"} else {", ascending"}
+        v.describe_label("Sort by ${title}${direction}")
+        kula.desktop.label(mut v,"caption",title,if sorted {t.ink} else {t.dim},12.0,true)
+        if sorted {
+            // Draw at the device scale even if the system font lacks sort arrows.
+            let arrow=v.style(ui.Style {bg:.Some(t.accent)})
+            v.col("direction",ui.Box {w:.Fixed(9.0),h:.Fixed(5.0),align:.Center}) {mut v =>
+                for i in 0..5 {
+                    let span=if descending {9.0-i.to_f32()*2.0} else {1.0+i.to_f32()*2.0}
+                    v.rect("line${i}",ui.Box {w:.Fixed(span),h:.Fixed(1.0),style:arrow})
+                }
+            }
+        }
+    }
+}
+
+@derive(Copy,Eq)
+pub struct RowStyle {striped:bool=false,selected:bool=false,target:bool=false}
+
+pub fn row_style<M>(mut v:ui.View<M>,t:kula.desktop.Theme,state:RowStyle) -> ui.StyleId {
+    let selected=state.selected
+    let target=state.target
+    let striped=state.striped
+    let blue=if t.strong {kula.desktop.ink(0x00438a)} else {t.accent}
+    let bg=if selected {blue} else if target {t.accent.with_alpha(0.16)} else if striped {t.pane} else {ui.Color.clear()}
+    v.style(ui.Style {bg:.Some(bg),hover_bg:.Some(if selected {blue} else {t.accent.with_alpha(0.11)}),
+        border:.Some(if target {t.accent} else {ui.Color.clear()}),border_w:1.6,radius:7.0})
+}
+
+@derive(Copy,Eq)
+pub enum Pointer {
+    Press(bool,bool,u32)
+    Move(f32,f32)
+    Release(f32,f32)
+    Cancel
+}
+
+/// Left-button capture preserves keyboard modifiers and relative drop coordinates.
+/// Right click and wheel stay available to the caller and enclosing scroll view.
+pub fn pointer<M>(mut v:ui.View<M>,send:|Pointer| -> M) {
+    let mask=ui.InputMask.of(.Down).with(.Move).with(.Up).with(.Cancel)
+    v.on_input_masked(mask) {move e =>
+        // InputEvent coordinates are already local to the captured row.
+        let x=e.x
+        let y=e.y
+        match e.kind {
+            .Down {button:.Left,clicks} => .Send(send(.Press(e.mods.shift,e.mods.cmd || e.mods.ctrl,clicks)))
+            .Move => if x<0.0 || y<0.0 || x>=e.rect.w || y>=e.rect.h {.Send(send(.Move(x,y)))} else {.Pass}
+            .Up {button:.Left} => .Send(send(.Release(x,y)))
+            .Cancel => .Send(send(.Cancel))
+            _ => .Pass
+        }
+    }
+}

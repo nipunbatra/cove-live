@@ -1,5 +1,5 @@
 Package {
     name: "coveui"
-    version: "0.14.0"
+    version: "0.17.0"
     deps: [Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }]
 }

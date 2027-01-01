@@ -1,0 +1,102 @@
+namespace tantu
+
+/// A single full-window modal surface. Call inside a full-size stack after the content.
+pub fn sheet<M:std.Clone + std.Storable>(mut v:ui.View<M>,t:kula.desktop.Theme,
+    key:str,title:str,width:f32,height:f32,move cancel:M,body:|mut ui.View<M>| -> ()) {
+    let w=std.num.max<f32>(1.0,std.num.min<f32>(width,v.width()-32.0))
+    let h=std.num.max<f32>(1.0,std.num.min<f32>(height,v.height()-32.0))
+    let mask=v.style(ui.Style {overlay:true,blocks_input:true,
+        bg:.Some(kula.desktop.ink(0x111927).with_alpha(if t.dark {0.48} else {0.22}))})
+    v.stack(key,ui.Box {h:.Fill,w:.Fill,style:mask}) {mut v =>
+        v.rect("outside",ui.Box.fill())
+        v.on_click(cancel.clone())
+        v.decorative()
+        v.col("center",ui.Box {h:.Fill,align:.Center,justify:.Center}) {mut v =>
+            let border=if t.strong {t.dim} else {t.line}
+            let st=v.style(ui.Style {overlay:true,blocks_input:true,bg:.Some(if t.dark {t.pane} else {t.surface}),
+                radius:18.0,border:.Some(border),border_w:1.0,shadow_alpha:0.24,shadow_blur:27.0,shadow_dy:11.0})
+            v.col("panel",ui.Box {w:.Fixed(w),h:.Fixed(h),style:st}) {mut v =>
+                v.describe_dialog()
+                v.describe_label(title)
+                v.key(.Escape,ui.Mods {},cancel.clone())
+                v.row("title",ui.Box {h:.Fixed(52.0),align:.Center,pad:ui.Insets.xy(20.0,0.0)}) {mut v =>
+                    kula.desktop.label(mut v,"name",title,t.ink,16.0,true)
+                    v.describe_heading()
+                    v.space()
+                    kula.desktop.tool(mut v,t,"cancel","xmark.circle.fill","Close",cancel.clone())
+                }
+                kula.desktop.rule(mut v,t,"rule")
+                body(mut v)
+            }
+        }
+    }
+}
+
+pub fn sheet_id(root:ui.Id,key:str) -> ui.Id {root.child(key).child("center").child("panel")}
+
+@derive(Copy,Eq) pub enum Emphasis {Normal,Selected,Destructive}
+
+/// Menu and picker rows share hover, focus, pressed and spoken-label behavior.
+pub fn menu_item<M>(mut v:ui.View<M>,t:kula.desktop.Theme,key:str,title:str,
+    hint:str,emphasis:Emphasis,move action:M) {
+    let selected=emphasis==.Selected
+    let danger=emphasis==.Destructive
+    let blue=kula.desktop.ink(0x0665d6)
+    let st=v.style(ui.Style {bg:.Some(if selected {blue} else {ui.Color.clear()}),
+        hover_bg:.Some(if selected {blue} else {t.accent.with_alpha(0.12)}),
+        border:.Some(ui.Color.clear()),pressed_border:.Some(t.accent),border_w:1.6,radius:7.0})
+    let pen=if selected {t.white} else if danger {kula.desktop.ink(if t.dark {0xff8982} else {0xb72d28})} else {t.ink}
+    v.row(key,ui.Box {h:.Fixed(33.0),style:st,gap:8.0,align:.Center,pad:ui.Insets.xy(12.0,0.0)}) {mut v =>
+        v.on_click(move action)
+        v.describe_label(title)
+        if selected {v.describe_radio(true)}
+        kula.desktop.label(mut v,"caption",title,pen,13.5,selected)
+        v.space()
+        if !hint.is_empty() {kula.desktop.label(mut v,"hint",hint,if selected {t.white} else {t.dim},12.0)}
+    }
+}
+
+pub fn input<M>(mut v:ui.View<M>,t:kula.desktop.Theme,key:str,title:str,text:str,
+    invalid:bool,send:|move str| -> M) {
+    let border=if invalid {kula.desktop.ink(if t.dark {0xff8782} else {0xb63532})} else {t.accent}
+    let st=v.style(ui.Style {bg:.Some(t.paper),border:.Some(border),border_w:1.6,radius:8.0,
+        color:.Some(t.ink),caret_ink:.Some(t.accent),pad:ui.Insets.xy(10.0,5.0),font:ui.Font.sized(14.0,ui.FACE_REGULAR)})
+    v.field(key,title,text,ui.FieldSpec {h:.Fixed(36.0),style:st},send)
+    v.describe_label(title)
+}
+
+pub fn toggle<M>(mut v:ui.View<M>,t:kula.desktop.Theme,key:str,title:str,checked:bool,move action:M) {
+    let bg=if checked {kula.desktop.ink(0x1872df)} else {t.dim.with_alpha(0.46)}
+    let st=v.style(ui.Style {hover_bg:.Some(t.hover),pressed_border:.Some(t.accent),
+        border:.Some(ui.Color.clear()),border_w:1.4,radius:8.0})
+    v.row(key,ui.Box {h:.Fixed(37.0),pad:ui.Insets.xy(8.0,0.0),align:.Center,style:st}) {mut v =>
+        v.on_click(move action)
+        v.describe_label(title)
+        v.describe_switch(checked)
+        kula.desktop.label(mut v,"label",title,t.ink,13.5)
+        v.space()
+        v.row("track",ui.Box {w:.Fixed(36.0),h:.Fixed(22.0),pad:ui.Insets.all(2.0),
+            style:kula.desktop.fill(mut v,bg,11.0),align:.Center}) {mut v =>
+            v.decorative()
+            if checked {v.space()}
+            v.rect("dot",ui.Box {w:.Fixed(18.0),h:.Fixed(18.0),style:kula.desktop.fill(mut v,t.white,9.0)})
+        }
+    }
+}
+
+/// Lightweight in-app announcement. Expiration and its generation belong to the caller.
+pub fn notice<M>(mut v:ui.View<M>,t:kula.desktop.Theme,key:str,text:str,move dismiss:M) {
+    let bg=if t.dark {t.surface} else {t.ink}
+    let st=v.style(ui.Style {bg:.Some(bg),shadow_alpha:0.13,shadow_blur:9.0,shadow_dy:2.0,radius:11.0,
+        border:.Some(t.line),border_w:1.0,pressed_border:.Some(t.accent)})
+    v.col(key,ui.Box {h:.Fill,align:.Center,pad:ui.Insets.xy(8.0,45.0)}) {mut v =>
+        v.space()
+        v.row("bubble",ui.Box {w:.Hug,h:.Fixed(38.0),gap:10.0,pad:ui.Insets.xy(14.0,0.0),align:.Center,style:st}) {mut v =>
+            v.on_click(move dismiss)
+            v.describe_label("${text}. Dismiss")
+            v.describe_live_polite()
+            kula.desktop.label(mut v,"value",text,t.white,13.0,true)
+            kula.desktop.label(mut v,"close","×",t.white,15.0)
+        }
+    }
+}

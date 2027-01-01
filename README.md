@@ -1,14 +1,14 @@
-# Cove Live 0.14 for Apple silicon
+# Cove Live 0.17 for Apple silicon
 
-[Desktop tour](https://nipunbatra.github.io/cove-live/) · [Changelog](CHANGELOG.md) · [Desktop audit](docs/AUDIT.md) · [Verification](tests/README.md) · [Cove UI](surface/blood-ui/) · [Architecture](surface/README.md)
+[Desktop tour](https://nipunbatra.github.io/cove-live/) · [Changelog](CHANGELOG.md) · [Desktop audit](docs/AUDIT.md) · [Verification](tests/README.md) · [Kula and Tantu UI](TANTU.md) · [Cove UI](surface/blood-ui/) · [Architecture](surface/README.md)
 
 Cove Live boots Debian ARM64 into a native Blood desktop. Keep folders across sessions, inspect documents in Files, search by name or content and drag windows between four desks. Try the shared controls in Cove UI Gallery. Firefox, LibreOffice and Thunderbird run alongside native Blood apps. Openbox manages window placement. The classic Firefox-hosted workspace remains available from the Cove menu.
 
-![Files with a saved search and the inspector open](docs/images/native.png)
+![A group of three files in the Projects tab and the group inspector](docs/images/selection.png)
 
-## Download Cove Live 0.14
+## Download Cove Live 0.17
 
-[Mac launcher ZIP](https://github.com/nipunbatra/cove-live/releases/download/v0.14.0/Cove-VM-0.14.zip) · [ARM64 ISO, 1.07 GB](https://github.com/nipunbatra/cove-live/releases/download/v0.14.0/Cove-Live-arm64.iso) · [SHA-256 checksums](https://github.com/nipunbatra/cove-live/releases/download/v0.14.0/SHA256SUMS) · [All release files](https://github.com/nipunbatra/cove-live/releases/tag/v0.14.0)
+[Mac launcher ZIP](https://github.com/nipunbatra/cove-live/releases/download/v0.17.0/Cove-VM-0.17.zip) · [ARM64 ISO, 1.09 GB](https://github.com/nipunbatra/cove-live/releases/download/v0.17.0/Cove-Live-arm64.iso) · [SHA-256 checksums](https://github.com/nipunbatra/cove-live/releases/download/v0.17.0/SHA256SUMS) · [All release files](https://github.com/nipunbatra/cove-live/releases/tag/v0.17.0)
 
 Download **both** the ISO and the launcher for Apple silicon. The launcher ZIP contains the Mac app and a blank disk seed. Keep the ISO filename unchanged. The GitHub source archives contain the build project. For the browser-based desktop, see [Cove OS](https://github.com/nipunbatra/cove-os).
 
@@ -16,8 +16,8 @@ To verify the two downloads before extraction, run `python3 tests/downloads.py ~
 
 ## First boot
 
-1. Extract **Cove-VM-0.14.zip**. Keep **Cove VM.app** alongside **Cove-Live-arm64.iso**.
-2. Open **Cove VM.app** on an Apple silicon Mac with macOS 14 or later. The app has an ad hoc signature and no Apple notarization. If you prefer a local build, download [CoveData.tar.gz](https://github.com/nipunbatra/cove-live/releases/download/v0.14.0/CoveData.tar.gz) into the repository root and run `sh mac/build.sh` with Command Line Tools installed.
+1. Extract **Cove-VM-0.17.zip**. Keep **Cove VM.app** alongside **Cove-Live-arm64.iso**.
+2. Open **Cove VM.app** on an Apple silicon Mac with macOS 14 or later. The app has an ad hoc signature and no Apple notarization. If you prefer a local build, download [CoveData.tar.gz](https://github.com/nipunbatra/cove-live/releases/download/v0.17.0/CoveData.tar.gz) into the repository root and run `sh mac/build.sh` with Command Line Tools installed.
 3. Let the default entry boot. Click in the guest, open Terminal and run `cove-status`. Check for **Persistent session** before doing work. The VM uses 4 GiB RAM, up to four virtual CPUs, NAT networking and a sparse 12 GiB disk.
 4. Save your work, then choose **Cove VM → Shut Down Cove** on the Mac or **Cove → Power Off…** in Linux. Wait for the window to close. Run only one instance per data disk.
 
@@ -29,7 +29,17 @@ Open Files from the Dock. Select **readings.csv** and press Space to inspect the
 
 ![Python source and output on the Cove desktop](docs/images/workflow.png)
 
-## New in 0.14
+## New in 0.17
+
+- **Find a command.** Press Ctrl+K in Files, Settings or Software. In Settings try “dark” or “contrast”. In Files try “open” or “new tab”. These are the first Cove windows to use [Kula and Tantu UI](TANTU.md).
+- **Select several items.** Shift-click a range or Ctrl-click individual rows. Ctrl+A selects up to 50 items on the current page. The inspector shows a summary. Ctrl+O opens a searchable file picker.
+- **Copy across windows.** Press Ctrl+C, open another Files window with Ctrl+Shift+N, choose a different folder and press Ctrl+V. Or press Ctrl+Shift+C in the original window to [choose a destination](docs/images/picker.png). Drop a file on a folder to review the copy. This supports regular files up to 128 MiB each.
+- **Listen in Files.** Ctrl+Alt+O switches the guest’s Orca screen reader on or off. Use the arrow keys, Ctrl+F and F1 to hear file names, search and the shortcut guide. Only Files publishes this initial accessibility tree. Editable text and full control traversal still need work.
+- **Change displays.** Normal Cove windows adjust to changed monitor boundaries. Six simulated removals and nine combinations of resolution and scale are covered by [the display checks](tests/README.md).
+
+![The command palette in Cove Files](docs/images/commands.png)
+
+## Everyday shortcuts
 
 - **Search inside a project.** Press F9, type `text:solar` and use the arrow keys as matches arrive. A preview shows the file type and location. Return opens the file. Ctrl+Return reveals the containing folder.
 - **Arrange a workspace.** Twelve Blood windows share traffic lights, a draggable title and a resize grip. Double-click the title to maximize or restore. F8 opens Overview. Choose a window with Up or Down and press Ctrl+Return to activate it. Change desks with Left or Right before Ctrl+Return to move it.
@@ -39,6 +49,8 @@ Open Files from the Dock. Select **readings.csv** and press Space to inspect the
 ![A matching file and its location in F9 search](docs/images/search.png)
 
 ## Files and desktops
+
+![Copying three Python files between tiled windows](docs/images/windows.png)
 
 - **Pick up where you left off.** In Settings → Files, turn on Reopen tabs. Close Files and reopen it from the Dock. The last normally closed window saves up to six visible guest folders and their view and sort choices. Explicit folder launches leave the record alone. History, hidden folders, searches, Trash and the Mac share stay out of it. Turning this setting off removes the record.
 - **Keep a search.** In Projects press Ctrl+F, enter `ext:py`, then press Ctrl+Shift+S. Choose the sidebar entry to rerun it, or use the shortcut again to remove it. Up to five queries and their guest folder names are stored in plain text. F9 uses a separate filename index under `~/.config/cove/names.db`. Disable Index filenames in Settings → Files to erase it and use live scans.
@@ -105,9 +117,9 @@ Use `python -m pip install` in the activated environment for extra libraries. Pa
 
 ## Storage, backups and other VMs
 
-The launcher uses [Apple Virtualization](https://developer.apple.com/documentation/virtualization/running-linux-in-a-virtual-machine) and creates `~/Library/Application Support/Cove Live 0.14/CoveData.raw`. All 0.14 launchers for this Mac user share that path. Run one at a time. Earlier versions, including 0.11, keep their own disks. No migration runs. Use **Show Virtual Disk** and back up the directory while fully shut down.
+The launcher uses [Apple Virtualization](https://developer.apple.com/documentation/virtualization/running-linux-in-a-virtual-machine) and creates `~/Library/Application Support/Cove Live 0.17/CoveData.raw`. All 0.17 launchers for this Mac user share that path. Run one at a time. Earlier versions, including 0.14, keep their own disks. No migration runs. Use **Show Virtual Disk** and back up the directory while fully shut down.
 
-[Debian persistence](https://manpages.debian.org/trixie/live-boot-doc/persistence.conf.5.en.html) stores changes on top of the ISO. **Temporary session** ignores that disk. Without a matching data disk, changes disappear at shutdown. Download the blank disk templates from [Releases](https://github.com/nipunbatra/cove-live/releases/tag/v0.14.0).
+[Debian persistence](https://manpages.debian.org/trixie/live-boot-doc/persistence.conf.5.en.html) stores changes on top of the ISO. **Temporary session** ignores that disk. Without a matching data disk, changes disappear at shutdown. Download the blank disk templates from [Releases](https://github.com/nipunbatra/cove-live/releases/tag/v0.17.0).
 
 Use an ARM64 Linux UEFI VM with 4 GiB RAM and 2–4 CPUs. Attach the ISO first as optical media and leave it connected. The persistence templates have a filesystem but no bootloader. Give each VM a separate writable copy. Do not attach personal drives.
 
@@ -120,7 +132,7 @@ Use an ARM64 Linux UEFI VM with 4 GiB RAM and 2–4 CPUs. Attach the ISO first a
 
 ## Build and extend
 
-[Cove UI](surface/blood-ui/) and the [desktop sources](surface/src/) implement the native windows, layouts, keyboard controls, text buffer, undo and redo, and image rendering. [Guest adapters](guest/native/) provide the PTY and terminal emulation, filesystem, desktop entry lookup, PDF decoding, notification service and window operations. A small C bridge connects each window to a private local socket. Picom composites the windows. The Mac VM launcher uses Swift. The [classic workspace](source/) retains its HTML interface and separate [Blood WebAssembly utilities](utilities/README.md).
+[Kula and Tantu UI](TANTU.md) · [Cove UI](surface/blood-ui/) and the [desktop sources](surface/src/) implement the native windows, layouts, keyboard controls, text buffer, undo and redo, and image rendering. [Guest adapters](guest/native/) provide the PTY and terminal emulation, filesystem, desktop entry lookup, PDF decoding, notification service and window operations. A small C bridge connects each window to a private local socket. Picom composites the windows. The Mac VM launcher uses Swift. The [classic workspace](source/) retains its HTML interface and separate [Blood WebAssembly utilities](utilities/README.md).
 
 The repository includes the compiled Linux runtime under `guest/native` and the classic WebAssembly utilities. To rebuild them, follow the [native build instructions](surface/README.md). Use `sh utilities/build.sh` for the classic WebAssembly library. Build the VM and a new ISO on Apple silicon with Docker, the macOS SDK and Command Line Tools.
 
@@ -138,7 +150,7 @@ GitHub Pages serves [docs/](docs/) from the main branch. To preview the site loc
 ## Credits and source
 
 Cove Live is independent of Debian, Apple and elementary. [Cove OS](https://github.com/nipunbatra/cove-os) supplies the classic workspace. See the [photo and software credits](source/mac/CREDITS.md), [native library notices](guest/native/licenses/), [MicroPython license](source/mac/MicroPython.txt), [editor notices](source/mac/Editor.txt) and [PDF.js license](source/mac/PDFjs-LICENSE.txt). The [package inventory](packages.tsv) records each Debian binary package and version. Package copyrights are in /usr/share/doc inside the guest.
-The [Debian source index](debian-sources.tsv) maps all 792 installed packages to the 530 source package versions recorded by dpkg in the released ISO. Each row includes the corresponding Debian Snapshot path. The ARM64 kernel sources are in [linux 6.12.123-1](https://snapshot.debian.org/package/linux/6.12.123-1/). The image builder separately uses [grub2 2.12-9+deb13u4](https://snapshot.debian.org/package/grub2/2.12-9%2Bdeb13u4/) for the EFI bootloader. See [the packing script](build/pack.sh) for the boot configuration. Archive availability depends on Debian.
+The [Debian source index](debian-sources.tsv) maps all 838 installed packages to the 556 source package versions recorded by dpkg in the released ISO. Each row includes the corresponding Debian Snapshot path. The ARM64 kernel sources are in [linux 6.12.123-1](https://snapshot.debian.org/package/linux/6.12.123-1/). The image builder separately uses [grub2 2.12-9+deb13u4](https://snapshot.debian.org/package/grub2/2.12-9%2Bdeb13u4/) for the EFI bootloader. See [the packing script](build/pack.sh) for the boot configuration. Archive availability depends on Debian.
 
 To inspect the original package metadata from inside the guest, run the following.
 

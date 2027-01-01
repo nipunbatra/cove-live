@@ -12,7 +12,7 @@ echo 'cove ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/cove-live
 chmod 0440 /etc/sudoers.d/cove-live
 visudo -c
 install -m 0755 /opt/cove/cove-* /usr/local/bin/
-chmod 0755 /opt/cove/native/cove /opt/cove/native/cove-gallery
+chmod 0755 /opt/cove/native/cove /opt/cove/native/cove-gallery /opt/cove/native/cove-access
 cat >/usr/share/applications/cove-gallery.desktop <<ENTRY
 [Desktop Entry]
 Type=Application
@@ -104,7 +104,7 @@ mkdir -p /etc/firefox/policies /usr/lib/firefox-esr/distribution
 echo '{"policies":{"DisableTelemetry":true,"DisableFirefoxStudies":true,"DontCheckDefaultBrowser":true,"OverrideFirstRunPage":"","OverridePostUpdatePage":"","DisablePocket":true,"NoDefaultBookmarks":true}}' > /etc/firefox/policies/policies.json
 cp /etc/firefox/policies/policies.json /usr/lib/firefox-esr/distribution/policies.json
 echo 'LANG=C.UTF-8' >/etc/default/locale
-echo 'Cove Live 0.14  |  Debian GNU/Linux ARM64' > /etc/issue
+echo 'Cove Live 0.17  |  Debian GNU/Linux ARM64' > /etc/issue
 echo 'Cove Live  |  F9 to search, F8 for workspaces, Ctrl+Alt+T for a shell' > /etc/motd
 # Include drivers that the build container may not use itself.
 # Debian live-boot expects this file to exist even when no data drive

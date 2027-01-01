@@ -8,9 +8,14 @@ struct Row {
     kind:str="", id:u32=0, icon:u32=0, title:str="", hint:str="", value:u32=0, extra:str="", tail:str=""
 }
 enum Msg {
+    FilterPicker(str), Commands(tantu.Event), Pointer(u32,u32,f32,f32,tantu.Pointer), HideNotice(u64)
     Act(u32,u32), Pick(u32), Reset(u64), Search(str), Edit(str), Cancel, Confirm, Later(u64), Tick, Focus, Quit
 }
 struct State {
+    picking:bool=false, picker_query:str=""
+    mark:kula.Selection=kula.Selection {}
+    commands:tantu.Palette=tantu.Palette {}
+    notice:str="", toast_id:u64=0
     rows:Vec<Row>
     title:str="Cove", heading:str="", status:str="", placeholder:str=""
     app:u32=0, page:u32=1, selected:u32=0, dark:bool=false, accent:u32=0, grid:bool=false
@@ -55,6 +60,7 @@ fn parse(line:str) -> Row {
 fn receive(mut s:State, text:str) {
     let rows=Vec.with_capacity<Row>(96)
     s.modal=false
+    s.picking=false
     s.editing=false
     for line in text.split("\n") {
         if line.is_empty() { continue }
@@ -77,12 +83,31 @@ fn receive(mut s:State, text:str) {
             s.query=r.hint.clone()
             s.selected=value(r.extra)
         } else {
+            if r.kind=="choice" {s.picking=true}
             if r.kind=="dialog" {
                 s.modal=true
                 s.editing=r.value==1
                 s.draft=r.tail.clone()
             }
             rows.push(move r)
+        }
+    }
+    if s.app==1 {
+        s.picker_query=""
+        s.dragging=0
+        s.drop_desk=0
+        s.armed=0
+        if s.modal {
+            s.commands=tantu.Palette {}
+            for j in 0..s.rows.len() {
+                let r=s.rows[j]
+                if r.kind=="file" || r.kind=="tab" || r.kind=="path" || r.kind=="saved" || r.kind=="pager" {
+                    rows.push(r.clone())
+                }
+            }
+        } else {s.mark=kula.Selection {}}
+        for j in 0..rows.len() {
+            if rows[j].kind=="notice" {s.notice=rows[j].title.clone()}
         }
     }
     s.rows=move rows
@@ -97,17 +122,72 @@ fn request(mut s:State, id:u32, arg:u32, input:str) needs { Channel } {
     let text=std.text.from_utf8_slice(data[..n.to_u64()]) ?? ""
     if text=="=" { return }
     if text=="!" { s.done=true; return }
+    let restore=id==93 && s.app==1 && s.modal && !s.busy && s.mark.bits!=0
+    let mark=s.mark
+    let base=if restore {first_id(s)} else {0}
+    let count=if restore {displayed(s)} else {0}
     s.changed=true
     receive(mut s,text)
+    // Cancel never navigates or reorders the service snapshot.
+    if restore && !s.modal && first_id(s)==base && displayed(s)==count {
+        s.mark=mark
+        s.selected=base+mark.head
+    }
     if s.app==16 { advance(mut s.meter,s.card) }
 }
 
 
 fn on(mut s:State,move msg:Msg,move cmds:ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { Channel } {
+    let was_picking=s.picking
     let was_busy=s.busy
     let tick=false
+    let prior_notice=s.notice.clone()
     match move msg {
+        .FilterPicker(q) => {s.picker_query=move q;s.changed=true}
+        .Commands(e) => if s.app<=3 && !s.modal {
+            let a=file_commands(s)
+            tantu.handle(mut s.commands,move e,a,mut cmds)
+            s.changed=true
+        }
+        .Pointer(id,columns,width,height,ev) => if s.app==1 && !s.modal {
+            file_pointer(mut s,id,columns,width,height,ev)
+        }
+        .HideNotice(id) => if id==s.toast_id {s.notice="";s.changed=true}
         .Act(id,arg) => {
+            if s.app==1 && !s.modal {
+                if id==129 {
+                    s.mark=kula.select_page(displayed(s))
+                    if s.mark.bits!=0 {s.selected=first_id(s)+s.mark.head}
+                    s.changed=true
+                    return move cmds
+                }
+                if id==130 || id==131 {
+                    let start=first_id(s)
+                    let last=(start+displayed(s)).saturating_sub(1)
+                    let next=if s.selected<start {start} else if id==130 {std.num.min<u32>(last,s.selected+1)} else {std.num.max<u32>(start,s.selected.saturating_sub(1))}
+                    choose(mut s,next,true,false)
+                    return move cmds
+                }
+                if id==125 || (id==27 && s.mark.size()>1) {
+                    let ids=selected_ids(s)
+                    if !ids.is_empty() {request(mut s,if id==125 {125} else {124},0,ids)}
+                    if s.picking {
+                        cmds.focus(picker_focus())
+                    }
+                    if !s.notice.is_empty() {
+                        s.toast_id+=1
+                        cmds.after(std.time.millis(2400),.HideNotice(s.toast_id))
+                    }
+                    return move cmds
+                }
+                if s.mark.size()>1 && (id==20 || id==21 || id==22 || id==100 || id==101 || id==17 || id==118) {
+                    s.notice="Choose one item for this action"
+                    s.toast_id+=1
+                    cmds.after(std.time.millis(2400),.HideNotice(s.toast_id))
+                    s.changed=true
+                    return move cmds
+                }
+            }
             if id==122 {
                 s.inspector=!s.inspector
                 s.changed=true
@@ -123,7 +203,7 @@ fn on(mut s:State,move msg:Msg,move cmds:ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { C
                 s.armed=0
                 request(mut s,100,id,"")
             } else {
-                s.selected=id
+                choose(mut s,id,false,false)
                 s.armed=id
                 s.clicks+=1
                 cmds.after(std.time.millis(470),.Reset(s.clicks))
@@ -142,11 +222,16 @@ fn on(mut s:State,move msg:Msg,move cmds:ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { C
         }
         .Edit(text) => s.draft=move text
         .Confirm => {
+            if s.app==1 && s.editing && s.draft.trim().is_empty() {return move cmds}
             let q=s.draft.clone()
             request(mut s,92,0,q)
         }
-        .Cancel => request(mut s,93,0,"")
-        .Focus => cmds.focus(ui.key("root").child("main").child("top").child("search"))
+        .Cancel => if s.app==1 && !s.modal && s.mark.bits!=0 {
+            s.mark=kula.Selection {}
+            s.selected=0
+            s.changed=true
+        } else {request(mut s,93,0,"")}
+        .Focus => cmds.focus(file_root(s).child("main").child("top").child("search"))
         .Tick => if s.busy { tick=true; request(mut s,90,0,"") }
         .Quit => if s.app==1 && s.nav.icon>1 && !s.modal {
             s.armed=0
@@ -154,8 +239,18 @@ fn on(mut s:State,move msg:Msg,move cmds:ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { C
             request(mut s,114,s.nav.id,"")
         } else { s.done=true; cmds.quit() }
     }
+    if s.picking && !was_picking {
+        cmds.focus(picker_focus())
+    }
     if s.busy && (tick || !was_busy) { cmds.after(std.time.millis(155),.Tick) }
-    if s.editing { cmds.focus(ui.key("root").child("main").child("sheet").child("name")) }
+    if !s.notice.is_empty() && s.notice!=prior_notice {
+        s.toast_id+=1
+        cmds.after(std.time.millis(2400),.HideNotice(s.toast_id))
+    }
+    if s.editing {
+        if s.app==1 {cmds.focus(tantu.sheet_id(tantu.root(),"fileSheet").child("body").child("name"))}
+        else {cmds.focus(file_root(s).child("main").child("sheet").child("name"))}
+    }
     move cmds
 }
 

@@ -1,0 +1,124 @@
+namespace tantu
+
+/// Use the same toolbar affordance and shortcut in every consumer.
+pub fn command_button<M>(mut v:ui.View<M>,t:kula.desktop.Theme,move show:M) {
+    let style=v.style(ui.Style {bg:.Some(t.surface),hover_bg:.Some(t.hover),
+        border:.Some(t.line),border_w:1.0,pressed_border:.Some(t.accent),radius:8.0})
+    v.row("commands",ui.Box {w:.Fixed(52.0),h:.Fixed(30.0),align:.Center,justify:.Center,style}) {mut v =>
+        v.on_click(move show)
+        v.describe_label(if std.os.target_os()==1 {"Commands, Command K"} else {"Commands, Control K"})
+        kula.desktop.label(mut v,"hint",if std.os.target_os()==1 {"⌘ K"} else {"Ctrl K"},t.ink,12.0,true)
+    }
+}
+
+fn command_row<M>(mut v:ui.View<M>,t:kula.desktop.Theme,item:Command<M>,selected:bool,
+    send:|move Event| -> M) {
+    let fg=if selected {t.white} else {t.ink}
+    let bg=if selected {if t.strong {kula.desktop.ink(0x004086)} else {t.accent}} else {ui.Color.clear()}
+    let st=v.style(ui.Style {bg:.Some(bg),hover_bg:.Some(if selected {bg} else {t.hover}),
+        border:.Some(ui.Color.clear()),border_w:1.5,pressed_border:.Some(t.ink),radius:9.0})
+    v.row(item.key,ui.Box {h:.Fixed(40.0),gap:13.0,align:.Center,pad:ui.Insets.xy(13.0,0.0),style:st}) {mut v =>
+        v.on_click(send(.Run(item.key.clone())))
+        v.describe_label(item.title)
+        v.describe_radio(selected)
+        kula.desktop.symbol(mut v,"icon",item.symbol,if selected {t.white} else {t.dim},16.0)
+        kula.desktop.label(mut v,"title",item.title,fg,14.0,selected)
+        v.space()
+        if !item.shortcut.is_empty() {
+            kula.desktop.label(mut v,"shortcut",kula.desktop.shortcut(item.shortcut),if selected {t.white} else {t.dim},13.0)
+        }
+    }
+}
+
+fn panel_body<M>(mut v:ui.View<M>,t:kula.desktop.Theme,p:Palette,items:Vec<Command<M>>,
+    send:|move Event| -> M,capacity:u64) {
+    v.describe_dialog()
+    v.describe_label("Commands")
+    let hits=matches(items,p.query)
+    let n=hits.len()
+    let cursor=std.num.min<u64>(p.selected,n.saturating_sub(1))
+    let first=first_row(cursor,n,capacity)
+    v.key(.Escape,ui.Mods {},send(.Close))
+    v.key(.Char {ch:'k'},ui.Mods {cmd:true},send(.Close))
+    v.key(.Up,ui.Mods {},send(.Step(false)))
+    v.key(.Down,ui.Mods {},send(.Step(true)))
+    v.row("search",ui.Box {h:.Fixed(57.0),gap:9.0,pad:ui.Insets.xy(19.0,0.0),align:.Center}) {mut v =>
+        kula.desktop.symbol(mut v,"magnifier","magnifyingglass",t.dim,19.0)
+        let field=v.style(ui.Style {color:.Some(t.ink),font:ui.Font.sized(17.0,ui.FACE_REGULAR),
+            bg:.Some(t.surface),pad:ui.Insets.xy(4.0,4.0),radius:5.0})
+        v.field("query","Find a command",p.query,ui.FieldSpec {h:.Fixed(34.0),style:field},|move q| send(.Query(move q)))
+        v.describe_label("Find a command")
+        v.on_key(.Up,ui.Mods {},send(.Step(false)))
+        v.on_key(.Down,ui.Mods {},send(.Step(true)))
+        v.on_key(.Escape,ui.Mods {},send(.Close))
+        v.on_key(.Enter,ui.Mods {},send(.Submit))
+        let st=v.style(ui.Style {color:.Some(t.dim),font:ui.Font.sized(12.0,ui.FACE_MEDIUM),
+            pad:ui.Insets.xy(7.0,3.0),radius:5.0,bg:.Some(t.pane),border:.Some(t.line),border_w:1.0,hover_bg:.Some(t.hover)})
+        v.button_styled("close","esc",st,send(.Close))
+        v.describe_label("Close commands")
+    }
+    kula.desktop.rule(mut v,t,"topline")
+    v.col("results",ui.Box {h:.Hug,pad:ui.Insets.all(8.0)}) {mut v =>
+        if n==0 {
+            v.col("empty",ui.Box {h:.Fixed(80.0),justify:.Center,align:.Center,gap:6.0}) {mut v =>
+                kula.desktop.label(mut v,"title","No matching commands",t.ink,14.0,true)
+                v.describe_live_polite()
+                kula.desktop.label(mut v,"detail","Try a shorter search.",t.dim,13.0)
+            }
+        } else {
+            for i in first..std.num.min<u64>(first+capacity,n) {
+                command_row(mut v,t,items[hits[i]],i==cursor,send)
+            }
+        }
+    }
+    if n>capacity {
+        v.on_input_masked(ui.InputMask.of(.Wheel),|move ev| {
+            match ev.kind {
+                .Wheel {dy,..} => if dy==0.0 {.Pass} else {
+                    .Send(send(.Wheel(dy>0.0)))
+                }
+                _ => .Pass
+            }
+        })
+    }
+    kula.desktop.rule(mut v,t,"bottomline")
+    v.row("footer",ui.Box {h:.Fixed(36.0),align:.Center,pad:ui.Insets.xy(18.0,0.0)}) {mut v =>
+        kula.desktop.label(mut v,"count",if n==0 {"0 results"} else {"${cursor+1} of ${n}"},t.dim,12.0)
+        v.describe_live_polite()
+        v.space()
+        kula.desktop.label(mut v,"keys","Up / Down to move     Enter to run",t.dim,12.0)
+    }
+}
+
+/// Place this once at the window root. The full-window modal captures background input.
+pub fn window<M:std.Storable>(mut v:ui.View<M>,t:kula.desktop.Theme,p:Palette,items:Vec<Command<M>>,
+    send:|move Event| -> M,body:|mut ui.View<M>| -> ()) {
+    let capacity=std.num.min<f32>(7.0,std.num.max<f32>(1.0,(v.height()-144.0)/40.0)).to_u64()
+    // Keep the search field stationary as results appear and disappear.
+    let inset=std.num.max<f32>(8.0,(v.height()-111.0-capacity.to_f32()*40.0)*0.5)
+    v.stack("tantu",ui.Box.fill()) {mut v =>
+        if !p.open {v.key(.Char {ch:'k'},ui.Mods {cmd:true},send(.Open))}
+        body(mut v)
+        if p.open {
+            let shade=v.style(ui.Style {overlay:true,blocks_input:true,
+                bg:.Some(kula.desktop.ink(0x0d1424).with_alpha(if t.dark {0.57} else {0.31}))})
+            v.stack("commands",ui.Box {w:.Fill,h:.Fill,style:shade}) {mut v =>
+                v.rect("dismiss",ui.Box.fill())
+                v.on_click(send(.Close))
+                v.decorative()
+                v.col("center",ui.Box.fill()) {mut v =>
+                    v.spacer("top",.Fixed(1.0),.Fixed(inset))
+                    v.row("middle",ui.Box {h:.Hug,justify:.Center,pad:ui.Insets.xy(14.0,0.0)}) {mut v =>
+                        let st=v.style(ui.Style {overlay:true,blocks_input:true,bg:.Some(t.surface),
+                            border:.Some(t.line),border_w:1.0,radius:17.0,
+                            shadow_alpha:0.25,shadow_dy:10.0,shadow_blur:26.0})
+                        v.col("panel",ui.Box {max_w:514.0,h:.Hug,style:st}) {mut v =>
+                            panel_body(mut v,t,p,items,send,capacity)
+                        }
+                    }
+                    v.space()
+                }
+            }
+        }
+    }
+}

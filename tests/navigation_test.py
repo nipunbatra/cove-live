@@ -139,9 +139,14 @@ class Tabs(unittest.TestCase):
 
     def test_clipboard_shared(self):
         self.send(112)
-        self.f.clip = PROJECTS/'Notes.txt'
-        self.send(115)
-        self.assertEqual(self.f.clip.name, 'Notes.txt')
+        with tempfile.TemporaryDirectory(dir=PROJECTS) as folder:
+            p = Path(folder)/'Notes.txt'
+            p.write_text('Notes')
+            self.f.visit(p.parent)
+            self.f.frame()
+            self.send(27,1)
+            self.send(115)
+            self.assertEqual(files.file_clipboard.load(self.f.clip)[0][0],p)
 
     def test_cancel_scan(self):
         self.send(112)

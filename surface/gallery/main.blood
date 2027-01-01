@@ -32,7 +32,7 @@ fn draw(s:Sample,mut v:ui.View<Action>) {
     v.row("gallery",ui.Box {h:.Fill,style:main}) { mut v =>
         v.col("sidebar",ui.Box {w:.Fixed(234.0),h:.Fill,gap:15.0,pad:ui.Insets.all(22.0),style:rail}) { mut v =>
             coveui.label(mut v,"logo","Cove UI",p.ink,25.0,true)
-            coveui.label(mut v,"release","Blood components    0.14",p.muted,12.0,false)
+            coveui.label(mut v,"release","Blood components    0.17",p.muted,12.0,false)
             v.spacer("space",.Fill,.Fixed(15.0))
             coveui.label(mut v,"mode","Appearance",p.ink,14.0,true)
             v.row("theme",ui.Box {gap:7.0,h:.Fixed(30.0)}) { mut v =>

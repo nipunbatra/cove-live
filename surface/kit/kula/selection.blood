@@ -1,0 +1,60 @@
+namespace kula
+
+/// One page of up to 64 positions. Remap through stable app IDs before changing pages.
+@derive(Copy,Eq,Show)
+pub struct Selection {
+    bits:u64=0
+    anchor:u32=0
+    head:u32=0
+}
+fn mask(n:u32) -> u64 {
+    if n>=64 {18446744073709551615} else {(1u64<<n)-1}
+}
+
+pub fn Selection.has(s:Selection,i:u32) -> bool {
+    i<64 && (s.bits & (1u64<<i))!=0
+}
+pub fn Selection.size(s:Selection) -> u32 {
+    let x=s.bits
+    let n:u32=0
+    while x!=0 {x=x&(x-1);n+=1}
+    n
+}
+@derive(Copy,Eq)
+pub struct Modifiers {extend:bool=false,toggle:bool=false}
+pub fn Selection.choose(s:Selection,count:u32,i:u32,mods:Modifiers=Modifiers {}) -> Selection {
+    let extend=mods.extend
+    let toggle=mods.toggle
+    if count==0 {return Selection {}}
+    if count>64 || i>=count {return s}
+    let bits=s.bits & mask(count)
+    let bit=1u64<<i
+    if extend && bits!=0 && s.anchor<count {
+        let lo=std.num.min<u32>(s.anchor,i)
+        let hi=std.num.max<u32>(s.anchor,i)
+        let range=mask(hi+1)^mask(lo)
+        return Selection {bits:if toggle {bits|range} else {range},anchor:s.anchor,head:i}
+    }
+    let chosen=if toggle {bits^bit} else {bit}
+    if chosen==0 {return Selection {}}
+    let head=i
+    if (chosen&bit)==0 {
+        head=0
+        while head<64 && (chosen&(1u64<<head))==0 {head+=1}
+    }
+    Selection {bits:chosen,anchor:head,head}
+}
+pub fn select_page(count:u32) -> Selection {
+    if count>64 {return Selection {}}
+    Selection {bits:mask(count),head:count.saturating_sub(1)}
+}
+
+/// A release over another tile. Never wrap across a gutter or beyond a partial row.
+pub fn drop_index(source:u32,count:u32,columns:u32,w:f32,h:f32,x:f32,y:f32) -> Option<u32> {
+    if count>64 || source>=count || columns==0 || columns>64 || w<1.0 || h<1.0 {return .None}
+    let a=(source%columns).to_f32()*w+x
+    let b=(source/columns).to_f32()*h+y
+    if !(a>=0.0 && a<columns.to_f32()*w && b>=0.0 && b<count.to_f32()*h) {return .None}
+    let result=(b/h).to_u32()*columns+(a/w).to_u32()
+    if result==source || result>=count {.None} else {.Some(result)}
+}

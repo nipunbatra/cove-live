@@ -15,18 +15,31 @@ def wallpaper(choice):
         img.convert('RGB').save(dest,quality=95)
     subprocess.run(['xwallpaper','--zoom',str(dest)],check=False)
 
+def retire(proc,closing):
+    if proc is not None and proc.poll() is None:
+        proc.terminate()
+        closing.append(proc)
+
+def collect(closing):
+    # Reap child processes without delaying display or preference updates.
+    closing[:]=[child for child in closing if child.poll() is None]
+
 def supervise():
     CONFIG.mkdir(mode=0o700,parents=True,exist_ok=True)
     from Xlib import display
-    from frame import recover
+    from frame import recover,displays
     connection=display.Display()
     root=connection.screen().root
     previous_size=None
     procs={}
     previous=None
+    reader=None
+    closing=[]
     while True:
+        collect(closing)
+        if reader and reader.poll() is not None: reader=None
         geometry=root.get_geometry()
-        size=(geometry.width,geometry.height)
+        size=(geometry.width,geometry.height,displays(root))
         if previous_size and previous_size!=size: recover(connection,root,*size)
         previous_size=size
         prefs=read_settings()
@@ -39,7 +52,13 @@ def supervise():
                 for name,keys in [('dock',(30,33,34,35,53)),('widget',(30,36,37))]:
                     changed=any(previous[0][key]!=prefs[key] for key in keys)
                     if name=='dock': changed |= state[1:]!=previous[1:]
-                    if name in procs and changed: procs.pop(name).terminate()
+                    if name in procs and changed: retire(procs.pop(name),closing)
+            if not previous or previous[0][56]!=prefs[56]:
+                if prefs[56]:
+                    reader=subprocess.Popen(['orca','--replace'])
+                else:
+                    retire(reader,closing)
+                    reader=None
             previous=state
         for name in ('alerts','bar','dock','widget'):
             if name=='widget' and not (prefs[36] or prefs[37]): continue

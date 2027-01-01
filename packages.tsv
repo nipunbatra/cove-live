@@ -76,15 +76,21 @@ gcc-14-base:arm64	14.2.0-19
 geany	2.0-2
 geany-common	2.0-2
 gir1.2-atk-1.0:arm64	2.56.2-1+deb13u2
+gir1.2-atspi-2.0:arm64	2.56.2-1+deb13u2
 gir1.2-freedesktop:arm64	1.84.0-1
 gir1.2-gdkpixbuf-2.0:arm64	2.42.12+dfsg-4+deb13u1
 gir1.2-girepository-2.0:arm64	1.84.0-1
 gir1.2-glib-2.0:arm64	2.84.4-3~deb13u5
+gir1.2-gstreamer-1.0:arm64	1.26.2-2
 gir1.2-gtk-3.0:arm64	3.24.49-3
 gir1.2-harfbuzz-0.0:arm64	10.2.0-1+deb13u1
 gir1.2-pango-1.0:arm64	1.56.3-1
+gir1.2-wnck-3.0:arm64	43.2-1
 git	1:2.47.3-0+deb13u1
 git-man	1:2.47.3-0+deb13u1
+glib-networking:arm64	2.80.1-1
+glib-networking-common	2.80.1-1
+glib-networking-services	2.80.1-1
 gnome-desktop3-data	44.3-3
 gnupg	2.4.7-21+deb13u1
 gnupg-l10n	2.4.7-21+deb13u1
@@ -96,6 +102,7 @@ grep	3.11-4+b1
 groff-base	1.23.0-9
 gsettings-desktop-schemas	48.0-1
 gstreamer1.0-plugins-base:arm64	1.26.2-1+deb13u3
+gstreamer1.0-plugins-good:arm64	1.26.2-1+deb13u3
 gtk-update-icon-cache	4.18.6+ds-2
 gzip	1.13-1+deb13u1
 hicolor-icon-theme	0.18-2
@@ -113,9 +120,12 @@ keyboard-configuration	1.242~deb13u1
 klibc-utils	2.0.14-1
 kmod	34.2-2
 less	668-1
+libaa1:arm64	1.4p5-51.1+b1
 libabsl20240722:arm64	20240722.0-4
 libabw-0.1-1:arm64	0.1.3-1+b2
 libacl1:arm64	2.3.2-2+b1
+libao-common	1.2.2+20180113-1.2
+libao4:arm64	1.2.2+20180113-1.2
 libaom3:arm64	3.12.1-1+deb13u1
 libapparmor1:arm64	4.1.0-1
 libapt-pkg7.0:arm64	3.0.4
@@ -128,12 +138,14 @@ libaspell15:arm64	0.60.8.1-4
 libass9:arm64	1:0.17.3-1+deb13u1
 libassuan9:arm64	3.0.2-2
 libasyncns0:arm64	0.8-6+b5
+libatk-adaptor:arm64	2.56.2-1+deb13u2
 libatk-bridge2.0-0t64:arm64	2.56.2-1+deb13u2
 libatk1.0-0t64:arm64	2.56.2-1+deb13u2
 libatomic1:arm64	14.2.0-19
 libatopology2t64:arm64	1.2.14-1+deb13u1
 libatspi2.0-0t64:arm64	2.56.2-1+deb13u2
 libattr1:arm64	1:2.5.2-3
+libaudio2:arm64	1.9.4-9
 libaudit-common	1:4.0.2-2+deb13u1
 libaudit1:arm64	1:4.0.2-2+deb13u1
 libavahi-client3:arm64	0.8-16
@@ -153,6 +165,7 @@ libboost-locale1.83.0:arm64	1.83.0-4.2
 libboost-thread1.83.0:arm64	1.83.0-4.2
 libbox2d2:arm64	2.4.1-3+b3
 libbpf1:arm64	1:1.5.0-3
+libbrlapi0.8:arm64	6.7-3.1+deb13u5
 libbrotli1:arm64	1.1.0-2+deb13u1
 libbs2b0:arm64	3.1.0+dfsg-8+b1
 libbsd0:arm64	0.12.2-2
@@ -204,9 +217,12 @@ libdevmapper1.02.1:arm64	2:1.02.205-2
 libdisplay-info2:arm64	0.2.0-2
 libdjvulibre-text	3.5.28-2.2
 libdjvulibre21:arm64	3.5.28-2.2
+libdotconf0:arm64	1.4.1-1
 libdrm-amdgpu1:arm64	2.4.124-2
 libdrm-common	2.4.124-2
 libdrm2:arm64	2.4.124-2
+libduktape207:arm64	2.7.0-2+b2
+libdv4t64:arm64	1.0.0-17.1+b1
 libdvdnav4:arm64	6.1.1-3+b1
 libdvdread8t64:arm64	6.1.3-2
 libe-book-0.1-1:arm64	0.1.3-2+b4
@@ -276,6 +292,7 @@ libgomp1:arm64	14.2.0-19
 libgpg-error0:arm64	1.51-4
 libgpgme11t64:arm64	1.24.2-3+deb13u1
 libgpgmepp6t64:arm64	1.24.2-3+deb13u1
+libgpm2:arm64	1.20.7-11+b2
 libgraphene-1.0-0:arm64	1.10.8-5
 libgraphite2-3:arm64	1.3.14-2+deb13u1
 libgs-common	10.05.1~dfsg-1+deb13u3
@@ -348,6 +365,8 @@ liblerc4:arm64	4.0.0+ds-5
 liblilv-0-0:arm64	0.24.26-1
 libllvm19:arm64	1:19.1.7-3+b1
 liblocale-gettext-perl	1.07-7+b1
+liblouis-data	3.33.0-1
+liblouis20:arm64	3.33.0-1
 libltdl7:arm64	2.5.4-4
 liblua5.2-0:arm64	5.2.4-3+b3
 liblz4-1:arm64	1.10.0-4
@@ -375,6 +394,7 @@ libmujs3:arm64	1.3.6-1
 libmwaw-0.3-3:arm64	0.3.22-1+b2
 libmysofa1:arm64	1.3.3+dfsg-1
 libmythes-1.2-0:arm64	2:1.2.5-1+b2
+libncurses6:arm64	6.5+20250216-2
 libncursesw6:arm64	6.5+20250216-2
 libnettle8t64:arm64	3.10.1-1
 libnghttp2-14:arm64	1.64.0-1.1+deb13u2
@@ -397,6 +417,8 @@ libogg0:arm64	1.3.5-3+b2
 libonig5:arm64	6.9.9-1+b1
 libopenal-data	1:1.24.2-1
 libopenal1:arm64	1:1.24.2-1
+libopencore-amrnb0:arm64	0.1.6-1+b2
+libopencore-amrwb0:arm64	0.1.6-1+b2
 libopenjp2-7:arm64	2.5.3-2.1~deb13u2
 libopenmpt0t64:arm64	0.7.13-1+b1
 libopus0:arm64	1.5.2-2
@@ -431,6 +453,7 @@ libpoppler-glib8t64:arm64	25.03.0-5+deb13u4
 libpoppler147:arm64	25.03.0-5+deb13u4
 libpostproc58:arm64	7:7.1.6-0+deb13u1
 libproc2-0:arm64	2:4.0.4-9
+libproxy1v5:arm64	0.5.9-1
 libpsl5t64:arm64	0.21.2-1.1+b1
 libptytty0:arm64	2.0-1+b2
 libpulse-mainloop-glib0:arm64	17.0+dfsg1-2+b1
@@ -485,6 +508,7 @@ libsepol2:arm64	3.8.1-1
 libserd-0-0:arm64	0.32.4-1
 libsharpyuv0:arm64	1.5.0-0.1
 libshine3:arm64	3.1.1-2+b2
+libshout3:arm64	2.4.6-1+b3
 libsigc++-3.0-0:arm64	3.6.0-2+b1
 libsixel1:arm64	1.10.5-1
 libslang2:arm64	2.3.3-5+b2
@@ -496,9 +520,13 @@ libsndio7.0:arm64	1.10.0-0.1
 libsodium23:arm64	1.0.18-1+deb13u1
 libsonic0:arm64	0.2.0-13+b1
 libsord-0-0:arm64	0.16.18-1
+libsoup-3.0-0:arm64	3.6.5-3
+libsoup-3.0-common	3.6.5-3
 libsoxr0:arm64	0.1.3-4+b2
 libspa-0.2-modules:arm64	1.4.2-1
 libspectre1:arm64	0.2.12-1+b2
+libspeechd-module0:arm64	0.12.0-5
+libspeechd2:arm64	0.12.0-5
 libspeex1:arm64	1.2.1-3
 libspeexdsp1:arm64	1.2.1-3
 libsphinxbase3t64:arm64	0.8+5prealpha+1-21+b1
@@ -519,6 +547,7 @@ libswscale8:arm64	7:7.1.6-0+deb13u1
 libsynctex2:arm64	2024.20240313.70630+ds-6
 libsystemd-shared:arm64	257.13-1~deb13u1
 libsystemd0:arm64	257.13-1~deb13u1
+libtag2:arm64	2.0.2-2
 libtasn1-6:arm64	4.20.0-2+deb13u1
 libtcl8.6:arm64	8.6.16+dfsg-1
 libtdb1:arm64	2:1.4.13+samba4.22.11+dfsg-0+deb13u3
@@ -527,6 +556,7 @@ libtext-iconv-perl:arm64	1.7-8+b4
 libtext-wrapi18n-perl	0.06-10
 libthai-data	0.1.29-2
 libthai0:arm64	0.1.29-2+b1
+libtheora0:arm64	1.2.0~alpha1+dfsg-6
 libtheoradec1:arm64	1.2.0~alpha1+dfsg-6
 libtheoraenc1:arm64	1.2.0~alpha1+dfsg-6
 libtiff6:arm64	4.7.0-3+deb13u3
@@ -549,6 +579,8 @@ libunwind8:arm64	1.8.1-0.1
 libusb-1.0-0:arm64	2:1.0.28-1
 libutempter0:arm64	1.2.1-4
 libuuid1:arm64	2.41.5-0+deb13u1
+libv4l-0t64:arm64	1.30.1-1
+libv4lconvert0t64:arm64	1.30.1-1
 libva-drm2:arm64	2.22.0-3
 libva-wayland2:arm64	2.22.0-3
 libva-x11-2:arm64	2.22.0-3
@@ -564,6 +596,7 @@ libvpx9:arm64	1.15.0-2.1+deb13u1
 libvulkan1:arm64	1.4.309.0-1
 libwacom-common	2.14.0-1
 libwacom9:arm64	2.14.0-1
+libwavpack1:arm64	5.8.1-1
 libwayland-client0:arm64	1.23.1-3
 libwayland-cursor0:arm64	1.23.1-3
 libwayland-egl1:arm64	1.23.1-3
@@ -680,6 +713,7 @@ openbox	3.6.1-12+b2
 openssh-client	1:10.0p1-7+deb13u4
 openssl	3.5.10-1~deb13u1
 openssl-provider-legacy	3.5.10-1~deb13u1
+orca	48.1-1+deb13u2
 parted	3.6-5+deb13u1
 passwd	1:4.17.5-0+deb13u1
 pavucontrol	6.1-1
@@ -698,7 +732,9 @@ pulseaudio-utils	17.0+dfsg1-2+b1
 python-matplotlib-data	3.10.1+dfsg1-4
 python3	3.13.5-1
 python3-attr	25.3.0-1
+python3-brlapi:arm64	6.7-3.1+deb13u5
 python3-brotli	1.1.0-2+deb13u1
+python3-cairo	1.27.0-2
 python3-contourpy	1.3.1-1+b1
 python3-cycler	0.12.1-1
 python3-dateutil	2.9.0-4
@@ -708,6 +744,7 @@ python3-fonttools	4.57.0-1+deb13u1
 python3-fs	2.4.16-7
 python3-gi	3.50.0-4+b1
 python3-kiwisolver	1.4.7-3+b1
+python3-louis	3.33.0-1
 python3-lxml:arm64	5.4.0-1
 python3-lz4	4.4.0+dfsg-2
 python3-matplotlib	3.10.1+dfsg1-4
@@ -721,10 +758,14 @@ python3-pil.imagetk:arm64	11.1.0-5+deb13u4
 python3-pip	25.1.1+dfsg-1
 python3-pip-whl	25.1.1+dfsg-1
 python3-platformdirs	4.3.7-1
+python3-psutil	7.0.0-2
+python3-pyatspi	2.46.1-1
 python3-pyparsing	3.1.2-1
 python3-pyte	0.8.0-3
 python3-scipy	1.15.3-1
+python3-setproctitle:arm64	1.3.6-2
 python3-setuptools-whl	78.1.1-0.1
+python3-speechd	0.12.0-5
 python3-sympy	1.13.3-5
 python3-tk:arm64	3.13.5-1
 python3-ufolib2	0.17.1+dfsg1-1
@@ -732,6 +773,7 @@ python3-unicodedata2	15.1.0+ds-1+b5
 python3-venv	3.13.5-1
 python3-wcwidth	0.2.13+dfsg1-1
 python3-wheel	0.46.1-2
+python3-xdg	0.28-2
 python3-xlib	0.33-3
 python3-zopfli	0.2.3.post1-1
 python3.13	3.13.5-2+deb13u5
@@ -747,6 +789,9 @@ sed	4.9-2+deb13u1
 sensible-utils	0.0.25
 shared-mime-info	2.4-5+b2
 sound-theme-freedesktop	0.8-6~deb13u1
+speech-dispatcher	0.12.0-5
+speech-dispatcher-audio-plugins:arm64	0.12.0-5
+speech-dispatcher-espeak-ng	0.12.0-5
 sqv	1.3.0-3+b2
 sudo	1.9.16p2-3+deb13u9
 systemd	257.13-1~deb13u1
@@ -781,6 +826,7 @@ xfonts-encodings	1:1.0.4-2.2
 xfonts-utils	1:7.7+7
 xinit	1.4.2-1+b2
 xkb-data	2.42-1
+xkbset	0.8-1+b1
 xserver-common	2:21.1.16-1.3+deb13u4
 xserver-xorg-core	2:21.1.16-1.3+deb13u4
 xserver-xorg-input-libinput	1.5.0-1

@@ -1,0 +1,102 @@
+namespace kula
+
+fn regular(n:u32) -> Grid { grid(n,430.0,300.0,100.0,100.0,10.0) }
+
+test "exact widths include gaps only between cells" {
+    let g=regular(100)
+    assert g.columns==4 && g.cell==100.0
+}
+test "just below a breakpoint" { assert grid(100,429.9,300.0,100.0,100.0,10.0).columns==3 }
+test "narrow panes keep one item" { assert grid(100,20.0,300.0,100.0,100.0,10.0).columns==1 }
+test "fixed column ceiling" { assert grid(1,1200.0,1.0,1.0,1.0,0.0).columns==64 }
+test "zero height mounts nothing" {
+    let f=grid(99,520.0,0.0,100.0,30.0,0.0).frame(Cursor {})
+    assert f.first==f.end
+}
+test "empty frame" {
+    let f=regular(0).frame(Cursor {})
+    assert f.selected==.None && f.end==0 && f.top==0.0
+}
+test "no action on empty collection" { assert regular(0).update(Cursor {},.End)==Cursor {} }
+test "one row without overrun" { assert regular(1).frame(Cursor {}).end==1 }
+test "full rows at the bottom edge" { assert regular(10000).frame(Cursor {}).end==12 }
+test "subpixel wheel draws both partial edges" {
+    let g=regular(100)
+    let f=g.frame(g.update(Cursor {},.Wheel(1.25)))
+    assert f.top== -1.25 && f.end==16 && f.start_row==0
+}
+test "wheel to end clamps" {
+    let g=regular(101)
+    let f=g.frame(g.update(Cursor {},.Wheel(100000.0)))
+    assert f.first==92 && f.end==101 && f.selected==.Some(0)
+}
+test "scroll back" {
+    let g=regular(100)
+    let c=g.update(Cursor {},.End)
+    assert g.frame(g.update(c,.Wheel(-3000.0))).offset==0.0
+}
+test "seek halfway" {
+    let g=regular(100)
+    assert g.frame(g.update(Cursor {},.Seek(0.5))).first==44
+}
+test "selection after resize remains in view" {
+    let f=regular(100).frame(Cursor {selected:54})
+    assert f.first<=54 && f.end>54
+}
+test "scroll anchor survives resize" {
+    let c=regular(100).update(Cursor {},.Wheel(621.0))
+    let f=grid(100,330.0,300.0,100.0,100.0,10.0).frame(c)
+    assert f.first==24 && f.top== -21.0
+}
+test "resize below a row" {
+    let f=grid(90,220.0,15.0,100.0,100.0,10.0).frame(Cursor {selected:21})
+    assert f.first==20 && f.end==22
+}
+test "new data clamps stale selection" { assert regular(5).frame(Cursor {selected:9}).selected==.Some(4) }
+test "home" { assert regular(50).update(Cursor {selected:4},.Home).selected==0 }
+test "end on partial row" { assert regular(15).update(Cursor {},.End).selected==14 }
+test "up clamps to first row" { assert regular(50).update(Cursor {selected:2},.Up).selected==2 }
+test "right at end" { assert regular(12).update(Cursor {selected:11},.Right).selected==11 }
+test "left at start" { assert regular(12).update(Cursor {},.Left).selected==0 }
+test "skip to next row" { assert regular(12).update(Cursor {selected:2},.Down).selected==6 }
+test "down to partial last row" { assert regular(9).update(Cursor {selected:7},.Down).selected==8 }
+test "down stays on final row" { assert regular(12).update(Cursor {selected:9},.Down).selected==9 }
+test "page down and up" {
+    let g=regular(100)
+    let c=g.update(Cursor {},.PageDown)
+    assert c.selected==12 && g.update(c,.PageUp).selected==0
+}
+test "ignore stale hits" { assert regular(12).update(Cursor {},.Pick(100))==Cursor {} }
+test "selection after wheel" {
+    let g=regular(100)
+    let c=g.update(Cursor {},.Seek(1.0))
+    assert g.frame(g.update(c,.Right)).first==0
+}
+test "no scrollbar for a short dataset" { let g=regular(9);assert g.thumb(g.frame(Cursor {})).length==0.0 }
+test "thumb end" {
+    let g=regular(1000000)
+    let t=g.thumb(g.frame(g.update(Cursor {},.End)))
+    assert t.length==26.0 && t.start==t.travel && t.target(300.0)==1.0
+}
+test "split hides inspector" { assert split(750.0,490.0,310.0,260.0).secondary==0.0 }
+test "split threshold" { assert split(751.0,490.0,310.0,260.0).secondary==260.0 }
+test "split ideal width" { assert split(940.0,490.0,310.0,260.0).primary==629.0 }
+test "last of all u32 items" {
+    let g=regular(4294967295)
+    let c=g.update(Cursor {},.End)
+    assert g.frame(c).end==4294967295 && c.selected==4294967294
+}
+@budget(max_heap_allocs:0,max_buffer_copies:0)
+fn sweep() -> u64 {
+    let c=Cursor {}
+    let sum:u64=0
+    for i in 0..4096 {
+        let g=grid(1000000,440.0+(i%610).to_f32(),420.0,91.0,88.0,8.0)
+        c=g.update(c,.Wheel(3.25))
+        let f=g.frame(c)
+        assert f.end>f.first && f.end-f.first<=66
+        sum+=f.first.to_u64()
+    }
+    sum
+}
+test "4096 resize and wheel updates with no heap allocation or buffer copy" { assert sweep()>0 }

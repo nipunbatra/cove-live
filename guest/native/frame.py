@@ -60,7 +60,13 @@ class Frame:
                 else:
                     win.configure(width=max(280,min(sw-x,w+dx)),height=max(240,min(sh-y-90,h+dy)))
                 self.display.flush()
-            if cmd==236: self.gesture=None
+            if cmd==236:
+                self.gesture=None
+                screens=displays(self.root)
+                if len(screens)>1 and mode==234 and dx*dx+dy*dy>=16:
+                    x,y,w,h=recovered((left,top,w,h),sw,sh,screens)
+                    win.configure(x=x,y=y,width=w,height=h)
+                    self.display.flush()
 
 def dispatch(service,cmd):
     try:
@@ -68,14 +74,32 @@ def dispatch(service,cmd):
         service.frame_host.action(cmd)
     except (OSError,ValueError,subprocess.SubprocessError,error.XError): pass
 
-def recovered(rect,sw,sh):
+def displays(root):
+    try:
+        monitors=root.xrandr_get_monitors(True).monitors
+        return tuple(sorted((m.x,m.y,m.width_in_pixels,m.height_in_pixels)
+                            for m in monitors if m.width_in_pixels>0 and m.height_in_pixels>123))
+    except (AttributeError,ValueError,error.XError):
+        return ()
+
+def recovered(rect,sw,sh,monitors=()):
     x,y,w,h=rect
+    # Prefer the display already containing the most of the window. For gaps
+    # and unplugged outputs, break ties by distance between the two centres.
+    def score(m):
+        a,b,u,v=m
+        area=max(0,min(a+u,x+w)-max(a,x))*max(0,min(b+v,y+h)-max(b,y))
+        return area,-((2*a+u-2*x-w)**2+(2*b+v-2*y-h)**2)
+    if monitors:
+        a,b,u,v=max(monitors,key=score)
+        left,top,width,height=recovered((x-a,y-b,w,h),u,v)
+        return left+a,top+b,width,height
     width=min(w,sw)
     height=min(h,max(1,sh-123))
     left,top=constrain(x,y,width,height,sw,sh)
     return left,top,width,height
 
-def recover(connection,root,sw,sh):
+def recover(connection,root,sw,sh,monitors=()):
     """Fit normal Cove clients back into the work area after a display resize."""
     atom=connection.intern_atom
     clients=root.get_full_property(atom('_NET_CLIENT_LIST'),X.AnyPropertyType)
@@ -90,7 +114,7 @@ def recover(connection,root,sw,sh):
             r=win.get_geometry()
             pos=root.translate_coords(win,0,0)
             before=pos.x,pos.y,r.width,r.height
-            x,y,w,h=recovered(before,sw,sh)
+            x,y,w,h=recovered(before,sw,sh,monitors)
             if before!=(x,y,w,h): win.configure(x=x,y=y,width=w,height=h)
         except error.XError: continue
     connection.flush()

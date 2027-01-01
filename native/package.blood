@@ -1,5 +1,5 @@
 Package {
     name: "covekit"
-    version: "0.14.0"
+    version: "0.17.0"
     ffi: Ffi { symbols: ["bf_match","bf_body","bf_offset","ck_draw","ck_event","ck_package","ck_name","ck_kind"] }
 }

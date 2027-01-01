@@ -1,0 +1,60 @@
+namespace cove
+
+// Only opt-in Files windows send a semantic snapshot. Omit private drafts, contents
+// and the hidden rows behind a sheet. Flags describe focus and selection separately.
+priv fn access_item(mut packet:str,role:str,focused:bool,selected:bool,name:str) {
+    let f=if focused {"1"} else {"0"}
+    let s=if selected {"1"} else {"0"}
+    let clean=""
+    for line in name.split("\n") {
+        if !clean.is_empty() {clean.push(" ")}
+        clean.push(line)
+    }
+    if clean.len()>460 {
+        let n:u64=460
+        while n>0 && clean.byte(n)>=128 && clean.byte(n)<192 {n-=1}
+        clean=clean[..n].clone()
+    }
+    packet.push("\n${role}${f}${s}${clean}")
+}
+fn file_access(s:State,search:bool) -> str {
+    let data="access"
+    if s.commands.open {
+        let entries=file_commands(s)
+        let ids=tantu.matches(entries,s.commands.query)
+        access_item(mut data,"d",false,false,"Commands")
+        access_item(mut data,"s",ids.is_empty(),false,"Find a command")
+        for i in 0..ids.len() {
+            access_item(mut data,"f",i==s.commands.selected,i==s.commands.selected,entries[ids[i]].title)
+        }
+        return data
+    }
+    if s.modal {
+        for i in 0..s.rows.len() {
+            let r=s.rows[i]
+            if r.kind=="dialog" {
+                access_item(mut data,"d",!s.editing && !s.picking,false,"${r.title}. ${r.hint}")
+                if s.editing {access_item(mut data,"s",true,false,r.title)}
+                if s.picking {access_item(mut data,"s",true,false,"Filter this page")}
+                if !r.extra.is_empty() {access_item(mut data,"b",false,false,r.extra)}
+            }
+            if r.kind=="choice" && std.text.ascii_lower_str(r.title).contains(std.text.ascii_lower_str(s.picker_query.trim())) {
+                access_item(mut data,"f",false,false,r.title)
+            }
+            if r.kind=="action" {access_item(mut data,"b",false,false,r.title)}
+            if r.kind=="note" {access_item(mut data,"h",false,false,r.title)}
+        }
+        return data
+    }
+    access_item(mut data,"h",!search && s.selected==0,false,"${s.heading}. ${s.status}")
+    access_item(mut data,"s",search,false,"Search in ${s.heading}. ${displayed(s)} items on page")
+    for i in 0..s.rows.len() {
+        let r=s.rows[i]
+        if r.kind=="tab" {access_item(mut data,"t",false,r.id==s.nav.id,r.title)}
+        if r.kind=="file" {
+            let name="${r.title}, ${r.tail}, ${r.extra}"
+            access_item(mut data,"f",!search && r.id==s.selected,file_marked(s,r.id),name)
+        }
+    }
+    data
+}

@@ -1,0 +1,24 @@
+namespace tantu
+
+fn samples() -> Vec<Choice> {
+    let a=Vec.new<Choice>()
+    a.push(Choice {key:45,title:"Research",folder:true})
+    a.push(Choice {key:83,title:"Series.CSV",hint:"Open"})
+    a.push(Choice {key:91,title:"कला.csv"})
+    a
+}
+test "empty picker" {assert filtered(Vec.new<Choice>(),"").is_empty()}
+test "filter trims" {assert filtered(samples(),"  ").len()==3}
+test "filter preserves IDs and order" {
+    let a=samples()
+    let idx=filtered(a," Csv ")
+    assert idx.len()==2 && a[idx[0]].key==83 && a[idx[1]].key==91
+}
+test "filter matches a directory" {assert filtered(samples(),"research")[0]==0}
+test "filter checks names only" {assert filtered(samples(),"Open").is_empty()}
+test "filter keeps Unicode names" {assert filtered(samples(),"कला")[0]==2}
+test "filtered page can be empty" {assert filtered(samples(),"absent").is_empty()}
+test "desktop shortcuts match target" {
+    let key=kula.desktop.shortcut("⌘ ⇧ C")
+    if std.os.target_os()==1 {assert key=="⌘ ⇧ C"} else {assert key=="Ctrl Shift C"}
+}

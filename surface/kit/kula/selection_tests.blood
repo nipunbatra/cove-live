@@ -1,0 +1,60 @@
+namespace kula
+
+test "no rows no anchor" { assert Selection {}.choose(0,0)==Selection {} }
+test "first row" { assert Selection {}.choose(5,0).has(0) }
+test "last supported row" { assert Selection {}.choose(64,63).has(63) }
+test "ignore out of range index" { assert Selection {}.choose(4,4).bits==0 }
+test "overfull page rejected" { assert select_page(65).bits==0 }
+test "single replaces selection" { assert select_page(30).choose(30,7).bits==128 }
+test "all 64 positions" { assert select_page(64).size()==64 && !select_page(64).has(64) }
+test "toggle removes last" { assert select_page(1).choose(1,0,Modifiers {toggle:true}).bits==0 }
+test "toggle leaves valid current position" {
+    let s=select_page(7).choose(7,6,Modifiers {toggle:true})
+    assert s.size()==6 && s.has(s.head)
+}
+test "toggle adds nonadjacent rows" {
+    let s=Selection {}.choose(8,1).choose(8,6,Modifiers {toggle:true})
+    assert s.size()==2 && s.has(1) && s.has(6)
+}
+test "reverse range" {
+    let s=Selection {}.choose(8,6).choose(8,1,Modifiers {extend:true})
+    assert s.size()==6 && s.anchor==6 && s.head==1
+}
+test "range to last bit" {
+    assert Selection {}.choose(64,5).choose(64,63,Modifiers {extend:true}).size()==59
+}
+test "extend from empty" {assert Selection {}.choose(10,7,Modifiers {extend:true}).size()==1}
+test "extend and shrink" {
+    let s=Selection {}.choose(12,3).choose(12,10,Modifiers {extend:true})
+    assert s.choose(12,4,Modifiers {extend:true}).bits==24
+}
+test "union of ranges" {
+    let s=Selection {}.choose(12,3).choose(12,10,Modifiers {toggle:true})
+    let u=s.choose(12,8,Modifiers {toggle:true,extend:true})
+    assert u.size()==4 && u.has(3)
+}
+test "shrink page clips stale bits" {
+    let s=select_page(32).choose(4,2,Modifiers {toggle:true})
+    assert s.size()==3 && !s.has(4)
+}
+test "all endpoint pairs" {
+    for a in 0..64 {
+        for b in 0..64 {
+            let s=Selection {}.choose(64,a.to_u32()).choose(64,b.to_u32(),Modifiers {extend:true})
+            assert s.size().to_u64()==std.num.max<u64>(a,b)-std.num.min<u64>(a,b)+1
+            assert s.has(s.head) && s.has(s.anchor)
+        }
+    }
+}
+test "drag up two table rows" {assert drop_index(3,6,1,330.0,34.0,67.0,-60.0)==.Some(1)}
+test "drag down two table rows" {assert drop_index(0,6,1,330.0,34.0,67.0,82.0)==.Some(2)}
+test "grid above left" {assert drop_index(4,6,3,100.0,100.0,-90.0,-30.0)==.Some(0)}
+test "grid down right" {assert drop_index(0,6,3,100.0,100.0,202.0,120.0)==.Some(5)}
+test "own row excluded" {assert drop_index(1,5,1,120.0,34.0,8.0,1.0)==.None}
+test "unfilled grid cell" {assert drop_index(0,5,3,100.0,100.0,251.0,145.0)==.None}
+test "outside left never wraps" {assert drop_index(3,6,3,100.0,100.0,-0.5,7.0)==.None}
+test "outside right never wraps" {assert drop_index(2,6,3,100.0,100.0,100.0,7.0)==.None}
+test "invalid source" {assert drop_index(50,50,1,44.0,44.0,2.0,5.0)==.None}
+test "no columns" {assert drop_index(1,2,0,44.0,44.0,2.0,5.0)==.None}
+test "zero width" {assert drop_index(1,2,1,0.0,44.0,2.0,5.0)==.None}
+test "zero height" {assert drop_index(1,2,1,44.0,0.0,2.0,5.0)==.None}

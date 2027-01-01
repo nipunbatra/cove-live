@@ -1,5 +1,30 @@
 # Cove Live
 
+## 0.17.0 · 1 January 2027
+
+[Desktop tour](https://nipunbatra.github.io/cove-live/) · [Kula and Tantu UI](TANTU.md) · [Desktop audit](docs/AUDIT.md) · [Verification](tests/README.md)
+
+This ARM64 release combines 0.15, 0.16 and 0.17. The new Mac launcher creates a separate 12 GiB data disk. Back up earlier disks before switching versions. Previous files stay on those disks until you copy them over.
+
+### 0.15 · Kula and keyboard access
+
+- Integrated the three Blood packages from Tantu UI 0.5, including Kula selection and desktop components. Files, Settings and Software now open a searchable command palette with Ctrl+K. Its actions follow the current view and selection.
+- Added the Files screen reader setting and Ctrl+Alt+O. Orca can follow the focused file, search field, command and dialog through an opt-in AT-SPI bridge. Closing the screen reader releases its process. F7 summaries remain available separately.
+- Kept draft text and document contents out of the new accessibility channel. It currently reports roles, names, focus and selection in Files. Other native windows and full editable text access remain work in progress.
+
+### 0.16 · Working with several files
+
+- Shift-click or use Shift with the arrow keys to select a range. Ctrl-click toggles individual files. Ctrl+A selects the current page. The inspector shows the group and offers copy actions.
+- Open the file picker with Ctrl+O. Press Ctrl+Shift+C to choose a destination or drop the selection on a folder and review the copy. Favorite locations include Projects, Downloads, Documents and Pictures when available.
+- Ctrl+Shift+N opens a second Files window. Copy and paste regular files across windows and tabs with Ctrl+C and Ctrl+V. The private login clipboard stores references and checks for modified or replaced files before pasting. Existing destinations are never replaced.
+
+### 0.17 · Window behavior and responsive lists
+
+- Files formats only the displayed page and reuses sorted entries while the folder snapshot and sort settings stay unchanged. A [standalone Kula list](surface/listlab/) makes the rendering costs measurable.
+- File selections and the command palette follow the accent color. Sort directions retain their shape with Linux fonts. Tab, list and icon views keep the Files shortcuts.
+- Window recovery now checks RandR display layout changes even when the desktop size stays constant. Releasing a moved window on a second monitor keeps the title and resize grip within its work area.
+- Added 196 automated cases over 0.14, taking the suite to 650. Separate checks cover real Orca announcements, copy and drag gestures, three scales at three resolutions, simulated monitor changes, boot and persistence. The website now shows 20 captures from the VM.
+
 ## 0.14.0 · 1 January 2027
 
 [Desktop tour](https://nipunbatra.github.io/cove-live/) · [Blood UI](surface/blood-ui/) · [Desktop audit](docs/AUDIT.md) · [Verification](tests/README.md)

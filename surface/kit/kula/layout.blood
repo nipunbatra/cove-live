@@ -1,0 +1,39 @@
+namespace kula
+
+/// Preferred trailing width with a minimum working area. Collapses before squeezing.
+@derive(Copy, Eq, Show)
+pub struct Split {
+    primary:f32
+    secondary:f32
+    divider:f32
+}
+
+pub fn split(width:f32,primary_min:f32,preferred:f32,secondary_min:f32) -> Split {
+    let w=finite(width,0.0,65536.0)
+    let min_a=finite(primary_min,0.0,65536.0)
+    let min_b=finite(secondary_min,0.0,65536.0)
+    if w<min_a+min_b+1.0 {return Split {primary:w,secondary:0.0,divider:0.0}}
+    let side=finite(preferred,min_b,w-min_a-1.0)
+    Split {primary:w-side-1.0,secondary:side,divider:1.0}
+}
+
+@derive(Copy, Eq, Show)
+pub struct Thumb {
+    start:f32
+    length:f32
+    travel:f32
+}
+
+pub fn Grid.thumb(g:Grid, f:Frame) -> Thumb {
+    let max_y=g.limit()
+    if max_y<=0.0 || g.height<=0.0 { return Thumb {start:0.0,length:0.0,travel:0.0} }
+    let h=g.height
+    let size=std.num.min<f32>(h*0.8,std.num.max<f32>(26.0,h*h/(max_y.to_f32()+h)))
+    let travel=h-size
+    Thumb {start:travel*bound(f.offset/max_y,1.0).to_f32(),length:size,travel}
+}
+
+pub fn Thumb.target(t:Thumb,y:f32) -> f32 {
+    if t.travel<=0.0 {return 0.0}
+    finite((y-t.length*0.5)/t.travel,0.0,1.0)
+}

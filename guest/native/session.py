@@ -17,10 +17,12 @@ def size(n):
 def spawn(*args,cwd=None):
     subprocess.Popen([str(a) for a in args],cwd=cwd,stdin=subprocess.DEVNULL,start_new_session=True)
 
-def page_rows(data,n,per=50):
+def page_rows(data,n,per=50,render=None):
     total=max(1,math.ceil(len(data)/per))
     number=max(1,min(total,n))
-    result=list(data[(number-1)*per:number*per])
+    start=(number-1)*per
+    result=list(data[start:start+per])
+    if render: result=[render(i,item) for i,item in enumerate(result,start+1)]
     if total>1: result.append(row('pager',number,title=f'{number} of {total}',value=total))
     return result
 
@@ -135,7 +137,15 @@ def serve(service,port):
                         stamp=current
                         p=read_settings()
                         service.prefs=p
-                        result=row('style',p[30],p[31],p[52],p[53],p[51]).encode()
+                        if not p[56] and getattr(service,"access",None): service.access.close()
+                        result=row('style',p[30],p[31],p[52],p[53],p[51],p[56]).encode()
+            elif msg.startswith('access\n') and service.app==1:
+                result=b''
+                if service.prefs.get(56):
+                    from access import Access
+                    if not getattr(service,'access',None): service.access=Access(service.pid_ui)
+                    try: service.access.publish(msg[6:])
+                    except (OSError,subprocess.SubprocessError): service.access.close()
             elif msg.startswith('speak\t'):
                 try:
                     speak(service,msg[6:])
@@ -204,6 +214,7 @@ def main():
             signal.signal(signal.SIGTERM,finish)
         try: serve(service,parent)
         finally:
+            if getattr(service,'access',None): service.access.close()
             if hasattr(service,'speech') and service.speech.poll() is None: service.speech.terminate()
             if hasattr(service,'shutdown'): service.shutdown()
     return proc.wait()

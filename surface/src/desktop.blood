@@ -178,8 +178,9 @@ fn desktop(mut s:State) -> u8 needs { ui.WindowHost,Channel } {
     let first=true
     let armed=false
     let reclaim:u32=0
+    let accessible=false
     let restore_search=false
-    let field=ui.key("root").child("main").child("top").child("search")
+    let field=file_root(s).child("main").child("top").child("search")
     let cols:u32=0
     let rows:u32=0
     let page=s.page
@@ -199,6 +200,7 @@ fn desktop(mut s:State) -> u8 needs { ui.WindowHost,Channel } {
                 s.zoom=prefs.value
                 s.contrast=prefs.title=="1"
                 s.reduced=prefs.hint=="1"
+                accessible=s.app==1 && prefs.extra=="1"
                 scene.set_motion_scale(if s.reduced {0} else {1000})
                 s.changed=true
             }
@@ -270,6 +272,7 @@ fn desktop(mut s:State) -> u8 needs { ui.WindowHost,Channel } {
             }
             first=false
         }
+        if accessible {let _=read_packet(file_access(s,scene.focused()==field))}
         let wait:u64=if active && !s.reduced { 16 } else if s.app<=3 { 160 } else if s.app==8 { 32 } else if s.app==4 { 150 } else if s.app==13 { 900 } else if s.app==5 { 650 } else if s.app==6 && s.card.id==1 { 48 } else { 180 }
         let n=w.poll_window(wait,mut ev,mut scene,ui.OutlineText {})
         for i in 0..n {

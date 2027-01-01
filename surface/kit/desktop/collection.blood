@@ -1,0 +1,70 @@
+namespace kula.desktop
+
+/// One control handles pointer, wheel, keyboard and assistive activation. The
+/// caller supplies the visual content and an accessible name for each item.
+pub fn collection<M:std.Storable>(
+    mut v:ui.View<M>,t:Theme,key:str,g:kula.Grid,c:kula.Cursor,
+    send:|kula.Event| -> M,
+    title:|u32| -> str,
+    item:|mut ui.View<M>,u32,bool,f32| -> ()
+) {
+    let f=g.frame(c)
+    let at=ui.ListAt {first:f.start_row,end:f.end_row,anchor:f.start_row,top:f.top,sticky:.None,count:g.rows()}
+    v.row(key,ui.Box {w:.Fill,h:.Fixed(g.height)}) { mut v =>
+        v.list("cells",ui.Box {w:.Fixed(g.width),h:.Fixed(g.height)},at) {mut v =>
+            for row in f.start_row..f.end_row {
+                v.row_ix(row,ui.Box {h:.Fixed(g.stride),gap:g.gap}) {mut v =>
+                    for ix in g.row_start(row).to_u64()..g.row_start(row+1).to_u64() {
+                        let i=ix.to_u32()
+                        let current=f.selected==.Some(i)
+                        let style=v.style(ui.Style {animate:!t.reduced,bg:.Some(if current {t.accent.with_alpha(0.07)} else {ui.Color.clear()}),
+                            hover_bg:.Some(t.pane),hover_border:.Some(if current {t.accent} else {t.line}),
+                            border:.Some(if current {t.accent} else {ui.Color.clear()}),
+                            pressed_border:.Some(t.accent),border_w:if t.strong {3.0} else {2.0},radius:13.0})
+                        v.col_ix(ix,ui.Box {w:.Fixed(g.cell),h:.Fixed(g.stride-g.gap),style}) {mut v =>
+                            v.on_click(send(.Pick(i)))
+                            v.describe_label(title(i))
+                            v.describe_radio(current)
+                            item(mut v,i,current,g.cell)
+                        }
+                    }
+                }
+            }
+        }
+        let thumb=g.thumb(f)
+        v.col("track",ui.Box {w:.Fixed(GUTTER),h:.Fill,align:.Center}) { mut v =>
+            if thumb.length>0.0 {
+                v.on_drag(|ev| {
+                    if ev.kind is .Cancel {return .None}
+                    .Some(send(.Seek(thumb.target(ev.y-ev.rect.y))))
+                })
+                v.describe_label("Scroll collection")
+                v.describe_range(thumb.start,0.0,thumb.travel)
+                v.spacer("before",.Fixed(1.0),.Fixed(thumb.start))
+                v.rect("thumb",ui.Box {w:.Fixed(5.0),h:.Fixed(thumb.length),
+                    style:fill(mut v,t.ink.with_alpha(if t.strong {0.55} else {0.22}),3.0)})
+            }
+        }
+    }
+    v.on_input_masked(ui.InputMask.of(.Wheel),|move ev| {
+        match ev.kind {
+            .Wheel {dy,..} => if dy==0.0 {.Pass} else {.Send(send(.Wheel(dy)))}
+            _ => .Pass
+        }
+    })
+}
+
+/// Width outside the supplied grid. Reserve it even for a short collection to
+/// avoid changing column count as the last row comes and goes.
+pub const GUTTER:f32=14.0
+
+pub fn bind_navigation<M>(mut v:ui.View<M>,send:|kula.Event| -> M) {
+    v.key(.Left,ui.Mods {},send(.Left))
+    v.key(.Right,ui.Mods {},send(.Right))
+    v.key(.Up,ui.Mods {},send(.Up))
+    v.key(.Down,ui.Mods {},send(.Down))
+    v.key(.PageUp,ui.Mods {},send(.PageUp))
+    v.key(.PageDown,ui.Mods {},send(.PageDown))
+    v.key(.Home,ui.Mods {},send(.Home))
+    v.key(.End,ui.Mods {},send(.End))
+}

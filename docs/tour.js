@@ -1,4 +1,9 @@
 const shots = [
+  ["selection","Group selection","Three selected files in Projects with a group inspector, Today and the Dock"],
+  ["commands","Command palette","Files commands and keyboard shortcuts in a searchable Tantu UI palette"],
+  ["picker","Copy to folder","Copy sheet with three selected files and shortcuts to favorite folders"],
+  ["windows","Copy between windows","Two tiled Files windows with Python search results in Projects copied to Downloads"],
+  ["tiles","Larger controls","Files and Settings side by side at 120 percent with increased contrast and the screen reader switch"],
   ["native","Files inspector","Cove Files with three tabs, a saved search and the inspector for readings.csv"],
   ["overview","Workspace Overview","Six window previews below four desks with drop targets"],
   ["files","Files","Three tabs keep Projects, Downloads and Documents open in one window"],

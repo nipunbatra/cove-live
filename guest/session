@@ -7,6 +7,12 @@ xset s off -dpms >/dev/null 2>&1 || :
 xsetroot -solid '#142f4c'
 dbus-update-activation-environment --systemd DISPLAY XAUTHORITY || :
 pulseaudio --start || :
+# This guest runs PulseAudio. Use that sink for Orca on first login too.
+speech="$HOME/.config/speech-dispatcher"
+if [ ! -e "$speech/speechd.conf" ]; then
+    mkdir -p "$speech"
+    printf '%s\n' 'AudioOutputMethod "pulse"' 'AddModule "espeak-ng" "sd_espeak-ng" "espeak-ng.conf"' 'DefaultModule espeak-ng' >"$speech/speechd.conf"
+fi
 python3 -B /opt/cove/windowing.py
 openbox --config-file "$HOME/.config/cove/windows.xml" &
 wm=$!

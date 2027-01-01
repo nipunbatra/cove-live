@@ -1,0 +1,27 @@
+namespace kula
+
+/// One iteration moves one viewport and computes its visible range.
+pub fn bench_grid_wheel(mut b:std.perf.Bencher) -> u64 {
+    let g=grid(1000000,760.0,580.0,108.0,116.0,10.0)
+    let c=Cursor {}
+    let digest:u64=0
+    while b.step() {
+        c=g.update(c,if c.anchor>998000 {.Home} else {.Wheel(17.375)})
+        digest=digest.wrapping_add(g.frame(c).first.to_u64())
+    }
+    digest
+}
+
+/// A resize followed by proportional seek and thumb placement.
+pub fn bench_grid_resize_seek(mut b:std.perf.Bencher) -> u64 {
+    let i:u64=0
+    let digest:u64=0
+    while b.step() {
+        let g=grid(1000000,420.0+(i%800).to_f32(),600.0,100.0,103.0,6.0)
+        let c=g.update(Cursor {},.Seek((i%512).to_f32()/511.0))
+        let f=g.frame(c)
+        digest=digest.wrapping_add(f.first.to_u64()+g.thumb(f).start.to_u64())
+        i=i.wrapping_add(1)
+    }
+    digest
+}

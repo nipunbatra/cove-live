@@ -15,6 +15,7 @@ dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 "$compiler" build cove.main --offline -o "$dir/cove"
 "$compiler" build gallery.main --offline -o "$dir/cove-gallery"
-LD_LIBRARY_PATH=../guest/native ldd "$dir/cove" "$dir/cove-gallery" > "$dir/deps"
+cc -Wall -Werror -O2 access.c -o "$dir/cove-access" $(pkg-config --cflags --libs atk-bridge-2.0 atk)
+LD_LIBRARY_PATH=../guest/native ldd "$dir/cove" "$dir/cove-gallery" "$dir/cove-access" > "$dir/deps"
 if grep -E 'not found|libgtk-' "$dir/deps"; then exit 1; fi
-install -m 0755 "$dir/cove" "$dir/cove-gallery" ../guest/native/
+install -m 0755 "$dir/cove" "$dir/cove-gallery" "$dir/cove-access" ../guest/native/

@@ -4,9 +4,15 @@ fn column_name(s:State,key:u32,title:str) -> str {
     if s.nav.hint.is_empty() || value(s.nav.hint)!=key { return title.clone() }
     if s.nav.value==1 { "${title}  ˅" } else { "${title}  ˄" }
 }
-fn files(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
+fn file_keys(s:State,mut v:ui.View<Msg>) {
     // Blood maps the primary shortcut modifier to Control on Linux.
     let ctrl=ui.Mods { cmd:true }
+    v.key(.Char {ch:'n'},ui.Mods {cmd:true,shift:true},.Act(132,0))
+    v.key(.Char {ch:'a'},ctrl,.Act(129,0))
+    v.key(.Char {ch:'o'},ctrl,.Act(127,0))
+    v.key(.Down,ui.Mods {shift:true},.Act(130,0))
+    v.key(.Up,ui.Mods {shift:true},.Act(131,0))
+    v.key(.Char {ch:'c'},ui.Mods {cmd:true,shift:true},.Act(125,0))
     v.key(.Enter,ui.Mods {},.Act(100,s.selected))
     v.key(.Char {ch:'t'},ctrl,.Act(112,0))
     v.key(.Char {ch:'l'},ctrl,.Act(116,0))
@@ -32,9 +38,12 @@ fn files(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
     v.key(.Up,ui.Mods {},.Act(107,s.selected))
     v.key(.F { n:1 },ui.Mods {},.Act(121,0))
     v.key(.Char {ch:'s'},ui.Mods {cmd:true,shift:true},.Act(119,0))
+    v.key(.Char {ch:'p'},ui.Mods {cmd:true,shift:true},.Act(122,0))
+}
+fn files(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
+    if !s.modal && !s.commands.open {file_keys(s,mut v)}
     let header=v.style(ui.Style { bg:.Some(ui.Color.clear()),pad:ui.Insets.xy(0.0,0.0), color:.Some(p.muted),font:ui.Font.sized(12.0,ui.FACE_MEDIUM),hover_color:.Some(p.tint) })
     let wide=room>=704.0 && s.page!=7
-    v.key(.Char {ch:'p'},ui.Mods {cmd:true,shift:true},.Act(122,0))
     let split=wide && s.inspector
     let head=fill(mut v,p.paper,0.0)
     v.row("crumb",ui.Box { h:.Fixed(34.0),align:.Center,gap:8.0,pad:ui.Insets.xy(18.0,0.0),style:head }) { mut v =>
@@ -57,27 +66,25 @@ fn files(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
     v.row("browser",ui.Box {h:.Fill,style:head}) {mut v =>
         let space=if split {room-226.0} else {room}
         v.col("directory",ui.Box {w:.Fixed(space),h:.Fill}) {mut v =>
-            listing(s,p,mut v,space,head,header)
+            listing(s,p,mut v,space,head)
         }
         if split { inspector(s,p,mut v) }
     }
 }
-fn listing(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32,head:ui.StyleId,header:ui.StyleId) {
+fn listing(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32,head:ui.StyleId) {
     let detailed=room>=630.0
     let dated=room>=505.0
+    let t=file_theme(s)
     if !s.grid {
+        let sort=value(s.nav.hint)
+        let criterion=column_name(s,sort,if sort==1 {"Date Modified"} else if sort==2 {"Size"} else if sort==3 {"Kind"} else {"Name"})
+        let order:tantu.Order=if s.nav.value==1 {.Descending} else {.Ascending}
         v.row("columns",ui.Box { h:.Fixed(31.0),align:.Center,pad:ui.Insets.xy(20.0,0.0),style:head }) { mut v =>
-            v.button_styled("name",column_name(s,0,"Name"),header,.Act(102,0))
-            v.space()
-            if dated { v.row("date",ui.Box { w:.Fixed(155.0) }) { mut v =>
-                v.button_styled("date",column_name(s,1,"Date Modified"),header,.Act(102,1))
-            } }
-            v.row("size",ui.Box { w:.Fixed(96.0) }) { mut v =>
-                v.button_styled("size",column_name(s,2,"Size"),header,.Act(102,2))
-            }
-            if detailed { v.row("type",ui.Box { w:.Fixed(94.0) }) { mut v =>
-                v.button_styled("kind",column_name(s,3,"Kind"),header,.Act(102,3)) }
-            }
+            v.describe_label("Sorted by ${criterion}")
+            tantu.column(mut v,t,"name","Name",.Fill,if sort==0 {order} else {.None},.Act(102,0))
+            if dated {tantu.column(mut v,t,"date","Date Modified",.Fixed(155.0),if sort==1 {order} else {.None},.Act(102,1))}
+            tantu.column(mut v,t,"size","Size",.Fixed(96.0),if sort==2 {order} else {.None},.Act(102,2))
+            if detailed {tantu.column(mut v,t,"kind","Kind",.Fixed(94.0),if sort==3 {order} else {.None},.Act(102,3))}
         }
     }
     v.scroll("items${s.nav.id}.${s.nav.title}.${s.query}",ui.Box { h:.Fill,style:head,pad:ui.Insets.xy(10.0,5.0) }) { mut v =>
@@ -92,16 +99,16 @@ fn listing(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32,head:ui.StyleId,
                         let j=index*cols+col
                         if j<items.len() {
                             let r=s.rows[items[j]]
-                            let active=r.id==s.selected
-                            let bg=if active { p.tint.with_alpha(0.16) } else { ui.Color.clear() }
-                            let st=v.style(ui.Style { bg:.Some(bg),hover_bg:.Some(p.shade),radius:10.0 })
+                            let active=file_marked(s,r.id)
+                            let bg=if active || s.drop_desk==r.id {p.tint.with_alpha(0.17)} else {ui.Color.clear()}
+                            let st=v.style(ui.Style {bg:.Some(bg),border:.Some(if s.drop_desk==r.id {p.tint} else {ui.Color.clear()}),
+                                border_w:2.0,hover_bg:.Some(if active {bg} else {p.shade}),radius:11.0})
                             v.col_ix(col,ui.Box { w:.Fixed(width),h:.Fill,gap:8.0,align:.Center,justify:.Center,style:st }) { mut v =>
-                                v.on_click(.Pick(r.id))
-                                v.describe_label("${r.title}, ${r.tail}, ${r.extra}")
-                                v.on_right_click(.Act(101,r.id))
+                                bind_tile(mut v,r,active)
                                 image(mut v,s,"icon",r.icon,65.0,65.0)
                                 line(mut v,"name",fit(mut v,r.title,width-10.0,12.5),p.ink,12.5,active)
                             }
+                            tantu.pointer(mut v,|ev| Msg.Pointer(r.id,cols.to_u32(),width,119.0,ev))
                         }
                     }
                 }
@@ -111,15 +118,12 @@ fn listing(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32,head:ui.StyleId,
             let r=s.rows[i]
             if r.kind=="note" { line(mut v,"notice${i}",r.title,p.muted,13.0,false) }
             if r.kind!="file" || s.grid { continue }
-            let active=s.selected==r.id
-            let bg=if active { p.tint } else if r.id%2==0 { p.shade } else { ui.Color.clear() }
+            let active=file_marked(s,r.id)
             let muted=if active { p.white } else { p.muted }
             let dim=font(mut v,muted,12.5,false)
-            let st=v.style(ui.Style { bg:.Some(bg),hover_bg:.Some(if active { p.tint } else { p.tint.with_alpha(0.09) }),radius:7.0 })
+            let st=tantu.row_style(mut v,t,tantu.RowStyle {striped:r.id%2==0,selected:active,target:s.drop_desk==r.id})
             v.row_ix(i,ui.Box { h:.Fixed(34.0),pad:ui.Insets.xy(10.0,0.0),align:.Center,style:st }) { mut v =>
-                v.on_click(.Pick(r.id))
-                v.describe_label("${r.title}, ${r.tail}, ${r.extra}")
-                v.on_right_click(.Act(101,r.id))
+                bind_tile(mut v,r,active)
                 image(mut v,s,"badge",r.icon,23.0,23.0)
                 v.spacer("gap",.Fixed(9.0),.Fixed(1.0))
                 line(mut v,"name",fit(mut v,r.title,if detailed {room-431.0} else if dated {room-337.0} else {room-182.0},13.5),if active { p.white } else { p.ink },13.5,false)
@@ -128,6 +132,7 @@ fn listing(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32,head:ui.StyleId,
                 v.text_box("size",r.extra,.Fixed(96.0),.Hug,dim)
                 if detailed { v.text_box("kind",r.tail,.Fixed(94.0),.Hug,dim) }
             }
+            tantu.pointer(mut v,|ev| Msg.Pointer(r.id,1,room-20.0,34.0,ev))
         }
     }
     pager(s,p,mut v)

@@ -1,0 +1,207 @@
+namespace cove
+
+// File IDs are absolute within the service snapshot. Selection bits are page-local.
+fn first_id(s:State) -> u32 {
+    for i in 0..s.rows.len() {if s.rows[i].kind=="file" {return s.rows[i].id}}
+    0
+}
+fn displayed(s:State) -> u32 {
+    let count:u32=0
+    for i in 0..s.rows.len() {if s.rows[i].kind=="file" {count+=1}}
+    count
+}
+fn file_marked(s:State,id:u32) -> bool {
+    let start=first_id(s)
+    if s.mark.bits==0 {return id!=0 && id==s.selected}
+    id>=start && s.mark.has(id-start)
+}
+fn selected_ids(s:State) -> str {
+    let ids=""
+    for i in 0..s.rows.len() {
+        let r=s.rows[i]
+        if r.kind=="file" && file_marked(s,r.id) {
+            if !ids.is_empty() {ids.push(",")}
+            ids.push("${r.id}")
+        }
+    }
+    ids
+}
+fn selection_title(s:State) -> str {
+    let count=s.mark.size()
+    if count>1 {"${count} selected   ·   Ctrl Shift C to copy to a folder"} else {s.status.clone()}
+}
+priv fn choose(mut s:State,id:u32,extend:bool,toggle:bool) {
+    let start=first_id(s)
+    let n=displayed(s)
+    if start==0 || id<start || id-start>=n {return}
+    if s.mark.bits==0 && s.selected>=start && s.selected-start<n {
+        s.mark=s.mark.choose(n,s.selected-start)
+    }
+    s.mark=s.mark.choose(n,id-start,kula.Modifiers {extend,toggle})
+    s.selected=if s.mark.bits==0 {0} else {start+s.mark.head}
+    s.changed=true
+}
+fn destination(s:State,source:u32,cols:u32,w:f32,h:f32,x:f32,y:f32) -> u32 {
+    let start=first_id(s)
+    if s.page>=6 || source<start || start==0 {return 0}
+    let i=kula.drop_index(source-start,displayed(s),cols,w,h,x,y) ?? return 0
+    let target=i+start
+    if file_marked(s,target) {return 0}
+    for j in 0..s.rows.len() {
+        let r=s.rows[j]
+        if r.kind=="file" && r.id==target && r.icon==20 {return target}
+    }
+    0
+}
+fn file_pointer(mut s:State,id:u32,cols:u32,w:f32,h:f32,pointer:tantu.Pointer) needs {Channel} {
+    match pointer {
+        .Press(extend,toggle,clicks) => {
+            s.dragging=id
+            s.drop_desk=0
+            s.armed=0
+            if extend || toggle || !file_marked(s,id) {choose(mut s,id,extend,toggle)}
+            else if clicks>=2 && s.mark.size()<=1 {
+                s.dragging=0
+                request(mut s,100,id,"")
+            } else {s.armed=id}
+        }
+        .Move(x,y) => if s.dragging==id {
+            s.drop_desk=destination(s,id,cols,w,h,x,y)
+            s.changed=true
+        }
+        .Release(x,y) => if s.dragging==id {
+            let target=destination(s,id,cols,w,h,x,y)
+            s.dragging=0
+            s.drop_desk=0
+            if target!=0 && file_marked(s,id) {
+                let ids=selected_ids(s)
+                request(mut s,125,target,ids)
+            } else if s.armed==id && x>=0.0 && y>=0.0 && x<w && y<h {
+                choose(mut s,id,false,false)
+            }
+            s.armed=0
+            s.changed=true
+        }
+        .Cancel => {s.dragging=0;s.drop_desk=0;s.armed=0;s.changed=true}
+    }
+}
+fn bind_tile(mut v:ui.View<Msg>,r:Row,active:bool) {
+    let id=r.id
+    v.on_click(.Pick(id))
+    v.describe_label("${r.title}, ${r.tail}, ${r.extra}")
+    v.describe_switch(active)
+    v.on_right_click(.Act(101,id))
+
+}
+fn file_theme(s:State) -> kula.desktop.Theme {
+    let t=kula.desktop.theme(kula.desktop.Appearance {dark:s.dark,strong:s.contrast,reduced:s.reduced})
+    if !s.contrast {
+        // Solid selected rows carry white text, including for orange and pink.
+        let colors:[u32;7]=[0x0865d5,0x8045b5,0xb72663,0xb83729,0xaa4b08,0x137241,0x596475]
+        t.accent=rgb(colors[s.accent.to_u64()%7])
+    }
+    t
+}
+fn picker_focus() -> ui.Id {
+    tantu.sheet_id(tantu.root(),"fileSheet").child("body").child("filter").child("query")
+}
+fn file_root(s:State) -> ui.Id {
+    tantu.root().child("root")
+}
+fn file_commands(s:State) -> Vec<tantu.Command<Msg>> {
+    let a=Vec.new<tantu.Command<Msg>>()
+    if !s.commands.open || s.modal {return a}
+    if s.app==2 || s.app==3 {
+        for i in 0..s.rows.len() {
+            let r=s.rows[i]
+            if r.kind!="nav" {continue}
+            let keys=if s.app==2 {"Ctrl ${r.id}"} else {""}
+            tantu.add(mut a,"page${r.id}",r.title.clone(),"folder",.Act(r.id,0),keys)
+        }
+        tantu.add(mut a,"find",s.placeholder.clone(),"magnifyingglass",.Focus,"Ctrl F","search")
+        if s.app==3 {tantu.add(mut a,"sync","Refresh","arrow.counterclockwise",.Act(60,0))}
+        if s.app==2 {
+            tantu.add(mut a,"theme",if s.dark {"Use light appearance"} else {"Use dark appearance"},"square.grid.2x2",.Act(30,if s.dark {0} else {1}))
+            tantu.add(mut a,"contrast",if s.contrast {"Use standard contrast"} else {"Increase contrast"},"info.circle",.Act(52,if s.contrast {0} else {1}))
+        }
+        return a
+    }
+    tantu.add(mut a,"open","Open a file…","doc",.Act(127,0),"Ctrl O","picker")
+    tantu.add(mut a,"folder","Go to folder…","folder",.Act(116,0),"Ctrl L","location path")
+    tantu.add(mut a,"find","Search this folder","magnifyingglass",.Focus,"Ctrl F","find")
+    tantu.add(mut a,"tab","New tab","plus",.Act(112,0),"Ctrl T")
+    tantu.add(mut a,"newWindow","New Files window","folder",.Act(132,0),"Ctrl Shift N")
+    if s.page<6 && s.query.is_empty() {
+        tantu.add(mut a,"create","New folder…","folder.badge.plus",.Act(15,0),"Ctrl N")
+        tantu.add(mut a,"file","New file…","doc",.Act(108,0))
+    }
+    if s.selected>0 && s.page!=7 {
+        tantu.add(mut a,"copy","Copy to folder…","doc.on.doc",.Act(125,0),"Ctrl Shift C","destination")
+        if s.mark.size()<=1 {
+            tantu.add(mut a,"info","Get Info","info.circle",.Act(29,s.selected),"Ctrl I")
+            if s.page<6 {tantu.add(mut a,"rename","Rename…","doc",.Act(20,s.selected),"F2")}
+        }
+    }
+    tantu.add(mut a,"icons","Icon view","square.grid.2x2",.Act(14,0),"Ctrl 1")
+    tantu.add(mut a,"list","List view","list.bullet",.Act(13,0),"Ctrl 2")
+    tantu.add(mut a,"inspect",if s.inspector {"Hide inspector"} else {"Show inspector"},"info.circle",.Act(122,0),"Ctrl Shift P")
+    tantu.add(mut a,"refresh","Refresh","arrow.counterclockwise",.Act(60,0),"F5")
+    a
+}
+
+fn file_dialog(s:State,t:kula.desktop.Theme,mut v:ui.View<Msg>) {
+    for i in 0..s.rows.len() {
+        let d=s.rows[i]
+        if d.kind!="dialog" {continue}
+        let choices=Vec.new<tantu.Choice>()
+        let n:u64=0
+        for j in 0..s.rows.len() {
+            let k=s.rows[j].kind
+            if k=="choice" {
+                let r=s.rows[j]
+                choices.push(tantu.Choice {key:r.id,title:r.title.clone(),hint:r.hint.clone(),folder:r.icon==20,
+                    icon:s.images[std.num.min<u64>(63,r.icon.to_u64())]})
+            }
+            if k=="action" || k=="choice" || k=="note" {n+=1}
+        }
+        let height=if !choices.is_empty() {std.num.min<f32>(525.0,220.0+n.to_f32()*34.0)} else if s.editing {204.0} else {std.num.min<f32>(506.0,164.0+n.to_f32()*35.0)}
+        let width=std.num.min<f32>(v.width()-32.0,480.0)
+        let title=fit(mut v,d.title,width-88.0,16.0)
+        tantu.sheet(mut v,t,"fileSheet",title,width,height,.Cancel) {mut v =>
+            if !d.extra.is_empty() && s.picker_query.trim().is_empty() {v.key(.Enter,ui.Mods {},.Confirm)}
+            if !s.editing && choices.is_empty() {v.key(.Space,ui.Mods {},.Cancel)}
+            v.col("body",ui.Box {h:.Fill,pad:ui.Insets.xy(18.0,10.0),gap:8.0}) {mut v =>
+                if !d.hint.is_empty() {
+                    line(mut v,"detail",fit(mut v,d.hint,width-40.0,13.0),t.dim,13.0,false)
+                }
+                if s.editing {
+                    tantu.input(mut v,t,"name",d.title,s.draft,s.draft.trim().is_empty(),|move text| Msg.Edit(move text))
+                    v.on_key(.Enter,ui.Mods {},.Confirm)
+                }
+                if !choices.is_empty() {
+                    tantu.picker(mut v,t,choices,s.picker_query,|move q| Msg.FilterPicker(move q),
+                        |key| Msg.Act(126,key),|mut view,title| fit(mut view,title,width-180.0,13.0))
+                } else {
+                v.scroll("details",ui.Box {h:.Fill,gap:2.0}) {mut v =>
+                    for j in 0..s.rows.len() {
+                        let r=s.rows[j]
+                        if r.kind=="note" {
+                            line(mut v,"note${j}",fit(mut v,r.title,width-44.0,13.0),t.ink,13.0,false)
+                        }
+                        if r.kind=="action" {
+                            let msg=Msg.Act(r.id,s.selected)
+                            let text=fit(mut v,r.title,width-173.0,13.5)
+                            tantu.menu_item(mut v,t,"item${j}",text,r.hint,if r.id==22 && r.kind=="action" {.Destructive} else {.Normal},move msg)
+                        }
+                    }
+                }
+                }
+                v.row("actions",ui.Box {h:.Fixed(38.0),gap:10.0,align:.Center}) {mut v =>
+                    v.space()
+                    kula.desktop.button(mut v,t,"cancel",if d.extra.is_empty() {"Close"} else {"Cancel"},.Cancel)
+                    if !d.extra.is_empty() {kula.desktop.button(mut v,t,"ok",d.extra,.Confirm,true)}
+                }
+            }
+        }
+    }
+}
