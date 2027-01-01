@@ -9,8 +9,15 @@ PB=GdkPixbuf.Pixbuf
 def icon(name,index,blue=False):
     if not name and index not in (27,28,29): return b''
     try:
-        if index==27:
-            pb=PB.new_from_file_at_scale(str(ASSETS/'tide.svg'),156,84,False)
+        if name.startswith('symbol-') or blue and 8<=index<=15:
+            import symbols
+            code=index if index<16 else int(name.split('-')[1])
+            loader=GdkPixbuf.PixbufLoader.new_with_type('svg')
+            loader.write(symbols.vector(code,index>=44).encode())
+            loader.close()
+            pb=loader.get_pixbuf()
+        elif index==27:
+            pb=PB.new_from_file_at_scale(str(ASSETS/'horizon.svg'),156,84,False)
         elif index in (28,29):
             # Small component previews for the wallpaper and mode controls.
             dark=index==29

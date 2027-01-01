@@ -19,7 +19,7 @@ struct State {
     layout:Row=Row {}
     card:Row=Row {}
     nav:Row=Row {}
-    cursor:u32=0
+    inspector:bool=true, cursor:u32=0, drop_desk:u32=0, dragging:u32=0
     contrast:bool=false, reduced:bool=false, zoom:u32=0
     done:bool=false
     changed:bool=true
@@ -108,6 +108,16 @@ fn on(mut s:State,move msg:Msg,move cmds:ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { C
     let tick=false
     match move msg {
         .Act(id,arg) => {
+            if id==122 {
+                s.inspector=!s.inspector
+                s.changed=true
+                return move cmds
+            }
+            if id>=230 && id<=238 {
+                if id==230 { s.done=true; cmds.quit() }
+                else { let _=read_packet("frame:${id}") }
+                return move cmds
+            }
             s.armed=0
             s.revision+=1
             let n=if ((id>=20 && id<=29) || id==118) && arg==0 { s.selected } else { arg }
@@ -149,7 +159,7 @@ fn on(mut s:State,move msg:Msg,move cmds:ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { C
             request(mut s,114,s.nav.id,"")
         } else { s.done=true; cmds.quit() }
     }
-    if s.busy && (tick || !was_busy) { cmds.after(std.time.millis(680),.Tick) }
+    if s.busy && (tick || !was_busy) { cmds.after(std.time.millis(155),.Tick) }
     if s.editing { cmds.focus(ui.key("root").child("main").child("sheet").child("name")) }
     move cmds
 }
@@ -169,7 +179,7 @@ fn run() -> u8 needs { ui.WindowHost,Channel } {
     request(mut s,0,0,"")
     if s.app==0 { return 3 }
     if s.app<=3 {
-        s.layout=Row { id:if s.app==2 {880} else {992},icon:if s.app==2 {635} else {614} }
+        s.layout=Row { id:if s.app==2 {890} else {982},icon:if s.app==2 {658} else {584} }
     }
     desktop(mut s)
 }

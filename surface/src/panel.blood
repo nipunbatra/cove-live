@@ -2,7 +2,7 @@ namespace cove
 
 fn choices(s:State,r:Row,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
     let graphic=r.kind=="wallpaper" || r.kind=="appearance"
-    let width=std.num.min<f32>(128.0,(room-100.0)/4.0)
+    let width=std.num.min<f32>(121.0,(room-105.0)/4.0)
     let ix:u32=0
     for option in r.hint.split("|") {
         let checked=r.value==ix
@@ -13,6 +13,7 @@ fn choices(s:State,r:Row,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
             v.row("color${ix}",ui.Box { w:.Fixed(24.0),h:.Fixed(24.0),align:.Center,justify:.Center,style:swatch }) { mut v =>
                 v.on_click(.Act(r.id,ix))
                 v.describe_label(option)
+                v.describe_radio(checked)
                 if checked { v.rect("dot",ui.Box {w:.Fixed(9.0),h:.Fixed(9.0),style:fill(mut v,p.white,5.0)}) }
             }
         } else if graphic {
@@ -20,13 +21,15 @@ fn choices(s:State,r:Row,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
                 border_w:if checked { 2.0 } else { 0.7 },hover_bg:.Some(p.shade) })
             v.col("preview${ix}",ui.Box { w:.Fixed(width),gap:7.0,pad:ui.Insets.xy(6.0,7.0),align:.Center,style:wrap }) { mut v =>
                 v.on_click(.Act(r.id,ix))
+                v.describe_label(option)
+                v.describe_radio(checked)
                 let slot=if r.kind=="wallpaper" { 24+ix } else { 28+ix }
                 image(mut v,s,"sample",slot,width-14.0,(width-14.0)*0.54)
-                line(mut v,"name",option,color,11.5,checked)
+                line(mut v,"name",fit(mut v,option,width-11.0,11.5),color,11.5,checked)
             }
         } else {
             let st=v.style(ui.Style { radius:6.0,bg:.Some(if checked { p.tint } else { p.shade }),color:.Some(if checked { p.white } else { p.ink }),
-                font:ui.Font.sized(12.0,ui.FACE_MEDIUM),pad:ui.Insets.xy(10.0,5.0) })
+                font:ui.Font.sized(12.0,ui.FACE_MEDIUM),pad:ui.Insets.xy(if room<490.0 {6.0} else {10.0},5.0) })
             v.button_styled(option,option,st,.Act(r.id,ix))
         }
         ix+=1
@@ -45,7 +48,11 @@ fn settings_row(s:State,r:Row,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
     }
     v.space()
     match r.kind {
-        "switch" => ui.kit.switch_compact(mut v,"switch","",r.value==1,.Act(r.id,1-r.value),if s.dark { .Dark } else { .Light }),
+        "switch" => {
+            ui.kit.switch_compact(mut v,"switch","",r.value==1,.Act(r.id,1-r.value),if s.dark { .Dark } else { .Light })
+            v.describe_label(r.title)
+            v.describe_switch(r.value==1)
+        }
         "options" | "swatches" | "appearance" => choices(s,r,p,mut v,room),
         "link" => chip(mut v,p,"open","Open",false,.Act(r.id,0)),
         "detail" => line(mut v,"data",fit(mut v,r.hint,room-230.0,13.0),p.muted,13.0,false),
@@ -63,12 +70,12 @@ fn settings_row(s:State,r:Row,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
 }
 
 fn panel(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
-    v.scroll("pane${s.page}.${s.query}",ui.Box { h:.Fill,pad:ui.Insets.xy(23.0,12.0),gap:6.0 }) { mut v =>
+    v.scroll("pane${s.page}.${s.query}",ui.Box { h:.Fill,pad:ui.Insets.xy(20.0,7.0),gap:5.0 }) { mut v =>
         for i in 0..s.rows.len() {
             let r=s.rows[i]
             if r.kind=="sidebar" || r.kind=="nav" || r.kind=="tool" || r.kind=="pager" { continue }
             if r.kind=="group" || r.kind=="note" {
-                v.row_ix(i,ui.Box { h:.Fixed(31.0),align:.Center }) { mut v =>
+                v.row_ix(i,ui.Box { h:.Fixed(28.0),align:.Center }) { mut v =>
                     line(mut v,"section",fit(mut v,r.title,room-51.0,14.0),if r.kind=="note" { p.muted } else { p.ink },14.0,r.kind=="group")
                 }
                 continue
@@ -78,7 +85,7 @@ fn panel(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
             let edge=if feature { rgb(0x145e9d) } else { p.line }
             let bg=if feature { rgb(0x115aa1) } else { p.paper }
             let card=v.style(ui.Style { bg:.Some(bg),radius:11.0,border_w:0.7,border:.Some(edge),clip_children:true })
-            v.row_ix(i,ui.Box { gap:10.0,pad:ui.Insets.xy(16.0,if feature { 22.0 } else { 12.0 }),align:.Center,style:card }) { mut v =>
+            v.row_ix(i,ui.Box { gap:10.0,pad:ui.Insets.xy(16.0,if feature { 22.0 } else if s.app==2 { 8.0 } else { 12.0 }),align:.Center,style:card }) { mut v =>
                 if feature || product || r.kind=="about" {
                     let light=feature
                     let dim=if feature { rgb(0xcfe6ff) } else { p.muted }

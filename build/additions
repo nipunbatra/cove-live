@@ -7,3 +7,4 @@ fonts-crosextra-carlito fonts-liberation2 thunderbird librsvg2-common
 libvulkan1 mesa-vulkan-drivers libxcb-randr0 libxkbcommon0 libwayland-client0
 picom
 python3-xlib python3-pyte python3-dbus python3-pil poppler-utils libnotify-bin xwallpaper
+espeak-ng

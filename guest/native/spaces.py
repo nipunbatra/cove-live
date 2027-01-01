@@ -63,7 +63,7 @@ class Spaces(Service):
         super().__init__(18,'Workspace Overview',min(1100,screen.width-60),min(676,screen.height-170))
         self.here=current(self.root)
         self.page=self.here+1
-        self.status='Select a desktop to inspect it. Return switches to it. Click a window to bring it forward.'
+        self.status='Drag a window to a desk, or select it and choose Move Here. Use arrow keys to browse desks. Return switches.'
         self.active=number(self.root,'_NET_ACTIVE_WINDOW')
         self.focus=0
         from panels import CORE

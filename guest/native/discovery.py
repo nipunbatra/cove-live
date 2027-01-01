@@ -42,7 +42,27 @@ def agenda(q,db=CONFIG/'calendar.db'):
     except sqlite3.Error: return
 
 def file_results(query,stop,root=HOME):
-    data,limited=scan(root,query,False,stop)
+    from path_index import candidates
+    from files import rank,lib,text_call,KINDS
+    import stat
+    pool=candidates(query,stop) if root==HOME else None
+    if pool is None:
+        data,limited=scan(root,query,False,stop)
+    else:
+        paths,limited=pool
+        data=[]
+        for path in paths:
+            if stop.is_set(): return [],False
+            try: info=path.lstat()
+            except OSError: continue
+            if stat.S_ISDIR(info.st_mode): kind='folder'
+            elif stat.S_ISREG(info.st_mode): kind=KINDS[text_call(lib.ck_kind,path.suffix[1:].lower())]
+            else: continue
+            score=rank(fold(query).strip(),path,info,kind,[])
+            if score: data.append((path,path.name,info,kind,0,score))
+            if len(data)>=3000:
+                limited=True
+                break
     data.sort(key=lambda r:(-r[5],len(r[0].parts),fold(r[1])))
     found=[]
     for path,name,st,kind,_,_ in data[:40]:

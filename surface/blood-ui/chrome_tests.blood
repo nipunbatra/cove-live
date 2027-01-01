@@ -1,0 +1,46 @@
+namespace coveui
+
+test "controls describe the operation" {
+    assert traffic_name(0)=="Close window"
+    assert traffic_name(1)=="Minimize window"
+    assert traffic_name(2)=="Maximize or restore window"
+}
+test "window actions have distinct colors" {
+    assert traffic(0)!=traffic(1) && traffic(1)!=traffic(2) && traffic(0)!=traffic(2)
+}
+test "outside the desktop strip cancels a move" {
+    assert drop_target(20.0,78.0,1100.0)==0
+    assert drop_target(1099.0,76.0,1100.0)==0
+    assert drop_target(44.0,60.0,1100.0)==0
+    assert drop_target(90.0,132.0,1100.0)==0
+}
+test "hit regions include each visible desk" {
+    for i in 0..4 {
+        let x=26.0+(i.to_f32()+0.5)*265.5
+        assert drop_target(x,99.0,1100.0)==i.to_u32()+1
+    }
+}
+test "gaps are not destinations" {
+    for i in 1..4 {
+        let x=26.0+i.to_f32()*265.5-5.0
+        assert drop_target(x,97.0,1100.0)==0
+    }
+}
+test "compact desks" {
+    assert drop_target(92.0,87.0,704.0)==1
+    assert drop_target(625.0,94.0,704.0)==4
+}
+test "unmeasured viewport" { assert drop_target(0.0,0.0,0.0)==0 }
+test "contrast on elevated controls" {
+    let style=elevated(palette(Appearance {strong:true}),12.0)
+    assert style.border_w>1.0 && style.radius==12.0
+}
+test "selected segment has a shadow" {
+    let deck=palette(Appearance {})
+    assert segment(deck,true).shadow_blur>segment(deck,false).shadow_blur
+}
+test "keyboard focus has a border" {
+    let deck=palette(Appearance {dark:true,strong:true})
+    assert segment(deck,true).pressed_border is .Some(_)
+    assert button(deck,false).pressed_border is .Some(_)
+}

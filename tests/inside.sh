@@ -6,7 +6,7 @@ cove-status | grep -q 'Persistent session'
 systemctl is-active cove-shutdown.service
 test -x /usr/local/bin/cove-apps
 test -n "$DISPLAY"
-for panel in dock bar; do xdotool search --class "^Cove-$panel$" >/dev/null; done
+for panel in dock bar; do timeout 15 xdotool search --sync --onlyvisible --class "^Cove-$panel$" >/dev/null; done
 test -x /usr/local/bin/cove-vscode
 python3 - <<'PYTEST'
 import sys, os

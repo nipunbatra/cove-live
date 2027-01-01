@@ -1,0 +1,43 @@
+namespace coveui
+
+pub fn elevated(p:Palette,r:f32) -> ui.Style {
+    ui.Style {bg:.Some(p.paper),radius:r,border:.Some(p.line),border_w:if p.strong {1.5} else {0.65},
+        shadow_blur:3.0,shadow_dy:1.0,shadow_alpha:0.07}
+}
+
+pub fn segment(p:Palette,current:bool) -> ui.Style {
+    ui.Style {bg:.Some(if current {p.paper} else {ui.Color.clear()}),
+        hover_bg:.Some(if current {p.paper} else {p.line}),border_w:if p.strong {1.6} else {1.0},
+        border:.Some(if current {p.line} else {ui.Color.clear()}),pressed_border:.Some(p.tint),
+        radius:7.0,shadow_blur:if current {2.0} else {0.0},shadow_alpha:0.10,shadow_dy:1.0}
+}
+
+pub fn traffic(i:u32) -> ui.Color {
+    ink(if i==0 {0xff5f57} else if i==1 {0xffbd2e} else {0x28c840})
+}
+pub fn traffic_name(i:u32) -> str {
+    if i==0 { "Close window" } else if i==1 { "Minimize window" } else { "Maximize or restore window" }
+}
+pub fn lights<M>(mut v:ui.View<M>,p:Palette,send:|u32| -> M) {
+    v.row("controls",ui.Box {gap:2.0,align:.Center}) { mut v =>
+        for i in 0..3 {
+            let n=i.to_u32()
+            let c=traffic(n)
+            let dot=v.style(ui.Style {bg:.Some(c),radius:7.0,border_w:0.9,border:.Some(ink(0x000000).with_alpha(0.11))})
+            let target=v.style(ui.Style {radius:10.0,hover_bg:.Some(p.line),pressed_border:.Some(p.tint),border_w:1.5})
+            v.row_ix(i,ui.Box {w:.Fixed(19.0),h:.Fixed(22.0),align:.Center,justify:.Center,style:target}) { mut v =>
+                v.on_click(send(n))
+                v.describe_label(traffic_name(n))
+                v.rect("lamp",ui.Box {w:.Fixed(13.0),h:.Fixed(13.0),style:dot})
+            }
+        }
+    }
+}
+
+pub fn drop_target(x:f32,y:f32,width:f32) -> u32 {
+    if width<320.0 || y<66.0 || y>131.0 || x<26.0 || x>=width-26.0 { return 0 }
+    let span=(width-38.0)/4.0
+    let index=((x-26.0)/span).to_u32()
+    if index>3 || x-26.0-index.to_f32()*span>span-14.0 { return 0 }
+    index+1
+}

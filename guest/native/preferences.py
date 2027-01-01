@@ -15,12 +15,18 @@ def audio():
 class Settings(Session):
     def __init__(self):
         super().__init__(2,1)
-        self.status='Changes apply immediately and are saved on the guest disk.'
+        self.status='Ctrl+1 to Ctrl+6 switches sections. Changes save automatically.'
     def action(self,cmd,num):
         if lib.ck_event(2,cmd,num)<0: raise ValueError('Invalid setting.')
         if 1<=cmd<=6: self.page=cmd
         elif cmd in self.prefs:
             self.prefs=save_setting(cmd,num)
+            if cmd==54 and not num:
+                from core import CONFIG
+                (CONFIG/'tabs.json').unlink(missing_ok=True)
+            if cmd==55 and not num:
+                from path_index import clear
+                clear()
             if cmd==30:
                 subprocess.run(['python3','-B','/opt/cove/windowing.py'],check=True,timeout=3)
                 spawn('openbox','--reconfigure')

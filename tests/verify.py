@@ -8,7 +8,7 @@ subprocess.run(["shasum", "-a", "256", "-c", "SHA256SUMS"], check=True)
 subprocess.run(["codesign", "--verify", "--strict", "--deep", "Cove VM.app"], check=True)
 contents = Path("Cove VM.app/Contents")
 info = plistlib.loads((contents/"Info.plist").read_bytes())
-assert info["CFBundleIdentifier"]=="local.cove.live.v8"
+assert info["CFBundleIdentifier"]=="local.cove.live.v11"
 assert os.access(contents/"MacOS"/info["CFBundleExecutable"], os.X_OK)
 assert (contents/"Resources/CoveData.tar.gz").read_bytes()==Path("CoveData.tar.gz").read_bytes()
 with tarfile.open("CoveData.tar.gz") as seed:
@@ -32,7 +32,7 @@ with open("CoveData.vdi", "rb") as f:
     f.seek(64)
     assert f.read(4)==b'\x7f\x10\xda\xbe'
 packages = dict(line.split('\t') for line in Path("packages.tsv").read_text().splitlines())
-for name in 'apt live-boot linux-image-arm64 python3 python3-matplotlib git pcmanfm firefox-esr openbox sudo jq ripgrep wmctrl mousepad libreoffice-calc libreoffice-writer libreoffice-impress thunderbird geany mpv evince xarchiver ristretto python3-gi pavucontrol galculator picom mesa-vulkan-drivers:arm64 libvulkan1:arm64 libxcb-randr0:arm64 python3-pyte python3-xlib python3-dbus python3-pil:arm64 poppler-utils libnotify-bin xwallpaper'.split():
+for name in 'apt espeak-ng live-boot linux-image-arm64 python3 python3-matplotlib git pcmanfm firefox-esr openbox sudo jq ripgrep wmctrl mousepad libreoffice-calc libreoffice-writer libreoffice-impress thunderbird geany mpv evince xarchiver ristretto python3-gi pavucontrol galculator picom mesa-vulkan-drivers:arm64 libvulkan1:arm64 libxcb-randr0:arm64 python3-pyte python3-xlib python3-dbus python3-pil:arm64 poppler-utils libnotify-bin xwallpaper'.split():
     assert name in packages, name
 repo=Path(__file__).resolve().parents[1]
 native=repo/'guest/native'

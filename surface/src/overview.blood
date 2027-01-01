@@ -28,7 +28,8 @@ fn overview(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
     v.key(.Left,ui.Mods {},.Act(140,coveui.next(s.page-1,4,false)+1))
     v.key(.Right,ui.Mods {},.Act(140,coveui.next(s.page-1,4,true)+1))
     v.key(.Enter,ui.Mods {},.Act(141,s.page))
-    let inside=v.width()-52.0
+    let width=v.width()
+    let inside=width-52.0
     let count=desk_count(s,s.page)
     let columns:u64=if count<=2 || inside<820.0 {2} else {3}
     let card=(inside+14.0)/columns.to_f32()-14.0
@@ -44,26 +45,30 @@ fn overview(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
     }
     v.col("overview",ui.Box {h:.Fill,gap:14.0,pad:ui.Insets.xy(26.0,18.0),style:fill(mut v,p.bg,0.0)}) { mut v =>
         v.row("title",ui.Box {h:.Fixed(34.0),align:.Center,gap:12.0}) { mut v =>
-            line(mut v,"heading","Workspaces",p.ink,23.0,true)
+            line(mut v,"heading","Workspaces",p.ink,22.0,true)
+            v.describe_heading()
+            if s.dragging!=0 { line(mut v,"drag","Drop on a desk",p.tint,14.0,true) }
             v.space()
             if active!=0 && from!=s.page {
-                line(mut v,"picked",fit(mut v,title,inside-475.0,13.0),p.muted,13.0,false)
+                line(mut v,"picked",fit(mut v,title,inside-532.0,13.0),p.muted,13.0,false)
                 chip(mut v,p,"send","Move Here",false,.Act(142+s.page,active))
             }
             chip(mut v,p,"jump","Open Desk ${s.page}",true,.Act(141,s.page))
+            chip(mut v,p,"done","Done",false,.Quit)
         }
         v.row("desks",ui.Box {h:.Fixed(65.0),gap:10.0}) { mut v =>
             for i in 0..4 {
                 let n=i.to_u32()+1
-                let picked=s.page==n
+                let highlight=s.drop_desk==n
+                let picked=s.page==n || highlight
                 v.key(.Char {ch:49+i.to_u32()},ui.Mods {},.Act(140,n))
-                let st=v.style(ui.Style {bg:.Some(if picked {p.tint} else {p.rail}),hover_bg:.Some(if picked {p.tint} else {p.shade}),radius:12.0})
+                let st=v.style(ui.Style {border:.Some(if highlight {p.ink} else {ui.Color.clear()}),border_w:2.0,bg:.Some(if picked {p.tint} else {p.rail}),hover_bg:.Some(if picked {p.tint} else {p.shade}),radius:12.0})
                 v.row_ix(i,ui.Box {w:.Fixed((inside-30.0)/4.0),h:.Fill,pad:ui.Insets.xy(15.0,0.0),align:.Center,gap:9.0,style:st}) { mut v =>
                     v.on_click(.Act(140,n))
                     v.describe_label("Desk ${n}")
                     let tone=if picked {p.white} else {p.ink}
                     if n==s.card.id { v.rect("dot",ui.Box {w:.Fixed(7.0),h:.Fixed(7.0),style:fill(mut v,tone,4.0)}) }
-                    line(mut v,"desk","Desk ${n}",tone,15.0,true)
+                    line(mut v,"desk",if highlight {"Move here"} else {"Desk ${n}"},tone,15.0,true)
                     v.space()
                     line(mut v,"total","${desk_count(s,n)}",tone,14.0,false)
                 }
@@ -82,11 +87,23 @@ fn overview(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
                         let index=j*columns+k
                         if index>=items.len() { break }
                         let r=s.rows[items[index]]
-                        let picked=active==r.id
+                        let xid=r.id
+                        let picked=active==xid || s.dragging==xid
                         let st=v.style(ui.Style {bg:.Some(p.paper),radius:13.0,border_w:if picked {2.0} else {1.0},border:.Some(if picked {p.tint} else {p.line}),hover_border:.Some(p.tint)})
                         v.col_ix(k,ui.Box {w:.Fixed(card),h:.Fill,pad:ui.Insets.all(9.0),gap:6.0,style:st}) { mut v =>
                             v.row("view",ui.Box {h:.Fixed(preview),align:.Center,justify:.Center,style:fill(mut v,p.rail,7.0)}) { mut v =>
-                                v.on_click(.Act(142,r.id))
+                                v.on_click(.Act(142,xid))
+                                v.on_drag(|ev| {
+                                    let desk=coveui.drop_target(ev.x,ev.y,width)
+                                    let distance=ev.dx*ev.dx+ev.dy*ev.dy
+                                    if ev.kind is .Start { .None }
+                                    else if ev.kind is .Cancel { .Some(Msg.Act(150,0)) }
+                                    else if ev.kind is .End {
+                                        if distance<25.0 { .Some(Msg.Act(142,xid)) }
+                                        else if desk==0 { .Some(Msg.Act(150,0)) }
+                                        else { .Some(Msg.Act(142+desk,xid)) }
+                                    } else { .Some(Msg.Act(150+desk,xid)) }
+                                })
                                 v.describe_label("Open ${r.title}")
                                 if r.extra=="preview" { image(mut v,s,"shot",r.icon,card-20.0,preview) }
                                 else { image(mut v,s,"icon",r.icon,60.0,60.0) }

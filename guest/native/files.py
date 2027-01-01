@@ -1,5 +1,6 @@
 """Guest filesystem operations for Cove Files, running as the desktop user."""
 from pathlib import Path
+import locations
 import os,ctypes as C,stat,time,shutil,uuid,datetime,json,threading
 from core import HOME,PROJECTS,BIN,SHARE,STUDIO,lib,fold,text_call,atomic,read_settings
 from session import Session,size,row,spawn,page_rows
@@ -135,11 +136,12 @@ def open_file(p,kind):
     else: spawn('pcmanfm','--select',p)
 
 class Files(Session):
-    def __init__(self):
+    def __init__(self,remember=True):
+        self.remember=remember
         prefs=read_settings()
         page=(1,2,5)[prefs[38]]
         super().__init__(1,page)
-        self.icons.update({8:'text-x-generic',9:'text-x-script',10:'x-office-spreadsheet',11:'image-x-generic',
+        self.icons.update({**{n:"symbol-"+str(n) for n in range(30,42)},**{n+14:"symbol-"+str(n) for n in range(30,42)},8:'text-x-generic',9:'text-x-script',10:'x-office-spreadsheet',11:'image-x-generic',
                            12:'video-x-generic',13:'audio-x-generic',14:'x-office-document',15:'package-x-generic'})
         self.places={1:PROJECTS,2:HOME/'Downloads',3:HOME/'Documents',4:HOME/'Pictures',5:HOME,6:SHARE,7:BIN}
         for i,p in self.places.items():
@@ -160,6 +162,8 @@ class Files(Session):
         self.crumbs=[]
         self.tab=0
         self.tabs=[self.snapshot()]
+        self.saved=locations.searches()
+        locations.restore(self)
     def snapshot(self):
         # The window owns the clipboard and only the active tab may own a scan.
         return dict(path=self.path,prev=self.prev.copy(),next=self.next.copy(),query=self.query,
@@ -199,7 +203,10 @@ class Files(Session):
         else: p=self.path/text
         if '..' in p.parts: raise ValueError('Use Up or enter a complete folder path.')
         self.visit(p)
-    def shutdown(self): self.stop.set()
+    def shutdown(self):
+        self.stop.set()
+        try: locations.store_tabs(self)
+        except (OSError,RuntimeError,ValueError): pass
     @property
     def heading(self):
         if self.page==7: return 'Trash'
@@ -259,6 +266,10 @@ class Files(Session):
         out=[row('tab',i,20,'Trash' if t['path']==BIN else 'Home' if t['path']==HOME else
                  'Mac folder' if t['path']==SHARE else t['path'].name[:36],str(t['path']),int(i==self.tab))
              for i,t in enumerate(self.tabs)]
+        self.saved=locations.searches()
+        out.extend(row('saved',i,40,q,str(p)) for i,(p,q) in enumerate(self.saved))
+        if self.query.strip() and self.page<6:
+            out.append(row('bookmark',value=int((self.path,self.query) in self.saved)))
         out.append(row('navigation',self.tab,len(self.tabs),str(self.path),str(self.sort),int(self.reverse),
                        str(int(bool(self.prev))),str(int(bool(self.next)))))
         out+=[row('path',i,title=('Mac folder' if p==SHARE else 'Home' if p==HOME else p.name[:23])+'  ›') for i,p in enumerate(self.crumbs)]
@@ -308,9 +319,33 @@ class Files(Session):
         self.dialog.append(row('action',60,title='Refresh',hint='F5'))
     def action(self,cmd,n):
         if cmd==90: return
+        if cmd==119:
+            locations.toggle(self.path,self.query)
+            return
+        if cmd==120:
+            if 0<=n<len(self.saved):
+                path,q=self.saved[n]
+                self.visit(path)
+                self.query=q
+            return
         if cmd==112: self.new_tab(); return
         if cmd in (113,114): self.switch(n,cmd==114); return
         if cmd==115: self.switch((self.tab+1)%len(self.tabs)); return
+        if cmd==121:
+            self.sheet('Files shortcuts','Keyboard navigation',[
+                'Ctrl+T    New tab                      Ctrl+W    Close tab',
+                'Ctrl+Tab    Next tab                Ctrl+Shift+Tab    Previous tab',
+                'Ctrl+L    Go to folder              Ctrl+Return    Folder in new tab',
+                'Ctrl+Left / Right / Up    Back, forward or enclosing folder',
+                'Ctrl+1 / 2    Icons or list         Space    Quick Look',
+                'Ctrl+F    Search                      Ctrl+Shift+S    Save or remove search',
+                'Ctrl+N    New folder                F2    Rename',
+                'Ctrl+I    Get Info                     Ctrl+H    Show hidden files',
+                'Ctrl+C / V    Copy or paste      Delete    Move to Trash',
+                'Ctrl+Shift+P    Toggle the inspector in a wide window',
+                'Ctrl+Shift+R    Speak the selection or stop speaking',
+                'F5    Refresh                          Escape    Dismiss'])
+            return
         if cmd==116:
             self.sheet('Go to Folder','Use ~/Projects, an absolute path or a folder here.',
                        action='Go',confirm=self.location,edit='')

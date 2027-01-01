@@ -6,7 +6,7 @@ export XAUTHORITY=${XAUTHORITY:-$HOME/.Xauthority}
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 mkdir -p "$dir/Projects"
-for app in bar dock widget; do
+for app in bar dock; do
     xdotool search --onlyvisible --class "^Cove-$app$" >/dev/null
 done
 for app in editor preview launcher notifications terminal; do

@@ -1,5 +1,31 @@
 # Cove Live
 
+## 0.11.0 · 1 January 2027
+
+[Desktop tour](https://nipunbatra.github.io/cove-live/) · [Blood UI components](surface/blood-ui/) · [Desktop comparison](docs/AUDIT.md) · [Test report](tests/README.md)
+
+This ARM64 release combines three milestones. The Mac launcher starts a separate virtual disk for 0.11. Keep your earlier disk and launcher if you need files from a previous version.
+
+### 0.11 · Windows and the desktop
+
+- Drag a window preview onto a desk in F8 Overview. The destination highlights as you move. Keyboard transfer and the click-to-move controls are still available.
+- Double-click a blank toolbar area to maximize or restore Files, Settings and Software. Drag the toolbar to move the window or the lower-right grip to resize it. The desktop brings these windows, Applications and Overview back into view after the guest display shrinks.
+- Tightened narrow layouts so Files and Settings fit side by side on the 1440 × 900 guest at 120% scale. Kept full compositor repaints after a partial repaint experiment left stale patches on overlapping windows.
+- Added the illustrated Horizon wallpaper. The Dock and menu bar start on their own. Choose **Show Today** from the Cove menu to add the calendar widget. This saves one renderer on a fresh desktop.
+
+### 0.10 · Files and search
+
+- Open **Settings → Files → Reopen tabs** to restore up to six visible guest folders, the active tab, view and sort order. The last normally closed Files window supplies the session. Opening a specific folder leaves it alone.
+- Save up to five searches with Ctrl+Shift+S. Select a saved query in the sidebar to run it in the original folder. Use the shortcut again to remove it.
+- Global search now keeps a local index of visible guest filenames. It checks folder changes before reuse, then ranks candidates with Blood. Text searches still scan on demand. Turning off **Index filenames** deletes the cache.
+- Added an inspector with a breakdown of the current page, file details and actions. Ctrl+Shift+P toggles it when the window is wide enough.
+
+### 0.9 · Blood UI and accessibility
+
+- Added shared window controls, segmented buttons and surface styles to Cove UI. Files, Settings and Software now integrate the toolbar into the window. Files gains new symbols, a quieter sidebar, prominent tabs and a compact list.
+- Press F1 in Files for the shortcut guide. Press Ctrl+Shift+R in Files, Applications, Settings, Software or Overview for a spoken selection or summary. Repeat to stop. Speech uses the guest's offline eSpeak NG engine. Complete screen-reader navigation remains open.
+- Added control descriptions, headings, switch and radio states, and status announcements in Blood. The Linux runtime still needs a complete accessibility bridge.
+
 ## 0.8.0 · 1 January 2027
 
 [Desktop tour](https://nipunbatra.github.io/cove-live/) · [Cove UI](surface/blood-ui/) · [Audit](docs/AUDIT.md) · [Test report](tests/README.md)

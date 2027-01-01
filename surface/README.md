@@ -1,4 +1,4 @@
-# Native desktop and Cove UI 0.8
+# Native desktop and Cove UI 0.11
 
 Cove uses [Blood UI](https://github.com/anomalyco/blood/tree/v0.0.27/pkg/ui) on Linux. One ARM64 program is hard-linked under each app name so Openbox sees distinct window classes. It draws through wgpu-native and Mesa. The native windows run without a GTK or browser rendering layer. GIO and GdkPixbuf still support Linux desktop discovery and icon loading.
 
@@ -11,6 +11,12 @@ Cove uses [Blood UI](https://github.com/anomalyco/blood/tree/v0.0.27/pkg/ui) on 
 | [cove](src/) | Desktop, panels and application windows, with access to Linux services |
 
 The [Cove UI guide](blood-ui/README.md) shows how to run a focused test or build the gallery. CoveKit in [native](../native/) provides the separate model and search library.
+
+## Window layout and services
+
+- [chrome.blood](blood-ui/chrome.blood) defines reusable controls. [window.blood](src/window.blood) lays out the toolbar and sidebar. [frame.py](../guest/native/frame.py) resolves the window by the PID of its Blood client, then applies drag, resize, minimize and maximize requests through X11 and Openbox.
+- [inspector.blood](src/inspector.blood) draws the selected item and counts entries on the current page. [locations.py](../guest/native/locations.py) stores validated home-relative tab and search records. [path_index.py](../guest/native/path_index.py) builds the optional name cache on demand. The existing Blood matcher scores the resulting candidates.
+- [narration.blood](src/narration.blood) selects the announcement for a window. The guest sends that text through stdin to one eSpeak NG process per speaking window. This explicit shortcut works independently of accessibility metadata.
 
 ## Where a click goes
 

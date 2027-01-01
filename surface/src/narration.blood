@@ -1,0 +1,33 @@
+namespace cove
+
+// Read the selection, never a file body or the text being typed in a field.
+fn announcement(s:State) -> str {
+    if s.modal {
+        for i in 0..s.rows.len() {
+            let r=s.rows[i]
+            if r.kind=="dialog" { return "${r.title}. ${r.hint}" }
+        }
+    }
+    if s.app==18 {
+        let focus=if s.armed>0 {s.armed} else {s.card.value}
+        for i in 0..s.rows.len() {
+            let r=s.rows[i]
+            if r.kind=="client" && r.id==focus && r.value==s.page { return "Desk ${s.page}. ${r.title}. ${r.hint}" }
+        }
+        return "Desk ${s.page}. Windows: ${desk_count(s,s.page)}"
+    }
+    if s.app==6 && s.cursor.to_u64()<s.rows.len() {
+        let r=s.rows[s.cursor.to_u64()]
+        return "${r.title}. ${r.extra}. ${r.hint}"
+    }
+    if s.app==1 {
+        for i in 0..s.rows.len() {
+            let r=s.rows[i]
+            if r.kind=="file" && r.id==s.selected { return "${r.title}. ${r.tail}. ${r.extra}. Modified ${r.hint}" }
+        }
+    }
+    "${s.title}. ${s.heading}. ${s.status}"
+}
+fn narration_key(mut v:ui.View<Msg>) {
+    v.key(.Char {ch:'r'},ui.Mods {cmd:true,shift:true},.Act(239,0))
+}

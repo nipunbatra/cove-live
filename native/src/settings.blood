@@ -24,7 +24,7 @@ priv fn settings_view(page:u32) -> str {
 priv fn appearance_controls() -> str {
     let mode=control("appearance",30,"Appearance","Light|Dark")
     let accent=control("swatches",31,"Accent color","Blue|Purple|Pink|Red|Orange|Green|Graphite")
-    let wall=control("wallpaper",32,"Wallpaper","Yosemite Valley|Pacific Coast|Winter Light|Tide")
+    let wall=control("wallpaper",32,"Wallpaper","Yosemite Valley|Pacific Coast|Winter Light|Horizon")
     "${group("Style")}${mode}${accent}${group("Desktop picture")}${wall}${group("Accessibility")}${options(51,"Interface size","Standard|110%|120%")}${toggle(52,"Increase contrast","Stronger borders and secondary text")}${toggle(53,"Reduce motion","Disable Dock magnification and interface motion")}"
 }
 priv fn desktop_controls() -> str {
@@ -37,7 +37,9 @@ priv fn file_controls() -> str {
     let view=options(39,"Default view","List|Icons")
     let hidden=toggle(40,"Show hidden files","Press Control + H to change this in a window")
     let sort=toggle(41,"Keep folders first","Group folders above files when sorting")
-    "${group("New Files windows")}${first}${view}${group("Browsing")}${hidden}${sort}"
+    let tabs=toggle(54,"Reopen tabs","Restore guest folders and views on launch")
+    let search=toggle(55,"Index filenames","Cache visible Home paths on this device")
+    "${group("Workspace")}${tabs}${search}${group("New Files windows")}${first}${view}${group("Browsing")}${hidden}${sort}"
 }
 priv fn sound_controls() -> str {
     let level=control("range",42,"Output volume","0|100")
@@ -52,7 +54,7 @@ priv fn storage_controls() -> str {
     "${group("Storage")}${meter}${group("Manage files")}${dirs}${bin}"
 }
 priv fn about_controls() -> str {
-    let logo=control("about",48,"Cove Live 0.8","CoveKit 0.8   ·   Blood   ·   Native UI")
+    let logo=control("about",48,"Cove Live 0.11","CoveKit 0.11   ·   Blood   ·   Native UI")
     let info=control("system",49,"System","")
     let packages=control("link",50,"Cove Software","Browse and install Debian packages")
     "${logo}${group("Virtual machine")}${info}${packages}"
@@ -60,7 +62,7 @@ priv fn about_controls() -> str {
 priv fn preference(id:u32,value:i32) -> i32 {
     if id>=1 && id<=6 { return id.to_i32() }
     let cap:i32=match id {
-        52 | 53 | 30 | 34 | 35 | 36 | 37 | 39 | 40 | 41 | 43 => 1,
+        54 | 55 | 52 | 53 | 30 | 34 | 35 | 36 | 37 | 39 | 40 | 41 | 43 => 1,
         31 => 6, 32 => 3, 33 => 58, 38 | 51 => 2, 42 => 100,
         44 | 46 | 47 | 50 => 0,
         _ => -1,
@@ -92,4 +94,17 @@ test "all panels declare content" {
     for page in 1..7 { assert settings_view(page.to_u32()).contains("group\t") }
     assert !settings_view(1).contains("Mute output")
     assert settings_view(4).contains("Mute output")
+}
+
+test "session and index are separate" {
+    assert preference(54,0)==0 && preference(55,1)==1
+    assert preference(54,2)==-1 && preference(55,-1)==-1
+}
+test "file settings explain what stays local" {
+    let spec=file_controls()
+    assert spec.contains("Reopen tabs") && spec.contains("Index filenames")
+}
+test "appearance includes larger sizes" {
+    assert preference(51,2)==2 && preference(51,3)==-1
+    assert preference(52,1)==1 && preference(53,1)==1
 }

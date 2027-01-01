@@ -24,6 +24,8 @@ def configure(tree, ns):
             ET.SubElement(anchor,'y').text='28'
     for name in ('files','settings','software','launcher','notifications','terminal','editor','preview','calendar','calc','monitor','overview','gallery'):
         rule=ET.SubElement(rules,'application',{'class':'Cove-'+name})
+        if name in ('files','settings','software','launcher','overview'):
+            ET.SubElement(rule,'decor').text='no'
         pos=ET.SubElement(rule,'position',force='yes')
         for axis in 'xy': ET.SubElement(pos,axis).text='center'
     keyboard=tree.find(f"{{{ns}}}keyboard")

@@ -1,0 +1,77 @@
+namespace cove
+
+test "files announcement" {
+    let s=State {rows:Vec.new<Row>(),app:1,selected:2}
+    receive(mut s,"file\t1\t9\ta.py\nfile\t2\t10\tb.csv\tToday\t0\t42 B\tData")
+    assert announcement(s)=="b.csv. Data. 42 B. Modified Today"
+}
+test "settings announcement" {
+    let s=State {rows:Vec.new<Row>(),app:2,heading:"Sound"}
+    assert announcement(s).contains("Sound")
+}
+test "search announcement follows selection" {
+    let s=State {rows:Vec.new<Row>(),app:6,cursor:1}
+    receive(mut s,"result\t1\t10\tAlpha\nresult\t2\t10\tBeta")
+    assert announcement(s).contains("Beta")
+}
+test "stale search cursor" {
+    let s=State {rows:Vec.new<Row>(),app:6,cursor:20,heading:"No matches"}
+    assert announcement(s).contains("No matches")
+}
+test "never read a draft" {
+    let s=State {rows:Vec.new<Row>(),app:1,draft:"private",query:"secret"}
+    let text=announcement(s)
+    assert !text.contains("private") && !text.contains("secret")
+}
+test "only announces dialog summary" {
+    let s=State {rows:Vec.new<Row>(),app:2}
+    receive(mut s,"dialog\t0\t0\tOpen\tChoose a folder\t1\tOpen\tprivate")
+    assert announcement(s)=="Open. Choose a folder"
+}
+test "desk announcement" {
+    let s=State {rows:Vec.new<Row>(),app:18,page:3}
+    assert announcement(s)=="Desk 3. Windows: 0"
+}
+test "desk speaks selected client" {
+    let s=State {rows:Vec.new<Row>(),app:18,page:2,armed:32}
+    receive(mut s,"client\t32\t32\tLogs\tTerminal\t2")
+    assert announcement(s)=="Desk 2. Logs. Terminal"
+}
+test "selecting another desk avoids a stale announcement" {
+    let s=State {rows:Vec.new<Row>(),app:18,page:2,armed:32}
+    receive(mut s,"client\t32\t32\tLogs\tTerminal\t1")
+    assert announcement(s)=="Desk 2. Windows: 0"
+}
+test "breakdown filters service rows" {
+    let s=State {rows:Vec.new<Row>()}
+    receive(mut s,"tab\t0\t20\tProjects\npath\t0\t0\tHome\nfile\t1\t20\tScratch\nfile\t2\t9\tpanel.py\nfile\t3\t10\tset.csv\nfile\t4\t11\tplace.jpg\nfile\t5\t12\tclip.avi\nfile\t6\t13\tbell.wav\nfile\t7\t8\treadme.md")
+    let b=breakdown(s)
+    assert b[0]==1 && b[1]==1 && b[2]==1 && b[3]==3 && b[4]==1
+}
+test "empty folder has no bars" {
+    let s=State {rows:Vec.new<Row>()}
+    let b=breakdown(s)
+    assert b[0]==0 && b[1]==0 && b[2]==0 && b[3]==0 && b[4]==0
+}
+test "unknown kind uses documents" { assert kind_group(99)==4 }
+test "inspector for a selected source file" {
+    assert_surface(1,982.0,584.0,"Projects","theme\t0\t0\t\t\t0\t1\nfile\t1\t9\tpanel.py\tToday\t0\t876 B\tCode")
+}
+test "saved filter with tabs and compact layout" {
+    assert_surface(1,693.0,417.0,"Projects","navigation\t0\t2\ntab\t0\t20\tProjects\ntab\t1\t20\tHome\nsaved\t0\t40\text:py\nbookmark\t0\t0\t\t\t1")
+}
+test "trash suppresses inspector" { assert_surface(1,963.0,584.0,"Trash","window\t1\t0\tFiles\tSearch\t7\tTrash\nnote\t0\t0\tEmpty") }
+test "high contrast dark inspector" { assert_surface(1,1100.0,584.0,"Home","theme\t1\t4\nstyle\t1\t4\t1\t1\t2\nfile\t1\t20\tWork") }
+test "empty saved search" { assert_surface(1,992.0,607.0,"Projects","theme\t0\t1\t\text:jpg\nbookmark\t0\t0\nnote\t0\t0\tNo results") }
+test "files at half width and 120 percent" {
+    assert_surface(1,588.0,406.0,"Projects","theme\t0\t0\t\treport\t0\t1\nfile\t1\t8\tAnnual report.txt\tToday\t0\t142 B\tDocument")
+}
+test "settings swatches in a narrow tile" {
+    assert_surface(2,588.0,406.0,"Appearance","swatches\t31\t0\tAccent color\tBlue|Purple|Pink|Red|Yellow|Green|Gray")
+}
+test "settings folder options in a narrow tile" {
+    assert_surface(2,588.0,406.0,"Files","options\t38\t0\tOpen new windows in\tProjects|Downloads|Home")
+}
+test "software in a narrow tile" {
+    assert_surface(3,588.0,406.0,"Browse","app\t2\t0\tExample\tA long title for the example\t0\tInstall")
+}

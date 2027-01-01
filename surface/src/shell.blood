@@ -5,7 +5,7 @@ fn shortcut(mut v:ui.View<Msg>) {
     v.key(.Char { ch:'w' },ui.Mods { cmd:true },.Quit)
 }
 fn dock(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
-    let glass=v.style(ui.Style { bg:.Some(if s.dark { rgb(0x272931) } else { rgb(0xdde8f5) }),radius:12.0,
+    let glass=v.style(ui.Style { bg:.Some(if s.dark { rgb(0x272931) } else { rgb(0xd1d9ef) }),radius:17.0,
         border:.Some(p.white.with_alpha(0.48)),border_w:0.9 })
     let size=s.card.id.to_f32()
     let n=std.num.max<u64>(1,s.rows.len())
@@ -37,7 +37,7 @@ fn dock(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
 }
 fn menubar(s:State,mut v:ui.View<Msg>) {
     let white=rgb(0xffffff)
-    v.row("bar",ui.Box { h:.Fill,pad:ui.Insets.xy(12.0,0.0),align:.Center,gap:1.0,style:fill(mut v,rgb(0x132149),0.0) }) { mut v =>
+    v.row("bar",ui.Box { h:.Fill,pad:ui.Insets.xy(12.0,0.0),align:.Center,gap:1.0,style:fill(mut v,rgb(0x141c3f),0.0) }) { mut v =>
         for i in 0..s.rows.len() {
             let r=s.rows[i]
             if r.kind=="space" { v.space(); continue }
@@ -46,7 +46,7 @@ fn menubar(s:State,mut v:ui.View<Msg>) {
                 v.on_click(.Act(100,r.id))
                 v.describe_label(r.hint)
                 if r.icon>0 { image(mut v,s,"mark",r.icon,17.0,17.0) }
-                if !r.title.is_empty() { line(mut v,"label",r.title,white,13.0,r.value==1) }
+                if !r.title.is_empty() { line(mut v,"label",r.title,white,13.5,r.value==1) }
             }
         }
     }
@@ -68,7 +68,7 @@ fn popup(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
 fn widget(s:State,mut v:ui.View<Msg>) {
     let white=rgb(0xffffff)
     let size=v.width()-32.0
-    v.col("widget",ui.Box { h:.Fill,pad:ui.Insets.xy(16.0,14.0),gap:4.0,style:fill(mut v,rgb(0x152757),0.0) }) { mut v =>
+    v.col("widget",ui.Box { h:.Fill,pad:ui.Insets.xy(16.0,14.0),gap:4.0,style:fill(mut v,rgb(0x272649),0.0) }) { mut v =>
         if !s.heading.is_empty() && s.card.id>=10000101 {
             v.row("clock",ui.Box {h:.Fixed(49.0),align:.Center}) { mut v =>
                 v.on_click(.Act(100,3))
@@ -108,13 +108,14 @@ fn launcher(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
     let count=std.num.max<u64>(4,((v.width()-45.0)/119.0).to_u64())
     let cell=(v.width()-58.0)/count.to_f32()
     v.col("launch",ui.Box {h:.Fill,gap:14.0,pad:ui.Insets.xy(24.0,18.0),style:fill(mut v,p.bg,0.0)}) { mut v =>
-        search_field(mut v,p,s.query,"Search apps, files, settings and events, or calculate")
+        search_field(mut v,p,s.query,"Search apps, files, settings or events")
         v.row("summary",ui.Box {align:.Center,gap:8.0,h:.Fixed(30.0)}) { mut v =>
             line(mut v,"head",if answer.is_empty() {s.heading} else {"Calculator"},p.ink,17.0,true)
             v.space()
             chip(mut v,p,"all","All",s.page==1,.Act(1,0))
             chip(mut v,p,"pinned","In Dock",s.page==2,.Act(2,0))
             chip(mut v,p,"install","Get Software",false,.Act(3,0))
+            chip(mut v,p,"done","Done",false,.Quit)
         }
         v.scroll("list${s.page}${s.query}",ui.Box {h:.Fill,gap:6.0}) { mut v =>
             if !answer.is_empty() {
@@ -253,8 +254,10 @@ fn search_results(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
         search_field(mut v,p,s.query,"Search")
         v.row("filter",ui.Box {h:.Fixed(27.0),gap:9.0,align:.Center}) { mut v =>
             line(mut v,"title",match_count(s.rows.len(),s.card.id==1),p.ink,15.0,true)
+            v.describe_live_polite()
             v.space()
             line(mut v,"examples","file:   text:   app:   setting:   event:",p.muted,12.5,false)
+            chip(mut v,p,"done","Done",false,.Quit)
         }
         v.scroll("matches${first}",ui.Box {h:.Fill}) { mut v =>
             if s.rows.is_empty() && s.card.id==0 { line(mut v,"missing","No matches. Try a shorter name or a different filter.",p.muted,14.0,false) }

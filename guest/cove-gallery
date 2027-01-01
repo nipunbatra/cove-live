@@ -1,4 +1,4 @@
 #!/bin/sh
 set -eu
-export LD_LIBRARY_PATH=/opt/cove/native LP_NUM_THREADS=2
+export LD_LIBRARY_PATH=/opt/cove/native LP_NUM_THREADS=2 MALLOC_ARENA_MAX=2
 exec /opt/cove/native/cove-gallery

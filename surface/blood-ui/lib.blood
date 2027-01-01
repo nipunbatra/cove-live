@@ -7,7 +7,7 @@ pub struct Palette {
 }
 pub fn ink(n:u32) -> ui.Color { ui.Color.from_rgb(n,1.0) }
 pub fn accent(n:u32) -> ui.Color {
-    let colors:[u32;7]=[0x086cd9,0x9151bd,0xd33779,0xcc4134,0xc86112,0x18834a,0x626c7c]
+    let colors:[u32;7]=[0x0675ed,0x9151bd,0xd33779,0xcc4134,0xc86112,0x18834a,0x626c7c]
     ink(colors[n.to_u64()%7])
 }
 @derive(Copy) pub struct Appearance { dark:bool=false, accent:u32=0, strong:bool=false }
@@ -16,21 +16,21 @@ pub fn palette(theme:Appearance) -> Palette {
     let index=theme.accent
     let strong=theme.strong
     let white=ink(0xffffff)
-    let text=if dark { ink(0xf6f7fc) } else { ink(0x1c2432) }
+    let text=if dark { ink(0xf6f7fc) } else { ink(0x202127) }
     Palette {
         paper:if dark {ink(0x30333c)} else {white},
-        bg:if dark {ink(0x21232b)} else {ink(0xf6f7fa)},
-        rail:if dark {ink(0x282c36)} else {ink(0xe8edf5)},
+        bg:if dark {ink(0x21232b)} else {ink(0xf5f5f7)},
+        rail:if dark {ink(0x282c36)} else {ink(0xe8ebf2)},
         ink:text,white,tint:accent(index),strong,
-        muted:if strong { text } else if dark {ink(0xb7bfce)} else {ink(0x606a79)},
-        line:text.with_alpha(if strong {0.60} else {0.15}),
+        muted:if strong { text } else if dark {ink(0xb7bfce)} else {ink(0x626570)},
+        line:text.with_alpha(if strong {0.60} else {0.115}),
         shade:text.with_alpha(if strong {0.12} else {0.05})
     }
 }
 pub fn button(p:Palette,primary:bool) -> ui.Style {
     ui.Style {
         font:ui.Font.sized(12.5,ui.FACE_SEMIBOLD),
-        color:.Some(if primary {p.white} else {p.ink}),radius:7.5,
+        color:.Some(if primary {p.white} else {p.ink}),radius:8.5,shadow_blur:2.5,shadow_dy:1.0,shadow_alpha:0.07,
         bg:.Some(if primary {p.tint} else {p.paper}),hover_bg:.Some(if primary {p.tint.with_alpha(0.85)} else {p.shade}),
         border:.Some(if primary { p.tint } else { p.line }),border_w:if p.strong {1.5} else {0.8},
         hover_border:.Some(p.tint),pressed_border:.Some(p.tint),pressed_bg:.Some(p.tint),pressed_color:.Some(p.white),
@@ -39,12 +39,12 @@ pub fn button(p:Palette,primary:bool) -> ui.Style {
 }
 pub fn field(p:Palette,size:f32) -> ui.Style {
     ui.Style { font:ui.Font.sized(size,ui.FACE_REGULAR),bg:.Some(p.paper),
-        color:.Some(p.ink),radius:9.0,border:.Some(p.line),border_w:if p.strong {2.0} else {1.3},
+        color:.Some(p.ink),radius:11.0,border:.Some(p.line),border_w:if p.strong {2.0} else {1.3},
         pressed_border:.Some(p.tint),hover_border:.Some(p.tint.with_alpha(0.65)),
         caret_ink:.Some(p.tint),pad:ui.Insets.xy(12.0,0.0) }
 }
 pub fn selection(p:Palette,selected:bool) -> ui.Style {
-    let bg=if selected {p.tint.with_alpha(if p.strong {0.27} else {0.13})} else {ui.Color.clear()}
+    let bg=if selected {p.tint.with_alpha(if p.strong {0.27} else {0.155})} else {ui.Color.clear()}
     ui.Style { radius:9.0,bg:.Some(bg),hover_bg:.Some(if selected {bg} else {p.shade}),
         border:.Some(if selected && p.strong {p.tint} else {ui.Color.clear()}),
         pressed_border:.Some(p.tint),border_w:1.3 }

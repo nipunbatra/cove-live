@@ -1,14 +1,14 @@
-# Cove Live 0.8 for Apple silicon
+# Cove Live 0.11 for Apple silicon
 
 [Desktop tour](https://nipunbatra.github.io/cove-live/) · [Changelog](CHANGELOG.md) · [Desktop audit](docs/AUDIT.md) · [Verification](tests/README.md) · [Cove UI](surface/blood-ui/) · [Architecture](surface/README.md)
 
-Cove Live boots Debian ARM64 into a native Blood desktop. Keep several folders open in Files, search across your home folder and organize windows on four desks. Try the shared controls in Cove UI Gallery. Firefox, LibreOffice and Thunderbird run alongside native Blood apps. Openbox manages window placement. The classic Firefox-hosted workspace remains available from the Cove menu.
+Cove Live boots Debian ARM64 into a native Blood desktop. Keep folders across sessions, inspect documents in Files, search by name or content and drag windows between four desks. Try the shared controls in Cove UI Gallery. Firefox, LibreOffice and Thunderbird run alongside native Blood apps. Openbox manages window placement. The classic Firefox-hosted workspace remains available from the Cove menu.
 
-![Six windows in Workspace Overview](docs/images/native.png)
+![Files with a saved search and the inspector open](docs/images/native.png)
 
-## Download Cove Live 0.8
+## Download Cove Live 0.11
 
-[Mac launcher ZIP](https://github.com/nipunbatra/cove-live/releases/download/v0.8.0/Cove-VM-0.8.zip) · [ARM64 ISO, 1.06 GB](https://github.com/nipunbatra/cove-live/releases/download/v0.8.0/Cove-Live-arm64.iso) · [SHA-256 checksums](https://github.com/nipunbatra/cove-live/releases/download/v0.8.0/SHA256SUMS) · [All release files](https://github.com/nipunbatra/cove-live/releases/tag/v0.8.0)
+[Mac launcher ZIP](https://github.com/nipunbatra/cove-live/releases/download/v0.11.0/Cove-VM-0.11.zip) · [ARM64 ISO, 1.07 GB](https://github.com/nipunbatra/cove-live/releases/download/v0.11.0/Cove-Live-arm64.iso) · [SHA-256 checksums](https://github.com/nipunbatra/cove-live/releases/download/v0.11.0/SHA256SUMS) · [All release files](https://github.com/nipunbatra/cove-live/releases/tag/v0.11.0)
 
 Download **both** the ISO and the launcher for Apple silicon. The launcher ZIP contains the Mac app and a blank disk seed. Keep the ISO filename unchanged. The GitHub source archives contain the build project. For the browser-based desktop, see [Cove OS](https://github.com/nipunbatra/cove-os).
 
@@ -16,8 +16,8 @@ To verify the two downloads before extraction, run `python3 tests/downloads.py ~
 
 ## First boot
 
-1. Extract **Cove-VM-0.8.zip**. Keep **Cove VM.app** alongside **Cove-Live-arm64.iso**.
-2. Open **Cove VM.app** on an Apple silicon Mac with macOS 14 or later. The app has an ad hoc signature and no Apple notarization. If you prefer a local build, download [CoveData.tar.gz](https://github.com/nipunbatra/cove-live/releases/download/v0.8.0/CoveData.tar.gz) into the repository root and run `sh mac/build.sh` with Command Line Tools installed.
+1. Extract **Cove-VM-0.11.zip**. Keep **Cove VM.app** alongside **Cove-Live-arm64.iso**.
+2. Open **Cove VM.app** on an Apple silicon Mac with macOS 14 or later. The app has an ad hoc signature and no Apple notarization. If you prefer a local build, download [CoveData.tar.gz](https://github.com/nipunbatra/cove-live/releases/download/v0.11.0/CoveData.tar.gz) into the repository root and run `sh mac/build.sh` with Command Line Tools installed.
 3. Let the default entry boot. Click in the guest, open Terminal and run `cove-status`. Check for **Persistent session** before doing work. The VM uses 4 GiB RAM, up to four virtual CPUs, NAT networking and a sparse 12 GiB disk.
 4. Save your work, then choose **Cove VM → Shut Down Cove** on the Mac or **Cove → Power Off…** in Linux. Wait for the window to close. Run only one instance per data disk.
 
@@ -29,10 +29,19 @@ Open Files from the Dock. Select **readings.csv** and press Space to inspect the
 
 ![Python source and output on the Cove desktop](docs/images/workflow.png)
 
-## Three things to try in 0.8
+## New in 0.11
+
+- **Pick up where you left off.** In Settings → Files, turn on Reopen tabs. Close Files and reopen it from the Dock. The last normally closed window saves up to six visible guest folders and their view and sort choices. Explicit folder launches leave the record alone. History, hidden folders, searches, Trash and the Mac share stay out of it. Turning this setting off removes the record.
+- **Keep a search.** In Projects press Ctrl+F, enter `ext:py`, then press Ctrl+Shift+S. Choose the sidebar entry to rerun it, or use the shortcut again to remove it. Up to five queries and their guest folder names are stored in plain text. F9 uses a separate filename index under `~/.config/cove/names.db`. Disable Index filenames in Settings → Files to erase it and use live scans.
+- **Inspect and listen.** In a wide Files window press Ctrl+Shift+P to toggle the inspector. Select a file and press Ctrl+Shift+R to hear its details. The same shortcut reads a summary in Settings, Software, Applications and Overview. Repeat to stop speech. F1 opens the Files shortcut guide.
+- **Arrange the desktop.** Drag a preview onto another desk in F8 Overview. In Files, Settings and Software, drag an empty toolbar area to move, double-click it to maximize or restore, and drag the bottom-right grip to resize. Choose Show Today in the Cove menu to enable the optional widget.
+
+![Workspace Overview with six windows](docs/images/overview.png)
+
+## Keyboard and navigation
 
 1. **Files**. Open Projects, press Ctrl+T, then Ctrl+L and enter `~/Downloads`. Ctrl+Tab cycles forward and Ctrl+Shift+Tab cycles backward. Ctrl+Return opens a selected folder in a tab. Ctrl+W closes the current tab or the final window. Up to six tabs share a clipboard. Each keeps its own history, page, view, sort and query until you close the window. Use Ctrl+Left, Right or Up to go back, forward or up. Ctrl+1 selects icons and Ctrl+2 selects the list.
-2. **Search**. Press F9 or Ctrl+Space. Try `text:solar`, `file:ext:csv`, `app:gallery`, `setting:contrast` or `event:review`. Select a result with the arrows and press Return. Right-click a file to open its containing folder. Global search scans visible files in Home, skipping symlinks. It checks up to 12,000 entries, collects up to 3,000 matches and displays up to 40 file hits. Text matching reads files up to 256 KiB. Search a shared Mac folder directly from Files.
+2. **Search**. Press F9 or Ctrl+Space. Try `text:solar`, `file:ext:csv`, `app:gallery`, `setting:contrast` or `event:review`. Select a result with the arrows and press Return. Right-click a file to open its containing folder. Global search indexes visible names in Home and skips symlinks. Content and complex queries use live scans. It checks up to 12,000 entries, collects up to 3,000 matches and displays up to 40 file hits. Text matching reads files up to 256 KiB. Search a shared Mac folder directly from Files.
 3. **Workspaces**. Press F8 or click Desk in the menu bar. Click a preview to activate the window. Select a window, choose another desk and click Move Here. Left and Right inspect desks and Return opens the chosen desk. Ctrl+Alt+1 through 4 switches directly. Add Shift to send the focused window. The overview lists up to 32 windows, with snapshots for up to nine visible windows on the current desk and icons elsewhere.
 
 ![Cove Files with three tabs](docs/images/files.png)
@@ -87,9 +96,9 @@ Use `python -m pip install` in the activated environment for extra libraries. Pa
 
 ## Storage, backups and other VMs
 
-The launcher uses [Apple Virtualization](https://developer.apple.com/documentation/virtualization/running-linux-in-a-virtual-machine) and creates `~/Library/Application Support/Cove Live 0.8/CoveData.raw`. All 0.8 launchers for this Mac user share that path. Run one at a time. Disks from versions 0.1 through 0.5 stay separate. No migration runs. Use **Show Virtual Disk** and back up the directory while fully shut down.
+The launcher uses [Apple Virtualization](https://developer.apple.com/documentation/virtualization/running-linux-in-a-virtual-machine) and creates `~/Library/Application Support/Cove Live 0.11/CoveData.raw`. All 0.11 launchers for this Mac user share that path. Run one at a time. Disks from versions 0.1 through 0.8 stay separate. No migration runs. Use **Show Virtual Disk** and back up the directory while fully shut down.
 
-[Debian persistence](https://manpages.debian.org/trixie/live-boot-doc/persistence.conf.5.en.html) stores changes on top of the ISO. **Temporary session** ignores that disk. Without a matching data disk, changes disappear at shutdown. Download the blank disk templates from [Releases](https://github.com/nipunbatra/cove-live/releases/tag/v0.8.0).
+[Debian persistence](https://manpages.debian.org/trixie/live-boot-doc/persistence.conf.5.en.html) stores changes on top of the ISO. **Temporary session** ignores that disk. Without a matching data disk, changes disappear at shutdown. Download the blank disk templates from [Releases](https://github.com/nipunbatra/cove-live/releases/tag/v0.11.0).
 
 Use an ARM64 Linux UEFI VM with 4 GiB RAM and 2–4 CPUs. Attach the ISO first as optical media and leave it connected. The persistence templates have a filesystem but no bootloader. Give each VM a separate writable copy. Do not attach personal drives.
 
@@ -120,7 +129,7 @@ GitHub Pages serves [docs/](docs/) from the main branch. To preview the site loc
 ## Credits and source
 
 Cove Live is independent of Debian, Apple and elementary. [Cove OS](https://github.com/nipunbatra/cove-os) supplies the classic workspace. See the [photo and software credits](source/mac/CREDITS.md), [native library notices](guest/native/licenses/), [MicroPython license](source/mac/MicroPython.txt), [editor notices](source/mac/Editor.txt) and [PDF.js license](source/mac/PDFjs-LICENSE.txt). The [package inventory](packages.tsv) records each Debian binary package and version. Package copyrights are in /usr/share/doc inside the guest.
-The [Debian source index](debian-sources.tsv) maps all 787 installed packages to the 527 source package versions recorded by dpkg in the released ISO. Each row includes the corresponding Debian Snapshot path. The ARM64 kernel sources are in [linux 6.12.123-1](https://snapshot.debian.org/package/linux/6.12.123-1/). The image builder separately uses [grub2 2.12-9+deb13u4](https://snapshot.debian.org/package/grub2/2.12-9%2Bdeb13u4/) for the EFI bootloader. See [the packing script](build/pack.sh) for the boot configuration. Archive availability depends on Debian.
+The [Debian source index](debian-sources.tsv) maps all 792 installed packages to the 530 source package versions recorded by dpkg in the released ISO. Each row includes the corresponding Debian Snapshot path. The ARM64 kernel sources are in [linux 6.12.123-1](https://snapshot.debian.org/package/linux/6.12.123-1/). The image builder separately uses [grub2 2.12-9+deb13u4](https://snapshot.debian.org/package/grub2/2.12-9%2Bdeb13u4/) for the EFI bootloader. See [the packing script](build/pack.sh) for the boot configuration. Archive availability depends on Debian.
 
 To inspect the original package metadata from inside the guest, run the following.
 

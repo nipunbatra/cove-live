@@ -1,15 +1,17 @@
 const shots = [
-  ["native","Desktop","Workspace Overview showing six native windows and four desktops"],
+  ["native","Files inspector","Cove Files with three tabs, a saved search and the inspector for readings.csv"],
+  ["overview","Workspace Overview","Six window previews below four desks with drop targets"],
   ["files","Files","Three tabs keep Projects, Downloads and Documents open in one window"],
   ["search","Global Search","Searching for solar inside the project CSV and Python source"],
   ["gallery","Cove UI Gallery","A dark component preview with a violet accent and a sample note"],
-  ["desktop","Today & Dock","Cove desktop with the Dock, menu bar and Today widget"],
+  ["desktop","Horizon","Cove desktop with the Dock and menu bar over an illustrated sunset"],
   ["controls","Control Center","Control Center with volume, dark appearance and app shortcuts"],
   ["monitor","Activity Monitor","Live CPU and memory graphs with processes sorted by CPU use"],
   ["launcher","Applications","Searchable grid of installed Linux applications"],
   ["workflow","Text Editor & Terminal","Python source alongside the output in Bash"],
   ["preview","Preview","A photograph opened in Cove Preview"],
   ["settings","Settings","Dark appearance, violet accent, stronger contrast and 110% interface size"],
+  ["preferences","Files preferences","Reopen tabs, index filenames, choose a starting folder and set the default view"],
   ["notifications","Notifications","Notification Center and a desktop banner"]
 ];
 const byId = id => document.getElementById(id);

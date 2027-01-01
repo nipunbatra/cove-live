@@ -101,6 +101,19 @@ def read_exact(port,length):
         parts.extend(b)
     return bytes(parts)
 
+def speak(service,label):
+    """Toggle off on repeat, and only keep one utterance alive per window."""
+    previous=getattr(service,'speech',None)
+    if previous is not None and previous.poll() is None:
+        previous.terminate()
+        if label==service.spoken: return
+    service.spoken=label
+    process=subprocess.Popen(['espeak-ng','--stdin','-s','165'],stdin=subprocess.PIPE,
+                             stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    service.speech=process
+    with process.stdin as pipe:
+        pipe.write(safe(label).encode())
+
 def serve(service,port):
     from artwork import icon
     import time
@@ -124,6 +137,15 @@ def serve(service,port):
                         p=read_settings()
                         service.prefs=p
                         result=row('style',p[30],p[31],p[52],p[53],p[51]).encode()
+            elif msg.startswith('speak\t'):
+                try:
+                    speak(service,msg[6:])
+                    result=b'ok'
+                except OSError: result=b'unavailable'
+            elif msg.startswith('frame:') and service.app in (1,2,3):
+                from frame import dispatch
+                dispatch(service,int(msg[6:]))
+                result=b'ok'
             elif msg=='panel':
                 service.prepare_panel()
                 result=b'ok'
@@ -149,7 +171,7 @@ def main():
     name=sys.argv[1]
     if name=='files':
         from files import Files
-        service=Files()
+        service=Files(remember=len(sys.argv)==2)
     elif name=='settings':
         from preferences import Settings
         service=Settings()
@@ -169,7 +191,7 @@ def main():
     parent,child=socket.socketpair()
     with parent,child:
         proc=subprocess.Popen([str(path)],pass_fds=(child.fileno(),),
-            env=dict(os.environ,COVE_SESSION_FD=str(child.fileno()),LD_LIBRARY_PATH=str(HERE),LP_NUM_THREADS='2'))
+            env=dict(os.environ,COVE_SESSION_FD=str(child.fileno()),LD_LIBRARY_PATH=str(HERE),LP_NUM_THREADS='1' if name in ('dock','bar','widget','controls','toast','menu') else '2',MALLOC_ARENA_MAX='2'))
         service.pid_ui=proc.pid
         child.close()
         if name in ('bar','dock','widget','menu','toast','controls'):
@@ -179,6 +201,7 @@ def main():
             signal.signal(signal.SIGTERM,finish)
         try: serve(service,parent)
         finally:
+            if hasattr(service,'speech') and service.speech.poll() is None: service.speech.terminate()
             if hasattr(service,'shutdown'): service.shutdown()
     return proc.wait()
 

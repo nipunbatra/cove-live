@@ -80,8 +80,8 @@ class Panel(Service):
         super().__init__(app,title,min(w,self.sw),min(h,self.sh-140))
         if name=='dock':
             self.keys=['cove-files','cove-launcher',*self.pinned,'trash']
-            side=min(self.prefs[33],(self.sw-40)//len(self.keys)-12)
-            self.w=(side+12)*len(self.keys)+20
+            side=min(self.prefs[33],(self.sw-40)//len(self.keys)-13)
+            self.w=(side+13)*len(self.keys)+26
             self.h=side+23
             self.x=(self.sw-self.w)//2
             self.card=row('options4',side,value=int(self.prefs[34] and not self.prefs[53]))
@@ -150,7 +150,7 @@ class Panel(Service):
                 obj.change_property(atom('_NET_WM_WINDOW_TYPE'),atom('ATOM'),32,
                                     [atom('_NET_WM_WINDOW_TYPE_DOCK')])
                 if self.name in ('bar','dock','widget'):
-                    alpha=.76 if self.name=='bar' else .90
+                    alpha=.74 if self.name=='bar' else .88 if self.name=='widget' else .94
                     obj.change_property(atom('_NET_WM_WINDOW_OPACITY'),atom('CARDINAL'),32,[int(alpha*0xffffffff)])
                 obj.configure(x=self.x,y=self.y,stack_mode=X.Above)
                 self.display.sync()
@@ -183,6 +183,7 @@ class Panel(Service):
         menu={
             'system':[('About Cove Live','about'),('System Settings…','cove-settings','Ctrl Alt S'),
                       ('Software','cove-software'),('Applications','cove-launcher','F9'),
+                      ('Hide Today' if self.prefs[36] else 'Show Today','today'),
                       ('Classic Workspace','classic'),('Power Off…','power')],
             'file':[('New Text Document','cove-editor'),('New Terminal','cove-terminal','Ctrl Alt T'),
                     ('New Files Window','cove-files','Ctrl Alt E'),('Preview','cove-preview')],
@@ -336,6 +337,9 @@ class Panel(Service):
             self.closed=self.name=='toast'
     def select(self,key):
         if key in CORE: launch(self.apps,key)
+        elif key=='today':
+            from core import read_settings,save_setting
+            save_setting(36,1-read_settings()[36])
         elif key=='new': launch(self.apps,self.key)
         elif key=='pin': toggle(self.apps,self.key)
         elif key.startswith('place'): spawn('cove-files',key[-1])

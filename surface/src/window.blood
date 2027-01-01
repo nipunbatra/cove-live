@@ -24,16 +24,38 @@ fn image(mut v:ui.View<Msg>,s:State,key:str,i:u32,width:f32,height:f32) {
 fn chip(mut v:ui.View<Msg>,p:coveui.Palette,key:str,text:str,active:bool,move msg:Msg) {
     coveui.chip(mut v,p,key,text,active,move msg)
 }
-fn rail(s:State,p:coveui.Palette,mut v:ui.View<Msg>,width:f32) {
-    v.col("sidebar",ui.Box { w:.Fixed(width), h:.Fill, pad:ui.Insets.xy(11.0,16.0),gap:3.0,style:fill(mut v,p.rail,0.0) }) { mut v =>
-        v.row("identity",ui.Box { h:.Fixed(42.0),align:.Center,gap:9.0,pad:ui.Insets.xy(6.0,0.0) }) { mut v =>
-            image(mut v,s,"mark",16+s.app,30.0,30.0)
-            line(mut v,"brand",s.title,p.ink,14.0,true)
+fn handle(mut v:ui.View<Msg>,resize:bool) {
+    v.on_drag(|ev| {
+        let id:u32=match ev.kind {
+            .Start => if resize {237} else {234}
+            .Move => 235
+            .End => if !resize && ev.dx*ev.dx+ev.dy*ev.dy<16.0 {233} else {236}
+            .Cancel => 238
         }
+        .Some(Msg.Act(id,0))
+    })
+    v.describe_label(if resize {"Resize window"} else {"Move window or double-click to maximize"})
+}
+fn glyph(s:State,p:coveui.Palette,mut v:ui.View<Msg>,k:str,label:str,id:u32,active:bool) {
+    let st=v.style(coveui.segment(p,active))
+    v.row(k,ui.Box {w:.Fixed(32.0),h:.Fixed(29.0),align:.Center,justify:.Center,style:st}) { mut v =>
+        v.on_click(.Act(if id==39 {112} else {id-20},s.selected))
+        v.describe_label(label)
+        let slot=if id==34 {33} else if id==33 {34} else {id}
+        image(mut v,s,"symbol",if s.dark {slot+14} else {slot},18.0,18.0)
+    }
+}
+fn rail(s:State,p:coveui.Palette,mut v:ui.View<Msg>,width:f32) {
+    v.col("sidebar",ui.Box { w:.Fixed(width),h:.Fill,pad:ui.Insets.xy(10.0,0.0),style:fill(mut v,p.rail,0.0) }) { mut v =>
+        v.row("title",ui.Box {h:.Fixed(58.0),align:.Center,gap:5.0,pad:ui.Insets.xy(6.0,0.0)}) { mut v =>
+            coveui.lights(mut v,p,|n| Msg.Act(230+n,0))
+            v.row("grab",ui.Box {h:.Fill,w:.Fill}) {mut v => handle(mut v,false)}
+        }
+        v.scroll("places",ui.Box {h:.Fill,gap:1.0}) { mut v =>
         for i in 0..s.rows.len() {
             let r=s.rows[i]
             if r.kind=="sidebar" {
-                v.spacer("pad${i}",.Fill,.Fixed(12.0))
+                v.spacer("pad${i}",.Fill,.Fixed(8.0))
                 v.row_ix(i,ui.Box { h:.Fixed(19.0),pad:ui.Insets.xy(9.0,0.0),align:.Center }) { mut v =>
                     line(mut v,"label",r.title,p.muted,11.5,true)
                 }
@@ -41,60 +63,92 @@ fn rail(s:State,p:coveui.Palette,mut v:ui.View<Msg>,width:f32) {
             if r.kind=="nav" {
                 let active=r.id==s.page
                 let st=v.style(ui.Style {
-                    bg:.Some(if active { if s.app==1 { p.ink.with_alpha(0.1) } else { p.tint } } else { ui.Color.clear() }),
-                    hover_bg:.Some(if active { if s.app==1 { p.ink.with_alpha(0.1) } else { p.tint } } else { p.shade }),radius:8.0
+                    bg:.Some(if active { if s.app==1 { p.ink.with_alpha(0.11) } else { p.tint } } else { ui.Color.clear() }),
+                    hover_bg:.Some(if active { if s.app==1 { p.ink.with_alpha(0.1) } else { p.tint } } else { p.shade }),pressed_border:.Some(p.tint),border:.Some(ui.Color.clear()),border_w:1.6,radius:9.0
                 })
                 v.row_ix(i,ui.Box { h:.Fixed(33.0),pad:ui.Insets.xy(10.0,0.0),align:.Center,gap:9.0,style:st }) { mut v =>
                     v.on_click(.Act(r.id,0))
+                    v.describe_label(r.title)
                     let tint=if s.app==1 { ui.Color.clear() } else { coveui.accent((i+3).to_u32()) }
                     v.row("swatch",ui.Box { w:.Fixed(22.0),h:.Fixed(22.0),align:.Center,justify:.Center,style:fill(mut v,tint,6.0) }) { mut v =>
                         image(mut v,s,"icon",r.icon,17.0,17.0)
                     }
-                    line(mut v,"caption",r.title,if active && s.app!=1 { p.white } else { p.ink },13.0,active)
+                    let text=if width<175.0 && r.title=="Desktop & Dock" {"Desktop"} else {r.title.clone()}
+                    line(mut v,"caption",fit(mut v,text,width-65.0,13.5),if active && s.app!=1 { p.white } else { p.ink },13.5,active)
                 }
             }
         }
-        v.space()
-        if s.app==1 {
-            chip(mut v,p,"locate","New Tab",false,.Act(112,0))
-            chip(mut v,p,"filter","Search tips",false,.Act(109,0))
+        for i in 0..s.rows.len() {
+            let r=s.rows[i]
+            if r.kind!="saved" { continue }
+            if r.id==0 { line(mut v,"saved","  Saved Searches",p.muted,12.0,true) }
+            v.row_ix(i,ui.Box {h:.Fixed(32.0),align:.Center,pad:ui.Insets.xy(10.0,0.0),gap:9.0,style:v.style(coveui.selection(p,r.title==s.query && r.hint==s.nav.title))}) { mut v =>
+                v.on_click(.Act(120,r.id))
+                v.describe_label("Search ${r.hint} for ${r.title}")
+                image(mut v,s,"bookmark",40,16.0,16.0)
+                line(mut v,"label",fit(mut v,r.title,width-69.0,13.0),p.ink,13.0,false)
+            }
         }
-        if s.app==3 { chip(mut v,p,"index","Refresh index",false,.Act(61,0)) }
+        }
+        if s.app==1 {
+            v.row("keys",ui.Box {h:.Fixed(40.0),gap:9.0,align:.Center,justify:.Center}) { mut v =>
+                let help=v.style(ui.Style {bg:.Some(ui.Color.clear()),color:.Some(p.muted),hover_color:.Some(p.tint),font:ui.Font.sized(12.0,ui.FACE_MEDIUM)})
+                v.button_styled("help","Shortcuts",help,.Act(121,0))
+                if width>170.0 { v.button_styled("filter","Search tips",help,.Act(109,0)) }
+            }
+        } else {
+            v.row("signature",ui.Box {h:.Fixed(48.0),align:.Center,gap:8.0,pad:ui.Insets.xy(8.0,0.0)}) { mut v =>
+                image(mut v,s,"logo",16+s.app,24.0,24.0)
+                line(mut v,"app",fit(mut v,s.title,width-66.0,12.0),p.muted,12.0,true)
+            }
+        }
     }
 }
 fn bar(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
-    v.row("top",ui.Box { h:.Fixed(56.0),pad:ui.Insets.xy(16.0,0.0),align:.Center,gap:5.0,style:fill(mut v,p.bg,0.0) }) { mut v =>
-        let st=v.style(ui.Style { bg:.Some(ui.Color.clear()),font:ui.Font.sized(13.0,ui.FACE_MEDIUM),color:.Some(p.ink),
-            hover_bg:.Some(p.line),pressed_bg:.Some(p.shade),radius:7.0,pad:ui.Insets.xy(8.0,6.0) })
+    let toolbar=if s.app==1 {p.paper} else {p.bg}
+    v.row("top",ui.Box {h:.Fixed(58.0),pad:ui.Insets.xy(13.0,0.0),align:.Center,gap:5.0,style:fill(mut v,toolbar,0.0)}) { mut v =>
+        let st=v.style(ui.Style {font:ui.Font.sized(13.0,ui.FACE_MEDIUM),color:.Some(p.ink),hover_bg:.Some(p.line),radius:9.0,pad:ui.Insets.xy(9.0,6.0)})
         if s.app==1 {
-            v.button_styled("back","‹",st,.Act(10,0))
-            v.button_styled("forward","›",st,.Act(11,0))
-            if room>600.0 { v.button_styled("up","Up",st,.Act(12,0)) }
-        }
-        let title=fit(mut v,s.heading,if s.app==1 { std.num.max<f32>(72.0,room-584.0) } else { room-310.0 },15.0)
-        line(mut v,"heading",title,p.ink,15.0,true)
-        v.space()
-        if s.app==1 {
-            v.button_styled("layout",if s.grid { "List" } else { "Icons" },st,.Act(if s.grid { 13 } else { 14 },0))
-            if room>708.0 && s.page<6 && s.query.is_empty() {
-                v.button_styled("new","+ Folder",st,.Act(15,0))
-                v.button_styled("shell","Terminal",st,.Act(16,0))
+            v.row("arrows",ui.Box {w:.Hug,align:.Center}) {mut v =>
+                glyph(s,p,mut v,"back","Back",30,false)
+                glyph(s,p,mut v,"forward","Forward",31,false)
+                if room>700.0 { glyph(s,p,mut v,"up","Enclosing folder",32,false) }
             }
-            v.button_styled("more","•••",st,.Act(17,s.selected))
+        }
+        v.row("title",ui.Box {w:.Fill,h:.Fill,align:.Center}) {mut v =>
+            handle(mut v,false)
+            let span=if s.app!=1 {room-315.0} else if room>700.0 {room-522.0} else if room>=570.0 {room-416.0} else {room-354.0}
+            line(mut v,"heading",fit(mut v,s.heading,std.num.max<f32>(62.0,span),17.5),p.ink,17.0,true)
+            v.describe_heading()
+        }
+        if s.app==1 {
+            v.row("view",ui.Box {w:.Hug,h:.Fixed(33.0),pad:ui.Insets.all(2.0),align:.Center,style:fill(mut v,p.shade,9.0)}) {mut v =>
+                glyph(s,p,mut v,"grid","Icon view",34,s.grid)
+                glyph(s,p,mut v,"list","List view",33,!s.grid)
+            }
+            if room>700.0 && s.page<6 && s.query.is_empty() {
+                glyph(s,p,mut v,"create","New folder",35,false)
+                glyph(s,p,mut v,"term","Open Terminal here",36,false)
+            }
+            glyph(s,p,mut v,"more","More actions",37,false)
+            if s.nav.icon<=1 && room>520.0 { glyph(s,p,mut v,"tab","New tab",39,false) }
         }
         if s.app==3 { v.button_styled("sync","Refresh",st,.Act(60,0)) }
         let field=v.style(coveui.field(p,13.0))
-        v.field("search",s.placeholder,s.query,ui.FieldSpec {w:.Fixed(if room<570.0 {126.0} else {176.0}),h:.Fixed(30.0),style:field},|move text| Msg.Search(move text))
+        v.field("search",if room<570.0 {"Search"} else {s.placeholder},s.query,ui.FieldSpec {w:.Fixed(if room<490.0 {101.0} else if room<570.0 {126.0} else {176.0}),h:.Fixed(30.0),style:field},|move text| Msg.Search(move text))
         if !s.query.is_empty() { v.button_styled("clear","×",st,.Act(111,0)) }
     }
 }
 fn draw(s:State,mut v:ui.View<Msg>) {
     let p=coveui.palette(coveui.Appearance {dark:s.dark,accent:s.accent,strong:s.contrast})
-    let width=if v.width()<810.0 { 157.0 } else { 196.0 }
+    let width=if v.width()<656.0 {138.0} else if v.width()<810.0 { 154.0 } else { 192.0 }
     let room=v.width()-width-1.0
     v.key(.Char { ch:'w' },ui.Mods { cmd:true },.Quit)
     v.key(.Escape,ui.Mods {},.Cancel)
     if !s.modal { v.key(.Char { ch:'f' },ui.Mods { cmd:true },.Focus) }
+    if !s.modal && s.app==2 {
+        for i in 1..7 { v.key(.Char {ch:48+i.to_u32()},ui.Mods {cmd:true},.Act(i.to_u32(),0)) }
+    }
     v.row("root",ui.Box { h:.Fill,style:fill(mut v,p.bg,0.0) }) { mut v =>
         rail(s,p,mut v,width)
         v.rect("border",ui.Box { w:.Fixed(1.0),h:.Fill,style:fill(mut v,p.line,0.0) })
@@ -102,11 +156,18 @@ fn draw(s:State,mut v:ui.View<Msg>) {
             if s.modal { sheet(s,p,mut v,room) }
             else {
                 bar(s,p,mut v,room)
-                if s.app==1 { tabs(s,p,mut v,room) }
+                if s.app==1 && s.nav.icon>1 { tabs(s,p,mut v,room) }
                 if s.app==1 { files(s,p,mut v,room) } else { panel(s,p,mut v,room) }
             }
-            v.row("foot",ui.Box { h:.Fixed(32.0),pad:ui.Insets.xy(16.0,0.0),align:.Center }) { mut v =>
-                line(mut v,"status",fit(mut v,s.status,room-36.0,12.0),p.muted,12.0,false)
+            v.row("foot",ui.Box { h:.Fixed(32.0),pad:ui.Insets.xy(10.0,0.0),align:.Center }) { mut v =>
+                v.space()
+                line(mut v,"status",fit(mut v,s.status,room-64.0,12.0),p.muted,12.0,false)
+                v.describe_live_polite()
+                v.space()
+                v.row("grip",ui.Box {w:.Fixed(23.0),h:.Fill,align:.Center,justify:.Center}) { mut v =>
+                    handle(mut v,true)
+                    if s.app==1 { image(mut v,s,"grip",41,15.0,15.0) } else { line(mut v,"mark","//",p.muted,11.0,false) }
+                }
             }
         }
     }

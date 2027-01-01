@@ -1,0 +1,71 @@
+namespace cove
+
+fn kind_group(icon:u32) -> u32 {
+    if icon==20 { 0 } else if icon==9 { 1 } else if icon==10 { 2 } else if icon>=11 && icon<=13 { 3 } else { 4 }
+}
+fn breakdown(s:State) -> [u32;5] {
+    let bins=[0u32;5]
+    for i in 0..s.rows.len() {
+        let r=s.rows[i]
+        if r.kind=="file" { bins[kind_group(r.icon).to_u64()]+=1 }
+    }
+    bins
+}
+
+fn inspector(s:State,p:coveui.Palette,mut v:ui.View<Msg>) {
+    let item=Row {icon:20,title:s.heading.clone(),tail:"Folder"}
+    for i in 0..s.rows.len() {
+        let r=s.rows[i]
+        if r.kind=="file" && r.id==s.selected { item=Row {id:r.id,icon:r.icon,title:r.title.clone(),tail:r.tail.clone(),extra:r.extra.clone(),hint:r.hint.clone()} }
+    }
+    let counts=breakdown(s)
+    let total:u32=0
+    for i in 0..5 { total+=counts[i] }
+    v.rect("seam",ui.Box {h:.Fill,w:.Fixed(1.0),style:fill(mut v,p.line,0.0)})
+    v.scroll("inspect",ui.Box {w:.Fixed(225.0),h:.Fill,pad:ui.Insets.xy(19.0,20.0),gap:10.0,style:fill(mut v,p.paper,0.0)}) { mut v =>
+        v.row("badge",ui.Box {h:.Fixed(101.0),align:.Center,justify:.Center}) {mut v =>
+            image(mut v,s,"icon",item.icon,94.0,94.0)
+        }
+        line(mut v,"name",fit(mut v,item.title,180.0,17.0),p.ink,16.0,true)
+        v.describe_heading()
+        let sub=if item.id==0 {if s.query.is_empty() {"Folder"} else {"Search results"}} else if item.icon==20 {item.tail.clone()} else {"${item.tail}   ·   ${item.extra}"}
+        line(mut v,"sub",fit(mut v,sub,183.0,12.5),p.muted,12.5,false)
+        v.rect("sep",ui.Box {w:.Fill,h:.Fixed(1.0),style:fill(mut v,p.line,0.0)})
+        if item.id==0 {
+            let names:[str;5]=["Folders","Source code","Data","Media","Documents"]
+            let colors:[u32;5]=[0x178cf3,0x7354ce,0x28b575,0xf05572,0xee993a]
+            line(mut v,"section",if s.query.is_empty() {"Contents"} else {"Search results"},p.ink,13.0,true)
+            if total>0 {
+                v.row("strip",ui.Box {h:.Fixed(8.0),gap:2.0}) { mut v =>
+                    for i in 0..5 {
+                        if counts[i]==0 {continue}
+                        v.rect("part${i}",ui.Box {w:.Fixed(175.0*counts[i].to_f32()/total.to_f32()),h:.Fill,style:fill(mut v,rgb(colors[i]),3.0)})
+                    }
+                }
+                for i in 0..5 {
+                    if counts[i]==0 { continue }
+                    v.row_ix(i,ui.Box {h:.Fixed(20.0),gap:7.0,align:.Center}) {mut v =>
+                        v.rect("dot",ui.Box {w:.Fixed(9.0),h:.Fixed(9.0),style:fill(mut v,rgb(colors[i]),5.0)})
+                        line(mut v,"kind",names[i],p.ink,13.0,false)
+                        v.space()
+                        line(mut v,"amount","${counts[i]}",p.muted,13.0,true)
+                    }
+                }
+            }
+            if total>=50 { line(mut v,"page","Items on this page",p.muted,12.0,false) }
+        } else {
+            line(mut v,"modified","Modified",p.ink,13.0,true)
+            line(mut v,"stamp",item.hint,p.muted,12.5,false)
+            line(mut v,"actions","Quick Actions",p.ink,13.0,true)
+            if item.icon==20 {
+                chip(mut v,p,"tab","Open in New Tab",true,.Act(118,item.id))
+            } else {
+                chip(mut v,p,"quick","Quick Look",true,.Act(26,item.id))
+            }
+            v.row("do",ui.Box {gap:8.0,h:.Fixed(32.0),align:.Center}) {mut v =>
+                chip(mut v,p,"open","Open",false,.Act(100,item.id))
+                chip(mut v,p,"info","Get Info",false,.Act(29,item.id))
+            }
+        }
+    }
+}

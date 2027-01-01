@@ -104,7 +104,7 @@ mkdir -p /etc/firefox/policies /usr/lib/firefox-esr/distribution
 echo '{"policies":{"DisableTelemetry":true,"DisableFirefoxStudies":true,"DontCheckDefaultBrowser":true,"OverrideFirstRunPage":"","OverridePostUpdatePage":"","DisablePocket":true,"NoDefaultBookmarks":true}}' > /etc/firefox/policies/policies.json
 cp /etc/firefox/policies/policies.json /usr/lib/firefox-esr/distribution/policies.json
 echo 'LANG=C.UTF-8' >/etc/default/locale
-echo 'Cove Live 0.8  |  Debian GNU/Linux ARM64' > /etc/issue
+echo 'Cove Live 0.11  |  Debian GNU/Linux ARM64' > /etc/issue
 echo 'Cove Live  |  F9 to search, F8 for workspaces, Ctrl+Alt+T for a shell' > /etc/motd
 # Include drivers that the build container may not use itself.
 # Debian live-boot expects this file to exist even when no data drive

@@ -28,8 +28,8 @@ for app in files settings software; do
     xdotool getwindowname "$id" | grep '^Cove '
     if [ "$app" = files ]; then
         # Default window size on the 1440x900 guest. Exercise the real keyboard route.
-        xdotool mousemove --window "$id" 302 180 click 1 sleep .25 key ctrl+c
-        xdotool sleep .3 mousemove --window "$id" 75 150 click 1 sleep .3 key ctrl+v
+        xdotool mousemove --window "$id" 302 145 click 1 sleep .25 key ctrl+c
+        xdotool sleep .3 mousemove --window "$id" 75 135 click 1 sleep .3 key ctrl+v
         sleep .45
         cmp "$sandbox/Projects/example.txt" "$sandbox/Downloads/example.txt"
         xdotool key ctrl+n sleep .35

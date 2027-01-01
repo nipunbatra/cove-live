@@ -2,7 +2,7 @@ namespace cove
 
 fn column_name(s:State,key:u32,title:str) -> str {
     if s.nav.hint.is_empty() || value(s.nav.hint)!=key { return title.clone() }
-    if s.nav.value==1 { "${title}  (desc)" } else { "${title}  (asc)" }
+    if s.nav.value==1 { "${title}  ˅" } else { "${title}  ˄" }
 }
 fn files(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
     // Blood maps the primary shortcut modifier to Control on Linux.
@@ -30,25 +30,48 @@ fn files(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
     v.key(.Char { ch:'i' },ctrl,.Act(29,s.selected))
     v.key(.Down,ui.Mods {},.Act(106,s.selected))
     v.key(.Up,ui.Mods {},.Act(107,s.selected))
+    v.key(.F { n:1 },ui.Mods {},.Act(121,0))
+    v.key(.Char {ch:'s'},ui.Mods {cmd:true,shift:true},.Act(119,0))
     let header=v.style(ui.Style { bg:.Some(ui.Color.clear()),pad:ui.Insets.xy(0.0,0.0), color:.Some(p.muted),font:ui.Font.sized(12.0,ui.FACE_MEDIUM),hover_color:.Some(p.tint) })
-    let detailed=room>=630.0
+    let wide=room>=704.0 && s.page!=7
+    v.key(.Char {ch:'p'},ui.Mods {cmd:true,shift:true},.Act(122,0))
+    let split=wide && s.inspector
     let head=fill(mut v,p.paper,0.0)
     v.row("crumb",ui.Box { h:.Fixed(34.0),align:.Center,gap:8.0,pad:ui.Insets.xy(18.0,0.0),style:head }) { mut v =>
         for i in 0..s.rows.len() {
             let r=s.rows[i]
-            if r.kind=="path" { v.button_styled("p${i}",fit(mut v,r.title,(room-94.0)/3.0,12.0),header,.Act(105,r.id)) }
+            if r.kind=="path" { v.button_styled("p${i}",fit(mut v,r.title,(room-237.0)/3.0,12.0),header,.Act(105,r.id)) }
         }
         v.space()
+        for i in 0..s.rows.len() {
+            if s.rows[i].kind=="bookmark" {
+                chip(mut v,p,"save",if s.rows[i].value==1 {"Remove search"} else {"Save search"},false,.Act(119,0))
+            }
+        }
         if s.page==6 { line(mut v,"readonly","Read only",p.muted,12.0,true) }
-        else { v.button_styled("location","Go to Folder…",header,.Act(116,0)) }
+        else if s.query.is_empty() { v.button_styled("location","Go to Folder…",header,.Act(116,0)) }
+        if wide {
+            v.button_styled("inspector",if split {"Hide Inspector"} else {"Show Inspector"},header,.Act(122,0))
+        }
     }
+    v.row("browser",ui.Box {h:.Fill,style:head}) {mut v =>
+        let space=if split {room-226.0} else {room}
+        v.col("directory",ui.Box {w:.Fixed(space),h:.Fill}) {mut v =>
+            listing(s,p,mut v,space,head,header)
+        }
+        if split { inspector(s,p,mut v) }
+    }
+}
+fn listing(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32,head:ui.StyleId,header:ui.StyleId) {
+    let detailed=room>=630.0
+    let dated=room>=505.0
     if !s.grid {
         v.row("columns",ui.Box { h:.Fixed(31.0),align:.Center,pad:ui.Insets.xy(20.0,0.0),style:head }) { mut v =>
             v.button_styled("name",column_name(s,0,"Name"),header,.Act(102,0))
             v.space()
-            v.row("date",ui.Box { w:.Fixed(155.0) }) { mut v =>
+            if dated { v.row("date",ui.Box { w:.Fixed(155.0) }) { mut v =>
                 v.button_styled("date",column_name(s,1,"Date Modified"),header,.Act(102,1))
-            }
+            } }
             v.row("size",ui.Box { w:.Fixed(96.0) }) { mut v =>
                 v.button_styled("size",column_name(s,2,"Size"),header,.Act(102,2))
             }
@@ -64,7 +87,7 @@ fn files(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
             let items=Vec.with_capacity<u64>(64)
             for i in 0..s.rows.len() { if s.rows[i].kind=="file" { items.push(i) } }
             for index in 0..((items.len()+cols-1)/cols) {
-                v.row_ix(index,ui.Box {h:.Fixed(105.0)}) { mut v =>
+                v.row_ix(index,ui.Box {h:.Fixed(119.0)}) { mut v =>
                     for col in 0..cols {
                         let j=index*cols+col
                         if j<items.len() {
@@ -74,8 +97,9 @@ fn files(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
                             let st=v.style(ui.Style { bg:.Some(bg),hover_bg:.Some(p.shade),radius:10.0 })
                             v.col_ix(col,ui.Box { w:.Fixed(width),h:.Fill,gap:8.0,align:.Center,justify:.Center,style:st }) { mut v =>
                                 v.on_click(.Pick(r.id))
+                                v.describe_label("${r.title}, ${r.tail}, ${r.extra}")
                                 v.on_right_click(.Act(101,r.id))
-                                image(mut v,s,"icon",r.icon,52.0,52.0)
+                                image(mut v,s,"icon",r.icon,65.0,65.0)
                                 line(mut v,"name",fit(mut v,r.title,width-10.0,12.5),p.ink,12.5,active)
                             }
                         }
@@ -88,18 +112,19 @@ fn files(s:State,p:coveui.Palette,mut v:ui.View<Msg>,room:f32) {
             if r.kind=="note" { line(mut v,"notice${i}",r.title,p.muted,13.0,false) }
             if r.kind!="file" || s.grid { continue }
             let active=s.selected==r.id
-            let bg=if active { p.tint } else if i%2==0 { p.shade } else { ui.Color.clear() }
+            let bg=if active { p.tint } else if r.id%2==0 { p.shade } else { ui.Color.clear() }
             let muted=if active { p.white } else { p.muted }
-            let dim=font(mut v,muted,12.0,false)
+            let dim=font(mut v,muted,12.5,false)
             let st=v.style(ui.Style { bg:.Some(bg),hover_bg:.Some(if active { p.tint } else { p.tint.with_alpha(0.09) }),radius:7.0 })
-            v.row_ix(i,ui.Box { h:.Fixed(36.0),pad:ui.Insets.xy(10.0,0.0),align:.Center,style:st }) { mut v =>
+            v.row_ix(i,ui.Box { h:.Fixed(34.0),pad:ui.Insets.xy(10.0,0.0),align:.Center,style:st }) { mut v =>
                 v.on_click(.Pick(r.id))
+                v.describe_label("${r.title}, ${r.tail}, ${r.extra}")
                 v.on_right_click(.Act(101,r.id))
                 image(mut v,s,"badge",r.icon,23.0,23.0)
                 v.spacer("gap",.Fixed(9.0),.Fixed(1.0))
-                line(mut v,"name",fit(mut v,r.title,if detailed {room-431.0} else {room-337.0},13.0),if active { p.white } else { p.ink },13.0,false)
+                line(mut v,"name",fit(mut v,r.title,if detailed {room-431.0} else if dated {room-337.0} else {room-182.0},13.5),if active { p.white } else { p.ink },13.5,false)
                 v.space()
-                v.text_box("date",r.hint,.Fixed(155.0),.Hug,dim)
+                if dated { v.text_box("date",r.hint,.Fixed(155.0),.Hug,dim) }
                 v.text_box("size",r.extra,.Fixed(96.0),.Hug,dim)
                 if detailed { v.text_box("kind",r.tail,.Fixed(94.0),.Hug,dim) }
             }
